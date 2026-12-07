@@ -607,9 +607,10 @@ function groupsDone(t) {
 }
 function koStageFor(n) { return n <= 2 ? 'final' : n <= 4 ? 'sf' : n <= 8 ? 'qf' : 'r16'; }
 function tStatus(t) {
-  if (!t.matches.length) return ['قيد التسجيل', '#8e8e98'];
-  if (t.matches.every(isPlayed)) return ['انتهت', 'var(--green)'];
-  if (t.matches.some(m => isPlayed(m) || m.events.length)) return ['جارية', 'var(--red2)'];
+  // الألوان: تحت التجهيز والشغال باللون الأصفر، والمنتهي بالأحمر
+  if (!t.matches.length) return ['قيد التسجيل', 'var(--gold)'];
+  if (t.matches.every(isPlayed)) return ['انتهت', 'var(--red)'];
+  if (t.matches.some(m => isPlayed(m) || m.events.length)) return ['جارية', 'var(--gold)'];
   return ['مجدولة', 'var(--gold)'];
 }
 const statusTag = m => m.ended ? '<span class="tag done">انتهت</span>' : isPlayed(m) ? '<span class="tag live">جارية</span>' : '<span class="tag">لم تبدأ</span>';
@@ -1568,7 +1569,8 @@ function homeView() {
   const activeT = db.tournaments.filter(t => tStatus(t)[0] !== 'انتهت');
   const finishedT = db.tournaments.filter(t => tStatus(t)[0] === 'انتهت');
   const cards = activeT.map(cardOf).join('') || `<div class="card empty"><span class="ico">🏆</span>${admin ? 'مفيش بطولات لسه. ابدأ بأول بطولة من تحت.' : 'مفيش بطولات شغالة دلوقتي.'}</div>`;
-  const finishedBlock = finishedT.length ? `<details class="card finished"><summary>🏁 بطولات انتهت (${finishedT.length})</summary><div style="margin-top:10px">${finishedT.map(cardOf).join('')}</div></details>` : '';
+  // البطولات المنتهية بتفضل ظاهرة تحت الشغالة، مش مخبّاة
+  const finishedBlock = finishedT.length ? `<h3 style="margin-top:18px">🏁 بطولات انتهت (${finishedT.length})</h3>${finishedT.map(cardOf).join('')}` : '';
   const create = can('tournament') ? `
   <div class="card">
     <h2>بطولة جديدة</h2>
