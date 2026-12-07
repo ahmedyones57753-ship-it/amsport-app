@@ -1,9 +1,32 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+
+    // المشرف الرئيسي: إيميله ثابت هنا، ولازم يكون مفعّل
+    function superAdmin() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email == 'ahmedyones57753@gmail.com';
+    }
+
+    // المشرف: مفعّل الإيميل، وإيميله موجود في قائمة المشرفين (أو هو المشرف الرئيسي)
+    function isAdmin() {
+      return superAdmin()
+        || (request.auth != null
+            && request.auth.token.email_verified == true
+            && request.auth.token.email in get(/databases/$(database)/documents/config/admins).data.emails);
+    }
+
+    // البطولات: العرض للكل، والتعديل للمشرفين بس
     match /tournaments/{tid} {
       allow read: if true;
-      allow write: if request.auth != null;
+      allow write: if isAdmin();
+    }
+
+    // قائمة المشرفين: بيقراها أي حد داخل بحساب، والمشرف الرئيسي بس يعدّلها
+    match /config/{doc} {
+      allow read: if request.auth != null;
+      allow write: if superAdmin();
     }
   }
 }

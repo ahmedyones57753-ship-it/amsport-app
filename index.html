@@ -29,7 +29,7 @@ header{position:sticky;top:0;z-index:50;backdrop-filter:blur(14px);background:rg
 .logo{display:flex;align-items:center;font-weight:900;letter-spacing:.5px;user-select:none}
 .logo .am{background:var(--red);color:#fff;padding:4px 10px 4px 12px;transform:skewX(-8deg);box-shadow:0 0 18px rgba(225,29,29,.5)}
 .logo .sport{background:#fff;color:#000;padding:4px 12px;margin-right:-2px;transform:skewX(-8deg);font-style:italic}
-.head-title{color:var(--muted);font-size:14px;flex:1}
+.head-title{color:var(--text);font-size:17px;font-weight:900;flex:1;letter-spacing:.5px}
 main{position:relative;z-index:1;padding:18px;max-width:1000px;margin:auto}
 canvas#fx{position:fixed;inset:0;pointer-events:none;z-index:999}
 
@@ -117,6 +117,44 @@ table tr:nth-child(2) td:first-child{color:var(--gold)}
 .empty .ico{font-size:40px;display:block;margin-bottom:8px;animation:float 3s ease-in-out infinite}
 .crest{width:76px;height:76px;margin:auto;border-radius:20px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:22px;color:#fff;box-shadow:0 12px 30px -10px rgba(0,0,0,.8)}
 
+/* modal */
+#modal{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.72);z-index:1100;padding:16px;backdrop-filter:blur(4px)}
+#modal.show{display:flex}
+.sheet{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:20px;width:min(94vw,460px);max-height:90vh;overflow:auto;box-shadow:0 30px 60px -20px #000}
+.sheet label{text-align:right;margin-bottom:2px}
+.sheet input{width:100%}
+
+/* groups board */
+.groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-top:8px}
+.grp{margin-bottom:0}
+.slot{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px dashed var(--line);border-radius:12px;margin:6px 0;flex-wrap:wrap}
+.slot.filled{border-style:solid;background:var(--surface2)}
+.slot select{flex:1;min-width:0}
+.slot b{flex:1}
+
+/* lineups & pitch */
+.lu{border-top:1px solid var(--line);padding-top:12px;margin-top:12px}
+.pitch{position:relative;width:100%;max-width:340px;aspect-ratio:2/3;margin:10px auto;border-radius:14px;overflow:hidden;border:2px solid rgba(255,255,255,.55);background:repeating-linear-gradient(0deg,#1d7437 0 42px,#22873f 42px 84px)}
+.pitch::before{content:"";position:absolute;left:6%;right:6%;top:50%;border-top:2px solid rgba(255,255,255,.45)}
+.pitch::after{content:"";position:absolute;left:50%;top:50%;width:76px;height:76px;margin:-38px 0 0 -38px;border:2px solid rgba(255,255,255,.45);border-radius:50%}
+.pl{width:74px;text-align:center;color:#fff;font-size:10px;font-weight:700;direction:rtl}
+.pl .b{width:32px;height:32px;margin:0 auto 3px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:13px;color:#fff;border:2px solid #fff;box-shadow:0 3px 8px rgba(0,0,0,.6)}
+.pl.gk .b{background:var(--gold)!important;color:#000}
+.pl .n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 3px #000}
+.pitch-empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;text-shadow:0 1px 4px #000;text-align:center;padding:12px}
+.bench{font-size:13px;color:var(--muted);margin:6px 0;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.bench-p{background:rgba(255,176,32,.12);color:var(--gold);border:1px solid rgba(255,176,32,.35);border-radius:999px;padding:3px 10px;font-weight:700;font-size:12px}
+.chips{display:flex;flex-wrap:wrap;gap:2px}
+button.chip{background:rgba(255,255,255,.06);color:var(--text);border:1px solid var(--line);box-shadow:none;border-radius:999px;padding:6px 11px;font-size:13px;margin:3px}
+button.chip.st{background:var(--red);color:#fff;border-color:transparent}
+button.chip.sb{background:var(--gold);color:#000;border-color:transparent}
+.ro-banner{font-size:13px;color:var(--gold);border-right:4px solid var(--gold);padding:10px 14px}
+
+/* read-only viewers: no editing controls */
+body.ro #app input,body.ro #app select,body.ro #app textarea{pointer-events:none;opacity:.6}
+body.ro #app button:not(.nav):not(.tabbtn){display:none}
+body.ro #app td button{display:none}
+
 @keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 @keyframes toastIn{from{opacity:0;transform:translateY(20px) scale(.96)}to{opacity:1;transform:none}}
 @keyframes toastOut{to{opacity:0;transform:translateY(10px)}}
@@ -129,12 +167,14 @@ table tr:nth-child(2) td:first-child{color:var(--gold)}
 <body>
 <header>
   <div class="logo"><span class="am">Am</span><span class="sport">SPORT</span></div>
-  <div class="head-title">إدارة البطولات <span id="cloud" style="font-size:12px;margin-right:6px"></span></div>
+  <div class="head-title">Am Sport <span id="cloud" style="font-size:12px;margin-right:6px"></span></div>
+  <div id="authbar" class="row" style="gap:4px;margin:0"></div>
   <button class="ghost" id="install" style="display:none" onclick="installApp()">📲 ثبّت التطبيق</button>
   <button class="ghost" id="mute" onclick="toggleSfx()" title="الصوت">🔊</button>
 </header>
 <canvas id="fx"></canvas>
 <div id="toasts"></div>
+<div id="modal" onclick="if(event.target.id==='modal')closeModal()"></div>
 <main id="app"></main>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
@@ -156,8 +196,14 @@ const FIREBASE_CONFIG = {
   appId: '1:898841592055:web:8d1ca605b2314e206553f2'
 };
 const CLOUD_ON = typeof firebase !== 'undefined' && !FIREBASE_CONFIG.apiKey.startsWith('PASTE');
-let fdb = null, authReady = null;
+let fdb = null, fauth = null, cloudUser = null, authChecked = false;
+let adminEmails = [], adminUnsub = null, remoteTs = null, lastSnapEmpty = false;
+const SUPER_ADMIN = 'ahmedyones57753@gmail.com';
 const synced = {};
+const clone = o => JSON.parse(JSON.stringify(o));
+const isSuper = () => !!cloudUser && cloudUser.emailVerified && cloudUser.email === SUPER_ADMIN;
+const isAdmin = () => !!cloudUser && cloudUser.emailVerified && (isSuper() || adminEmails.includes(cloudUser.email));
+const canWrite = () => !CLOUD_ON || isAdmin();
 // ترتيب المفاتيح عشان المقارنة تبقى ثابتة (Firestore بيرتب المفاتيح)
 const canon = v => Array.isArray(v) ? v.map(canon)
   : (v && typeof v === 'object') ? Object.keys(v).sort().reduce((o, k) => (o[k] = canon(v[k]), o), {}) : v;
@@ -169,49 +215,175 @@ const $ = s => document.querySelector(s);
 const uid = () => Math.random().toString(36).slice(2, 10);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function save() {
+  if (!canWrite()) {
+    // المشاهد مش مشرف: نرجّع البيانات زي ما هي على السحاب
+    if (remoteTs) db.tournaments = clone(remoteTs);
+    render();
+    return notify('التعديل للمشرفين بس — سجّل دخول من فوق');
+  }
   localStorage.setItem(KEY, JSON.stringify(db));
   if (fdb) pushCloud();
   render();
 }
 function pushCloud() {
-  authReady.then(() => {
-    const col = fdb.collection('tournaments');
-    const ids = new Set(db.tournaments.map(t => t.id));
-    db.tournaments.forEach(t => {
-      const s = sig(t);
-      if (synced[t.id] === s) return;
-      synced[t.id] = s;
-      col.doc(t.id).set(JSON.parse(s)).catch(err => {
-        delete synced[t.id];
-        notify('ما اتحفظش على السحاب: ' + err.message);
-      });
-    });
-    Object.keys(synced).forEach(id => {
-      if (!ids.has(id)) {
-        delete synced[id];
-        col.doc(id).delete().catch(() => notify('فشل حذف البطولة من السحاب'));
-      }
+  if (!isAdmin()) return;
+  const col = fdb.collection('tournaments');
+  const ids = new Set(db.tournaments.map(t => t.id));
+  db.tournaments.forEach(t => {
+    const s = sig(t);
+    if (synced[t.id] === s) return;
+    synced[t.id] = s;
+    col.doc(t.id).set(JSON.parse(s)).catch(err => {
+      delete synced[t.id];
+      notify('ما اتحفظش على السحاب: ' + err.message);
     });
   });
+  Object.keys(synced).forEach(id => {
+    if (!ids.has(id)) {
+      delete synced[id];
+      col.doc(id).delete().catch(() => notify('فشل حذف البطولة من السحاب'));
+    }
+  });
+}
+function watchAdmins() {
+  if (adminUnsub) return;
+  adminUnsub = fdb.collection('config').doc('admins').onSnapshot(d => {
+    adminEmails = ((d.data() || {}).emails || []).map(e => String(e).toLowerCase());
+    if (cloudUser && cloudUser.emailVerified && !isAdmin()) notify('الحساب ده مش مشرف على البطولات');
+    renderAuthBar(); render();
+  }, () => {});
+}
+function unwatchAdmins() {
+  if (adminUnsub) adminUnsub();
+  adminUnsub = null; adminEmails = [];
 }
 function initCloud() {
   const el = $('#cloud');
-  if (!CLOUD_ON) { el.textContent = '📴 محلي'; return; }
+  if (!CLOUD_ON) { el.textContent = '📴 محلي'; renderAuthBar(); return; }
   firebase.initializeApp(FIREBASE_CONFIG);
   fdb = firebase.firestore();
-  authReady = firebase.auth().signInAnonymously();
-  authReady.catch(err => { el.textContent = '⚠️ السحاب'; notify('تسجيل الدخول للسحاب فشل: ' + err.message); });
+  fauth = firebase.auth();
+  fauth.onAuthStateChanged(u => {
+    cloudUser = u; authChecked = true;
+    if (u) watchAdmins(); else unwatchAdmins();
+    // لو الكلاود كان فاضي وعندك بيانات محلية والمشرف دخل، نرفعها
+    if (isAdmin() && lastSnapEmpty && db.tournaments.length) pushCloud();
+    renderAuthBar(); render();
+  });
   fdb.collection('tournaments').onSnapshot(snap => {
-    // أول مرة: لو السحاب فاضي وعندك بيانات محلية، نرفعها
-    if (snap.empty && db.tournaments.length) { authReady.then(() => pushCloud()); return; }
+    lastSnapEmpty = snap.empty;
+    // أول مرة وأنت مش مشرف: منمسحش البيانات المحلية، بس بنستنى الحالة
+    if (snap.empty && db.tournaments.length && (!authChecked || isAdmin())) {
+      if (isAdmin()) pushCloud();
+      return;
+    }
     Object.keys(synced).forEach(k => delete synced[k]);
     const list = [];
     snap.forEach(d => { const data = d.data(); list.push(data); synced[d.id] = sig(data); });
     db.tournaments = list;
+    remoteTs = clone(list);
     localStorage.setItem(KEY, JSON.stringify(db));
     el.textContent = snap.metadata.fromCache ? '📴 مؤقت' : '☁️ متصل';
     render();
   }, err => { el.textContent = '⚠️ السحاب'; notify('مشكلة في الاتصال بالسحاب: ' + err.message); });
+}
+
+/* ================= Admin auth ================= */
+const AUTH_ERR = {
+  'auth/invalid-email': 'الإيميل مش صح', 'auth/user-not-found': 'الحساب ده مش موجود',
+  'auth/wrong-password': 'الباسوورد غلط', 'auth/invalid-credential': 'الإيميل أو الباسوورد غلط',
+  'auth/email-already-in-use': 'الإيميل ده عنده حساب بالفعل', 'auth/weak-password': 'الباسوورد لازم يكون 6 حروف على الأقل',
+  'auth/too-many-requests': 'محاولات كتير، استنى شوية وحاول تاني'
+};
+const authErr = e => AUTH_ERR[e.code] || e.message;
+function openLogin() {
+  $('#modal').innerHTML = `<div class="sheet">
+    <h2>🔐 دخول المشرفين</h2>
+    <p class="muted">العرض مفتوح للكل. التعديل والترتيب للمشرفين بس، كل مشرف بإيميله وباسوورده.</p>
+    <label>الإيميل<input id="lEmail" type="email" autocomplete="username"></label>
+    <label style="margin-top:6px">الباسوورد<input id="lPass" type="password" autocomplete="current-password"></label>
+    <div class="row" style="margin-top:12px"><button onclick="authLogin()">دخول</button><button class="ghost" onclick="authRegister()">إنشاء حساب مشرف</button></div>
+    <div class="row"><button class="ghost" onclick="authReset()">نسيت الباسوورد</button><button class="ghost" onclick="closeModal()">إغلاق</button></div>
+    <p class="muted" id="lMsg" style="margin-top:10px"></p>
+  </div>`;
+  $('#modal').classList.add('show');
+}
+function closeModal() { $('#modal').classList.remove('show'); $('#modal').innerHTML = ''; }
+const setLoginMsg = m => { const el = $('#lMsg'); if (el) el.textContent = m; };
+async function authLogin() {
+  const em = $('#lEmail').value.trim().toLowerCase(), pw = $('#lPass').value;
+  if (!em || !pw) return setLoginMsg('اكتب الإيميل والباسوورد');
+  try {
+    const c = await fauth.signInWithEmailAndPassword(em, pw);
+    if (!c.user.emailVerified) {
+      setLoginMsg('الإيميل لسه متفعلش. افتح الرسالة اللي وصلتك واضغط على رابط التفعيل، وبعدين سجّل دخول تاني.');
+      await fauth.signOut(); return;
+    }
+    closeModal(); notify('أهلاً بيك 👋', 'ok');
+  } catch (e) { setLoginMsg(authErr(e)); }
+}
+async function authRegister() {
+  const em = $('#lEmail').value.trim().toLowerCase(), pw = $('#lPass').value;
+  if (!em || !pw) return setLoginMsg('اكتب الإيميل والباسوورد اللي عايزهم');
+  try {
+    const c = await fauth.createUserWithEmailAndPassword(em, pw);
+    await c.user.sendEmailVerification();
+    await fauth.signOut();
+    setLoginMsg('اتعمل الحساب ✅ بعتنالك رسالة تفعيل على الإيميل. اضغط على الرابط، وبعدين سجّل دخول. لازم يكون الإيميل ده مضاف كمشرف من المشرف الرئيسي عشان تقدر تعدّل.');
+  } catch (e) { setLoginMsg(authErr(e)); }
+}
+async function authReset() {
+  const em = $('#lEmail').value.trim().toLowerCase();
+  if (!em) return setLoginMsg('اكتب الإيميل الأول');
+  try { await fauth.sendPasswordResetEmail(em); setLoginMsg('بعتنالك رابط تغيير الباسوورد على الإيميل'); }
+  catch (e) { setLoginMsg(authErr(e)); }
+}
+function authLogout() { fauth.signOut(); notify('خرجت من حساب المشرف', 'ok'); }
+function renderAuthBar() {
+  const el = $('#authbar');
+  if (!el) return;
+  if (!CLOUD_ON) { el.innerHTML = ''; return; }
+  if (!cloudUser) el.innerHTML = `<button class="ghost" onclick="openLogin()">🔐 دخول المشرفين</button>`;
+  else if (isSuper()) el.innerHTML = `<button class="ghost" onclick="goAdmins()">👥 المشرفين</button><button class="ghost" onclick="authLogout()">خروج</button>`;
+  else el.innerHTML = `<span class="tag">${isAdmin() ? '🛡️ مشرف' : 'بدون صلاحية'}</span><button class="ghost" onclick="authLogout()">خروج</button>`;
+}
+function goAdmins() { view = { name: 'admins' }; snd('click'); render(); }
+function addAdmin() {
+  const em = $('#admEmail').value.trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) return notify('اكتب إيميل صح');
+  if (em === SUPER_ADMIN) return notify('ده المشرف الرئيسي أصلاً');
+  if (adminEmails.includes(em)) return notify('الإيميل ده مضاف قبل كده');
+  fdb.collection('config').doc('admins').set({ emails: firebase.firestore.FieldValue.arrayUnion(em) }, { merge: true })
+    .then(() => notify('اتضاف المشرف ✅', 'ok'))
+    .catch(e => notify('فشلت الإضافة: ' + e.message));
+}
+function rmAdmin(em) {
+  fdb.collection('config').doc('admins').update({ emails: firebase.firestore.FieldValue.arrayRemove(em) })
+    .then(() => notify('اتشال المشرف', 'ok'))
+    .catch(e => notify('فشل الحذف: ' + e.message));
+}
+function adminsView() {
+  if (!isSuper()) { view = { name: 'home' }; return homeView(); }
+  const list = adminEmails.map(e => `<div class="match" style="cursor:default">
+      <span class="dot" style="background:var(--green)"></span><div class="t">${esc(e)}</div>
+      <button class="ghost" data-e="${esc(e)}" onclick="rmAdmin(this.dataset.e)">حذف</button></div>`).join('')
+    || '<p class="muted">مفيش مشرفين غيرك لسه.</p>';
+  return `
+  <div class="row" style="justify-content:space-between;margin-bottom:10px">
+    <button class="ghost nav" onclick="back()">→ البطولات</button>
+    <span class="tag">👑 ${esc(SUPER_ADMIN)}</span>
+  </div>
+  <div class="card">
+    <h2>المشرفين</h2>
+    <p class="muted">أي إيميل تضيفه هنا يقدر يعمل حساب بباسوورد خاص بيه، ولازم يفعّل الإيميل من الرسالة اللي توصله، وبعدين يدخل يتحكم.</p>
+    <div class="row">
+      <input id="admEmail" type="email" placeholder="إيميل المشرف" style="flex:1;min-width:220px">
+      <button onclick="addAdmin()">➕ إضافة مشرف</button>
+    </div>
+    <h3>المشرفين الحاليين (${adminEmails.length + 1})</h3>
+    <div class="match" style="cursor:default"><span class="dot" style="background:var(--gold)"></span><div class="t">${esc(SUPER_ADMIN)} <span class="muted">(المشرف الرئيسي)</span></div></div>
+    ${list}
+  </div>`;
 }
 const T = () => db.tournaments.find(t => t.id === view.tid);
 
@@ -446,7 +618,7 @@ function addTeam() {
   if (!n) return notify('اكتب اسم الفريق');
   t.teams.push({ id: uid(), name: n, short: $('#fShort').value.trim().slice(0, 3),
     area: $('#fArea').value.trim(), manager: $('#fManager').value.trim(),
-    color: $('#fColor').value, logo: $('#fLogo').value.trim(), groupId: null });
+    color: $('#fColor').value, logo: $('#fLogo').value.trim(), groupId: null, slot: null });
   notify('تم إضافة الفريق', 'ok'); save();
 }
 function delTeam(id) {
@@ -456,10 +628,116 @@ function delTeam(id) {
   t.players = t.players.filter(p => p.teamId !== id);
   save();
 }
-function distribute() {
-  const t = T(), L = groupLetters(t);
-  t.teams.slice().sort(() => Math.random() - 0.5).forEach((tm, i) => tm.groupId = L[i % L.length]);
-  notify('اتوزعت الفرق بالقرعة 🎲', 'ok'); save();
+/* ---- توزيع الفرق: يدوي أو بعجلة القرعة ---- */
+const slotsPer = t => Math.max(1, Math.ceil(t.teams.length / groupLetters(t).length));
+function firstFreeSlot(t) {
+  const sp = slotsPer(t);
+  for (const g of groupLetters(t)) for (let s = 1; s <= sp; s++)
+    if (!t.teams.some(x => x.groupId === g && x.slot === s)) return { g, s };
+  return null;
+}
+function setSlot(teamId, g, s) {
+  const t = T();
+  if (t.matches.length) return notify('المباريات اتعملت، مش هينفع تغير المجموعات');
+  if (!g) {
+    t.teams.forEach(x => { if (x.id === teamId) { x.groupId = null; x.slot = null; } });
+    return save();
+  }
+  if (t.teams.some(x => x.groupId === g && x.slot === s && x.id !== teamId)) return notify('الخانة دي مشغولة');
+  t.teams.forEach(x => { if (x.id === teamId) { x.groupId = g; x.slot = s; } });
+  save();
+}
+function pickSlot(g, s, teamId) { if (teamId) setSlot(teamId, g, s); }
+function groupBoard(t) {
+  const sp = slotsPer(t), locked = t.matches.length > 0;
+  const free = t.teams.filter(x => !x.groupId);
+  const cards = groupLetters(t).map(g => {
+    const slots = Array.from({ length: sp }, (_, i) => i + 1).map(s => {
+      const tm = t.teams.find(x => x.groupId === g && x.slot === s);
+      if (tm) return `<div class="slot filled">
+          <span class="dot" style="background:${esc(tm.color || '#666')}"></span><b>${esc(tm.name)}</b>
+          <span class="muted">${g}${s}</span>
+          ${locked ? '' : `<button class="ghost" onclick="setSlot('${tm.id}',null,null)">×</button>`}</div>`;
+      return `<div class="slot"><span class="muted">${g}${s}</span>
+          ${locked || !free.length ? '<span class="muted">فاضية</span>'
+            : `<select onchange="pickSlot('${g}',${s},this.value)"><option value="">— اختار فريق —</option>${free.map(x => `<option value="${x.id}">${esc(x.name)}</option>`).join('')}</select>`}</div>`;
+    }).join('');
+    return `<div class="card sub grp"><h3 style="margin-top:0">المجموعة ${g}</h3>${slots}</div>`;
+  }).join('');
+  return `<div class="groups">${cards}</div>`;
+}
+function openDraw() {
+  const t = T();
+  if (!t) return;
+  if (t.matches.length) return notify('المباريات اتعملت، مش هينفع تعيد القرعة');
+  const left = t.teams.filter(x => !x.groupId);
+  if (!left.length) return notify('كل الفرق اتوزعت خلاص');
+  if (!firstFreeSlot(t)) return notify('مفيش خانات فاضية');
+  $('#modal').innerHTML = `<div class="sheet" style="text-align:center">
+    <h2>🎡 قرعة الفرق</h2>
+    <p class="muted">العجلة بتختار فريق، والفريق بيتحط في أول خانة فاضية (A1، A2… وبعدين B1…).</p>
+    <canvas id="wheel" width="320" height="320" style="max-width:100%"></canvas>
+    <div id="drawRes" style="font-weight:900;font-size:18px;min-height:28px;margin:8px 0"></div>
+    <div class="row" style="justify-content:center">
+      <button id="spinBtn" onclick="spinWheel()">🎡 لف العجلة</button>
+      <button class="ghost" onclick="closeModal()">إغلاق</button>
+    </div></div>`;
+  $('#modal').classList.add('show');
+  wheelState = { ids: left.map(x => x.id), rot: 0, spinning: false };
+  drawWheel();
+}
+let wheelState = null;
+function drawWheel() {
+  const cv = $('#wheel');
+  if (!cv || !wheelState) return;
+  const c = cv.getContext('2d'), R = cv.width / 2, ids = wheelState.ids, n = ids.length, t = T();
+  c.clearRect(0, 0, cv.width, cv.height);
+  if (n) {
+    const seg = 2 * Math.PI / n;
+    ids.forEach((id, i) => {
+      const a0 = i * seg + wheelState.rot, a1 = a0 + seg;
+      c.beginPath(); c.moveTo(R, R); c.arc(R, R, R - 6, a0, a1); c.closePath();
+      c.fillStyle = teamColor(t, id); c.fill();
+      c.strokeStyle = '#0b0b0d'; c.lineWidth = 3; c.stroke();
+      c.save(); c.translate(R, R); c.rotate(a0 + seg / 2);
+      c.fillStyle = '#fff'; c.font = '900 15px Cairo, Tahoma, sans-serif'; c.textAlign = 'right'; c.textBaseline = 'middle';
+      c.fillText(teamName(t, id).slice(0, 14), R - 26, 0); c.restore();
+    });
+  }
+  c.beginPath(); c.arc(R, R, 18, 0, 2 * Math.PI); c.fillStyle = '#0b0b0d'; c.fill();
+  // المؤشر فوق
+  c.beginPath(); c.moveTo(R - 12, 0); c.lineTo(R + 12, 0); c.lineTo(R, 24); c.closePath();
+  c.fillStyle = '#ffb020'; c.fill();
+}
+function spinWheel() {
+  if (!wheelState || wheelState.spinning || !wheelState.ids.length) return;
+  wheelState.spinning = true;
+  $('#spinBtn').disabled = true; $('#drawRes').textContent = '';
+  const start = wheelState.rot, end = start + (6 + Math.random() * 4) * 2 * Math.PI + Math.random() * 2 * Math.PI;
+  const dur = 4200, t0 = performance.now();
+  const step = now => {
+    const p = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - p, 4);
+    wheelState.rot = start + (end - start) * e;
+    drawWheel();
+    if (p < 1) requestAnimationFrame(step); else finishSpin();
+  };
+  requestAnimationFrame(step);
+}
+function finishSpin() {
+  const t = T(), ids = wheelState.ids, seg = 2 * Math.PI / ids.length;
+  const ang = (((-Math.PI / 2 - wheelState.rot) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+  const winnerId = ids[Math.floor(ang / seg) % ids.length];
+  const slot = firstFreeSlot(t);
+  t.teams.forEach(x => { if (x.id === winnerId && slot) { x.groupId = slot.g; x.slot = slot.s; } });
+  wheelState.ids = ids.filter(x => x !== winnerId);
+  wheelState.spinning = false;
+  confetti(140); snd('win');
+  const res = $('#drawRes');
+  if (res) res.textContent = `${teamName(t, winnerId)} ← ${slot ? slot.g + slot.s : ''}`;
+  const btn = $('#spinBtn');
+  if (btn) btn.disabled = !wheelState.ids.length;
+  if (!wheelState.ids.length && res) res.textContent += ' · كل الفرق اتوزعت ✅';
+  save(); drawWheel();
 }
 function addPlayer() {
   const t = T(), n = $('#fPName').value.trim();
@@ -607,10 +885,13 @@ function render() {
   const key = [view.name, view.tab, view.tid, view.mid, view.teamId].map(x => x || '').join('|');
   const animate = key !== lastKey;
   lastKey = key;
-  const f = { home: homeView, tournament: tournamentView, match: matchView, team: teamView }[view.name] || homeView;
+  const f = { home: homeView, tournament: tournamentView, match: matchView, team: teamView, admins: adminsView }[view.name] || homeView;
   const app = $('#app');
+  const ro = !canWrite();
+  document.body.classList.toggle('ro', ro);
+  const banner = ro ? `<div class="card sub ro-banner">👀 وضع العرض. التعديل والترتيب للمشرفين بس، وتقدر تشوف كل حاجة.</div>` : '';
   app.classList.toggle('anim', animate);
-  app.innerHTML = f();
+  app.innerHTML = banner + f();
   countUp();
 }
 function countUp() {
@@ -683,11 +964,11 @@ function tournamentView() {
                  stats: statsTab, videos: videosTab, awards: awardsTab }[view.tab](t);
   return `
   <div class="row" style="justify-content:space-between;margin-bottom:10px">
-    <button class="ghost" onclick="back()">→ البطولات</button>
+    <button class="ghost nav" onclick="back()">→ البطولات</button>
     <b style="font-size:17px">${esc(t.name)} <span class="muted">${esc(t.season)}</span></b>
   </div>
   ${ticker(t)}
-  <div class="tabs">${tabs.map(([k, l]) => `<button class="${view.tab === k ? 'on' : ''}" onclick="goTab('${k}')">${l}</button>`).join('')}</div>
+  <div class="tabs">${tabs.map(([k, l]) => `<button class="tabbtn ${view.tab === k ? 'on' : ''}" onclick="goTab('${k}')">${l}</button>`).join('')}</div>
   <div class="card tab-body">${body}</div>`;
 }
 
@@ -729,7 +1010,7 @@ function teamsTab(t) {
   const rows = t.teams.map(tm => `
     <tr class="clickable" onclick="openTeam('${tm.id}')">
       <td class="name"><span class="dot" style="background:${esc(tm.color || '#666')}"></span><b>${esc(tm.name)}</b> <span class="muted">${esc(tm.short || '')}</span></td>
-      <td>${tm.groupId || '—'}</td>
+      <td>${tm.groupId ? tm.groupId + (tm.slot || '') : '—'}</td>
       <td>${esc(tm.area || '—')}</td>
       <td>${esc(tm.manager || '—')}</td>
       <td>${t.players.filter(p => p.teamId === tm.id).length}</td>
@@ -745,8 +1026,11 @@ function teamsTab(t) {
     <label style="flex-direction:row;align-items:center">لون<input id="fColor" type="color" value="#e11d1d" style="width:52px"></label>
     <input id="fLogo" placeholder="رابط اللوجو (اختياري)" style="flex:1;min-width:160px">
     <button onclick="addTeam()" ${locked ? 'disabled' : ''}>إضافة فريق</button>
-    <button class="ghost" onclick="distribute()" ${locked ? 'disabled' : ''}>🎲 وزّع بالقرعة</button>
+    <button class="ghost" onclick="openDraw()" ${locked || !t.teams.some(x => !x.groupId) ? 'disabled' : ''}>🎡 قرعة بالعجلة</button>
   </div>
+  <h3>توزيع المجموعات</h3>
+  <p class="muted">اختار الفريق لكل خانة بإيدك، أو استخدم العجلة. المجموعات بتتقفل أول ما تتعمل المباريات.</p>
+  ${groupBoard(t)}
   <h3>الفرق</h3>
   <p class="muted">دوس على أي فريق عشان تشوف لاعبينه وتضيف لاعبين ليه.</p>
   <table><tr><th class="name">الفريق</th><th>المجموعة</th><th>المنطقة</th><th>المدرب</th><th>لاعبين</th><th></th></tr>${rows}</table>`;
@@ -771,7 +1055,7 @@ function teamView() {
   const ms = t.matches.filter(m => m.homeTeamId === tm.id || m.awayTeamId === tm.id);
   return `
   <div class="row" style="justify-content:space-between;margin-bottom:10px">
-    <button class="ghost" onclick="goTab('teams')">→ الفرق</button>
+    <button class="ghost nav" onclick="goTab('teams')">→ الفرق</button>
     <span class="tag">${tm.groupId ? 'مجموعة ' + tm.groupId : 'بدون مجموعة'}</span>
   </div>
   <div class="card">
@@ -848,7 +1132,7 @@ function matchView() {
   const isKO = m.stage !== 'group';
   return `
   <div class="row" style="justify-content:space-between;margin-bottom:10px">
-    <button class="ghost" onclick="goTab('matches')">→ المباريات</button>
+    <button class="ghost nav" onclick="goTab('matches')">→ المباريات</button>
     <div class="row">${statusTag(m)}<span class="tag">${STAGE[m.stage]}</span></div>
   </div>
   <div class="card ${flash ? 'flash' : ''}">
@@ -881,6 +1165,7 @@ function matchView() {
       <label>لاعب الماتش<select onchange="setField('${m.id}','mvpId',this.value||null)">${pOpts(squad, m.mvpId, '—')}</select></label>
     </div>
   </div>
+  ${lineupCard(t, m)}
   <div class="card">
     <h3>الأحداث</h3>
     <table>${evRows || '<tr><td class="muted">مفيش أحداث لسه</td></tr>'}</table>
@@ -891,6 +1176,70 @@ function matchView() {
       <input id="eMin" type="number" min="0" max="130" placeholder="الدقيقة" style="width:96px">
       <button onclick="addEv('${m.id}')">سجّل الحدث</button>
     </div>
+  </div>`;
+}
+
+/* ---- التشكيلة لكل ماتش ---- */
+const lineupOf = (m, tid) => (m.lineups && m.lineups[tid]) || { starters: [], subs: [] };
+function cycleLineup(mid, pid) {
+  const t = T(), m = t.matches.find(x => x.id === mid), p = t.players.find(x => x.id === pid);
+  if (!m || !p || ![m.homeTeamId, m.awayTeamId].includes(p.teamId)) return;
+  const L = (m.lineups = m.lineups || {});
+  const cur = L[p.teamId] = L[p.teamId] || { starters: [], subs: [] };
+  // أساسي ← بديل ← يتشال
+  if (cur.starters.includes(pid)) { cur.starters = cur.starters.filter(x => x !== pid); cur.subs.push(pid); }
+  else if (cur.subs.includes(pid)) cur.subs = cur.subs.filter(x => x !== pid);
+  else cur.starters.push(pid);
+  save();
+}
+// عدد اللاعبين (ما عدا الحارس) بيتقسم على خطوط: الهجوم فوق والدفاع تحت
+function rowsFor(n) {
+  if (n <= 0) return [];
+  const k = n <= 2 ? 1 : n <= 5 ? 2 : n <= 8 ? 3 : 4;
+  const base = Math.floor(n / k), extra = n % k;
+  return Array.from({ length: k }, (_, i) => base + (i < extra ? 1 : 0));
+}
+function pitchHTML(t, m, tid, L) {
+  const tm = teamOf(t, tid);
+  const gkId = tid === m.homeTeamId ? m.homeGkId : m.awayGkId;
+  const gk = L.starters.includes(gkId) ? gkId : L.starters[0];
+  const field = L.starters.filter(x => x !== gk);
+  const rows = rowsFor(field.length);
+  const dot = pid => `<div class="pl"><div class="b" style="background:${esc(tm.color || '#666')}">${esc(playerShirt(t, pid))}</div><div class="n">${esc(playerName(t, pid))}</div></div>`;
+  const put = [];
+  let idx = 0;
+  rows.forEach((cnt, r) => {
+    const y = 14 + r * (74 / rows.length);
+    for (let j = 0; j < cnt; j++) put.push({ pid: field[idx++], x: (j + 1) * 100 / (cnt + 1), y });
+  });
+  if (gk) put.push({ pid: gk, x: 50, y: 88, gk: true });
+  const items = put.map(p => `<div style="position:absolute;left:${p.x}%;top:${p.y}%;transform:translate(-50%,-50%)">${p.gk ? dot(p.pid).replace('class="pl"', 'class="pl gk"') : dot(p.pid)}</div>`).join('');
+  return `<div class="pitch">${items || '<div class="pitch-empty">ضيف الأساسيين من تحت</div>'}</div>`;
+}
+const playerShirt = (t, pid) => { const p = t.players.find(x => x.id === pid); return p && p.shirt ? p.shirt : ''; };
+function lineupCard(t, m) {
+  const blocks = [m.homeTeamId, m.awayTeamId].map(tid => {
+    const tm = teamOf(t, tid), L = lineupOf(m, tid);
+    const roster = t.players.filter(p => p.teamId === tid);
+    const chips = roster.map(p => {
+      const st = L.starters.includes(p.id) ? 'st' : L.subs.includes(p.id) ? 'sb' : '';
+      return `<button class="chip ${st}" onclick="cycleLineup('${m.id}','${p.id}')">${p.shirt ? '<b>' + esc(p.shirt) + '</b> ' : ''}${esc(p.name)}</button>`;
+    }).join('') || '<span class="muted">مفيش لاعبين للفريق ده</span>';
+    const bench = L.subs.map(pid => `<span class="bench-p">${esc(playerName(t, pid))}</span>`).join('') || '<span class="muted">مفيش بدلاء</span>';
+    return `<div class="lu">
+      <div class="row" style="justify-content:space-between">
+        <b><span class="dot" style="background:${esc(tm.color || '#666')}"></span>${esc(tm.name || '—')}</b>
+        <span class="tag">أساسي ${L.starters.length} · بديل ${L.subs.length}</span>
+      </div>
+      ${pitchHTML(t, m, tid, L)}
+      <div class="bench"><b>🪑 البدلاء:</b> ${bench}</div>
+      <div class="chips">${chips}</div>
+    </div>`;
+  }).join('');
+  return `<div class="card">
+    <h3>التشكيلة</h3>
+    <p class="muted">دوس على اللاعب: مرة لأساسي، ومرة لبديل، ومرة تاني يتشال. عدد الأساسيين حر والملعب بيترتب نفسه. الحارس هو اللي متحدد من فوق، ولو مش متحدد يبقى أول أساسي.</p>
+    ${blocks}
   </div>`;
 }
 

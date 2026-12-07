@@ -1,4 +1,4 @@
-const CACHE = 'amsport-v2';
+const CACHE = 'amsport-v3';
 const SHELL = ['./', './index.html', './manifest.json',
   './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png'];
 
@@ -12,15 +12,15 @@ self.addEventListener('activate', e => {
   ).then(() => self.clients.claim()));
 });
 
-// الملفات المحلية: من الكاش الأول، وبعدين الشبكة. الخطوط والحاجات التانية: الشبكة.
+// الملفات المحلية: من الشبكة الأول (عشان التحديثات توصل)، ولو مفيش نت يرجع للكاش.
 self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== location.origin) return;
   e.respondWith(
-    caches.match(e.request).then(hit => hit || fetch(e.request).then(res => {
+    fetch(e.request).then(res => {
       const copy = res.clone();
       caches.open(CACHE).then(c => c.put(e.request, copy));
       return res;
-    }).catch(() => caches.match('./index.html')))
+    }).catch(() => caches.match(e.request).then(hit => hit || caches.match('./index.html')))
   );
 });
