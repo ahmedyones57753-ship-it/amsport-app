@@ -217,6 +217,15 @@ body.ro #app td button{display:none}
 .forfeit-note{text-align:center;color:var(--gold);font-weight:900;margin-top:6px}
 .fm-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 @keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+#livebar{position:fixed;left:8px;right:8px;bottom:8px;z-index:900;background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:0 20px 40px -12px #000;display:none;max-height:62vh;overflow:auto}
+#livebar.show{display:block}
+.lb-head{display:flex;align-items:center;gap:10px;padding:10px 14px;cursor:pointer;font-size:14px;flex-wrap:wrap}
+.lb-dot{width:9px;height:9px;border-radius:50%;background:var(--red);animation:lbpulse 1.6s infinite}
+@keyframes lbpulse{0%{box-shadow:0 0 0 0 rgba(225,29,29,.7)}70%{box-shadow:0 0 0 10px rgba(225,29,29,0)}100%{box-shadow:0 0 0 0 rgba(225,29,29,0)}}
+.lb-body{padding:0 12px 12px;display:grid;gap:8px}
+.lb-body select,.lb-body input{min-width:0}
+.lb-ev-row{display:flex;flex-wrap:wrap;gap:6px}
+.lb-ev{background:var(--surface2);border:1px solid var(--line);border-radius:10px;padding:4px 8px;font-size:12px;display:inline-flex;gap:6px;align-items:center}
 @keyframes toastIn{from{opacity:0;transform:translateY(20px) scale(.96)}to{opacity:1;transform:none}}
 @keyframes toastOut{to{opacity:0;transform:translateY(10px)}}
 @keyframes bump{0%{transform:scale(1)}30%{transform:scale(1.45);color:var(--gold)}100%{transform:scale(1)}}
@@ -237,6 +246,7 @@ body.ro #app td button{display:none}
 <canvas id="fx"></canvas>
 <div id="toasts"></div>
 <div id="modal" onclick="if(event.target.id==='modal')closeModal()"></div>
+<div id="livebar"></div>
 <main id="app"></main>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
@@ -318,6 +328,7 @@ function initCloud() {
     // الجلسة المجهولة (anonymous) القديمة مش دخول مشرف، نعاملها كأنها مفيش دخول
     cloudUser = (u && !u.isAnonymous) ? u : null; authChecked = true;
     if (cloudUser) watchAdmins(); else unwatchAdmins();
+    if (isSuper()) watchRequests(); else unwatchRequests();
     // لو الكلاود كان فاضي وعندك بيانات محلية والمشرف دخل، نرفعها
     if (isAdmin() && lastSnapEmpty && db.tournaments.length) pushCloud();
     renderAuthBar(); render();
@@ -397,7 +408,8 @@ function renderAuthBar() {
   if (!CLOUD_ON) { el.innerHTML = ''; return; }
   if (!cloudUser) el.innerHTML = `<button class="ghost" onclick="openLogin()">🔐 دخول المشرفين</button>`;
   else if (isSuper()) el.innerHTML = `<button class="ghost" onclick="goAdmins()">👥 المشرفين</button><button class="ghost" onclick="authLogout()">خروج</button>`;
-  else el.innerHTML = `<span class="tag">${isAdmin() ? '🛡️ مشرف' : 'بدون صلاحية'}</span><button class="ghost" onclick="authLogout()">خروج</button>`;
+  else if (isAdmin()) el.innerHTML = `<span class="tag">🛡️ مشرف</span><button class="ghost" onclick="authLogout()">خروج</button>`;
+  else el.innerHTML = `<span class="tag">بدون صلاحية</span><button class="ghost" onclick="requestAdmin()">🙋 اطلب صلاحية مشرف</button><button class="ghost" onclick="authLogout()">خروج</button>`;
 }
 function goAdmins() { view = { name: 'admins' }; snd('click'); render(); }
 const T = () => db.tournaments.find(t => t.id === view.tid);
@@ -918,6 +930,103 @@ function delEv(mid, eid) {
   save();
 }
 
+/* ---- لوحة المباراة الحية: تفضل فوق كل الصفحات ---- */
+let LB = { open: false, mid: null, team: null, player: '', type: 'goal', min: '' };
+function liveMatches() {
+  const out = [];
+  db.tournaments.forEach(t => t.matches.forEach(m => { if (isPlayed(m) && !m.ended) out.push({ t, m }); }));
+  return out;
+}
+// الفريق اللي بيتحسب له الهدف: العكسي بيتحسب للفريق التاني
+function creditSide(m, e) {
+  const side = e.teamId === m.homeTeamId ? 'home' : 'away';
+  if (e.type === 'own_goal') return side === 'home' ? 'away' : 'home';
+  return side;
+}
+function liveSet(k, v) {
+  if (k === 'mid') { LB.mid = v; LB.team = null; LB.player = ''; }
+  else if (k === 'team') { LB.team = v; LB.player = ''; }
+  else LB[k] = v;
+  renderLiveBar();
+}
+function liveToggle() { LB.open = !LB.open; renderLiveBar(); }
+function liveAdd() {
+  const f = liveMatches().find(x => x.m.id === LB.mid);
+  if (!f) return;
+  const { t, m } = f;
+  if (lockedM(m)) return render();
+  const p = t.players.find(x => x.id === LB.player);
+  if (!p) return notify('اختار اللاعب');
+  const ev = { id: uid(), type: LB.type, playerId: p.id, teamId: p.teamId, minute: +LB.min || 0, assistPlayerId: null };
+  m.events.push(ev);
+  if (ev.type === 'goal' || ev.type === 'own_goal') {
+    const side = creditSide(m, ev) + 'Score';
+    m[side] = (m[side] || 0) + 1;
+    confetti(160); snd('goal');
+  } else snd('card');
+  save();
+}
+function liveDel(eid) {
+  const f = liveMatches().find(x => x.m.id === LB.mid);
+  if (!f) return;
+  const { m } = f;
+  const ev = m.events.find(e => e.id === eid);
+  if (!ev) return;
+  if (ev.type === 'goal' || ev.type === 'own_goal') {
+    const side = creditSide(m, ev) + 'Score';
+    m[side] = Math.max(0, (m[side] || 0) - 1);
+  }
+  m.events = m.events.filter(e => e.id !== eid);
+  save();
+}
+function renderLiveBar() {
+  const el = $('#livebar');
+  if (!el) return;
+  const live = can('matches') ? liveMatches() : [];
+  if (!live.length) { el.classList.remove('show'); el.innerHTML = ''; return; }
+  const cur = live.find(x => x.m.id === LB.mid) || live[0];
+  LB.mid = cur.m.id;
+  const { t, m } = cur;
+  const teamOf = id => t.teams.find(x => x.id === id);
+  const hT = teamOf(m.homeTeamId), aT = teamOf(m.awayTeamId);
+  const nm = x => esc(x ? x.name : '—');
+  if (LB.team !== m.homeTeamId && LB.team !== m.awayTeamId) LB.team = m.homeTeamId;
+  const squad = t.players.filter(p => p.teamId === LB.team);
+  if (!squad.some(p => p.id === LB.player)) LB.player = squad[0] ? squad[0].id : '';
+  const matchOpts = live.map(x => {
+    const h = x.t.teams.find(y => y.id === x.m.homeTeamId), a = x.t.teams.find(y => y.id === x.m.awayTeamId);
+    return `<option value="${x.m.id}" ${x.m.id === LB.mid ? 'selected' : ''}>${nm(h)} × ${nm(a)}</option>`;
+  }).join('');
+  const teamOpts = [m.homeTeamId, m.awayTeamId].map(id => `<option value="${id}" ${id === LB.team ? 'selected' : ''}>${nm(teamOf(id))}</option>`).join('');
+  const playerOpts = squad.map(p => `<option value="${p.id}" ${p.id === LB.player ? 'selected' : ''}>${esc(p.name)}</option>`).join('') || '<option value="">مفيش لاعبين</option>';
+  const typeOpts = Object.entries(EV).map(([k, v]) => `<option value="${k}" ${k === LB.type ? 'selected' : ''}>${v}</option>`).join('');
+  const recent = [...m.events].slice(-4).reverse().map(e => {
+    const p = t.players.find(x => x.id === e.playerId);
+    return `<span class="lb-ev">${EV[e.type] || e.type} ${e.minute ? e.minute + "'" : ''} ${esc(p ? p.name : '')} <button class="ghost" onclick="liveDel('${e.id}')">×</button></span>`;
+  }).join('');
+  el.innerHTML = `
+    <div class="lb-head" onclick="liveToggle()">
+      <span class="lb-dot"></span><b>مباشر</b>
+      <span>${nm(hT)} <b>${m.homeScore ?? 0}</b> - <b>${m.awayScore ?? 0}</b> ${nm(aT)}</span>
+      <span class="muted">${LB.open ? '▼' : '▲'}</span>
+    </div>
+    ${LB.open ? `<div class="lb-body">
+      ${live.length > 1 ? `<select onchange="liveSet('mid',this.value)">${matchOpts}</select>` : ''}
+      <div class="row">
+        <select onchange="liveSet('team',this.value)">${teamOpts}</select>
+        <select onchange="liveSet('player',this.value)">${playerOpts}</select>
+      </div>
+      <div class="row">
+        <select onchange="liveSet('type',this.value)">${typeOpts}</select>
+        <input type="number" min="0" max="130" placeholder="الدقيقة" value="${esc(LB.min)}" style="width:90px" onchange="liveSet('min',this.value)">
+        <button onclick="liveAdd()">＋ سجّل</button>
+        <button class="ghost" onclick="toggleEnded('${m.id}')">🏁 إنهاء الماتش</button>
+      </div>
+      <div class="lb-ev-row">${recent || '<span class="muted">لسه مفيش أحداث</span>'}</div>
+    </div>` : ''}`;
+  el.classList.add('show');
+}
+
 /* ================= Actions: referees, news, photos ================= */
 function delReferee(id) {
   const t = T();
@@ -1002,6 +1111,42 @@ function unwatchAdmins() {
   if (adminUnsub) adminUnsub();
   adminUnsub = null; adminEmails = []; adminPerms = {};
 }
+/* ---- طلبات الانضمام كمشرف: الحساب الجديد يطلب، والمشرف الرئيسي يقبل أو يرفض ---- */
+let adminReqs = [], reqUnsub = null;
+function watchRequests() {
+  if (reqUnsub || !isSuper()) return;
+  reqUnsub = fdb.collection('adminRequests').onSnapshot(s => {
+    adminReqs = s.docs.map(d => ({ email: d.id, ...d.data() }));
+    render();
+  }, () => {});
+}
+function unwatchRequests() {
+  if (reqUnsub) reqUnsub();
+  reqUnsub = null; adminReqs = [];
+}
+function requestAdmin() {
+  if (!cloudUser || !cloudUser.emailVerified) return notify('لازم تفعّل إيميلك الأول');
+  const em = cloudUser.email.toLowerCase();
+  fdb.collection('adminRequests').doc(em).set({ email: em, at: Date.now() })
+    .then(() => notify('بعتنا طلبك للمشرف الرئيسي ✅ استنى الموافقة', 'ok'))
+    .catch(e => notify('فشل إرسال الطلب: ' + e.message));
+}
+function acceptRequest(em) {
+  const batch = fdb.batch();
+  batch.set(fdb.collection('config').doc('admins'), {
+    emails: firebase.firestore.FieldValue.arrayUnion(em),
+    perms: { [em]: Object.keys(PERM) }
+  }, { merge: true });
+  batch.delete(fdb.collection('adminRequests').doc(em));
+  batch.commit()
+    .then(() => notify('اتقبل المشرف ✅ تقدر تعدّل صلاحياته من تحت', 'ok'))
+    .catch(e => notify('فشل القبول: ' + e.message));
+}
+function rejectRequest(em) {
+  fdb.collection('adminRequests').doc(em).delete()
+    .then(() => notify('اترفض الطلب', 'ok'))
+    .catch(e => notify('فشل الرفض: ' + e.message));
+}
 function addAdmin() {
   const em = $('#admEmail').value.trim().toLowerCase();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) return notify('اكتب إيميل صح');
@@ -1042,6 +1187,16 @@ function adminsView() {
     </div>`;
   };
   const list = adminEmails.map(rowFor).join('') || '<p class="muted">مفيش مشرفين غيرك لسه.</p>';
+  const pending = adminReqs.filter(r => !adminEmails.includes(r.email));
+  const reqList = pending.map(r => `<div class="card sub">
+      <div class="row" style="justify-content:space-between">
+        <b style="font-size:15px">${esc(r.email)}</b>
+        <div class="row" style="gap:6px">
+          <button data-e="${esc(r.email)}" onclick="acceptRequest(this.dataset.e)">✅ قبول</button>
+          <button class="ghost" data-e="${esc(r.email)}" onclick="rejectRequest(this.dataset.e)">رفض</button>
+        </div>
+      </div>
+    </div>`).join('') || '<p class="muted">مفيش طلبات جديدة.</p>';
   return `
   <div class="row" style="justify-content:space-between;margin-bottom:10px">
     <button class="ghost nav" onclick="back()">→ البطولات</button>
@@ -1049,11 +1204,13 @@ function adminsView() {
   </div>
   <div class="card">
     <h2>المشرفين والصلاحيات</h2>
-    <p class="muted">أي إيميل تضيفه يقدر يعمل حساب بباسوورد، ولازم يفعّل الإيميل من الرسالة. وبعد كده تقدر تحدد هو يقدر يعدّل إيه بالظبط.</p>
+    <p class="muted">أي حد يعمل حساب مشرف بيتبعتلك طلب، ومش بيدخل غير لما توافق عليه. تقدر تضيف إيميل مباشرة من هنا كمان.</p>
     <div class="row">
       <input id="admEmail" type="email" placeholder="إيميل المشرف" style="flex:1;min-width:220px">
       <button onclick="addAdmin()">➕ إضافة مشرف</button>
     </div>
+    <h3>طلبات الانضمام (${pending.length})</h3>
+    ${reqList}
     <h3>المشرف الرئيسي</h3>
     <div class="card sub"><b>${esc(SUPER_ADMIN)}</b> <span class="muted">— عنده كل الصلاحيات</span></div>
     <h3>المشرفين (${adminEmails.length})</h3>
@@ -1230,6 +1387,59 @@ function addReferee() {
   notify('اتضاف الحكم ✅', 'ok'); save();
 }
 
+/* ---- تعديل الفريق والحكم ---- */
+function editTeam(id) {
+  if (!can('teams')) return notify('مش مسموحلك تعدّل الفرق');
+  const tm = T().teams.find(x => x.id === id);
+  if (!tm) return;
+  $('#modal').innerHTML = `<div class="sheet">
+    <h2>✏️ تعديل الفريق</h2>
+    <label>اسم الفريق<input id="etName" value="${esc(tm.name)}"></label>
+    <label style="margin-top:6px">الاختصار<input id="etShort" value="${esc(tm.short || '')}"></label>
+    <label style="margin-top:6px">المنطقة / الحي<input id="etArea" value="${esc(tm.area || '')}"></label>
+    <label style="margin-top:6px">المدرب / المسئول<input id="etManager" value="${esc(tm.manager || '')}"></label>
+    <label style="margin-top:6px;flex-direction:row;align-items:center">لون الفريق<input id="etColor" type="color" value="${esc(tm.color || '#e11d1d')}" style="width:60px"></label>
+    <div class="row" style="margin-top:12px"><button onclick="saveTeamEdit('${id}')">حفظ</button><button class="ghost" onclick="closeModal()">إلغاء</button></div>
+  </div>`;
+  $('#modal').classList.add('show');
+}
+function saveTeamEdit(id) {
+  const tm = T().teams.find(x => x.id === id);
+  if (!tm) return;
+  const name = $('#etName').value.trim();
+  if (!name) return notify('اكتب اسم الفريق');
+  Object.assign(tm, {
+    name, short: $('#etShort').value.trim(), area: $('#etArea').value.trim(),
+    manager: $('#etManager').value.trim(), color: $('#etColor').value
+  });
+  closeModal(); notify('الفريق اتحفظ ✅', 'ok'); save();
+}
+function editReferee(id) {
+  if (!can('matches')) return notify('مش مسموحلك تعدّل الحكام');
+  const r = (T().referees || []).find(x => x.id === id);
+  if (!r) return;
+  delete pend.referee;
+  $('#modal').innerHTML = `<div class="sheet">
+    <h2>✏️ تعديل الحكم</h2>
+    <label>اسم الحكم<input id="erName" value="${esc(r.name)}"></label>
+    <div class="row" style="margin-top:10px">
+      <label class="filebtn">📷 تغيير الصورة<input type="file" accept="image/*" onchange="pickFor(this,'referee',200)" style="display:none"></label>
+    </div>
+    <div class="row" style="margin-top:12px"><button onclick="saveRefEdit('${id}')">حفظ</button><button class="ghost" onclick="closeModal()">إلغاء</button></div>
+  </div>`;
+  $('#modal').classList.add('show');
+}
+function saveRefEdit(id) {
+  const r = (T().referees || []).find(x => x.id === id);
+  if (!r) return;
+  const name = $('#erName').value.trim();
+  if (!name) return notify('اكتب اسم الحكم');
+  r.name = name;
+  if (pend.referee) r.photo = pend.referee;
+  delete pend.referee;
+  closeModal(); notify('الحكم اتحفظ ✅', 'ok'); save();
+}
+
 
 /* ================= Views ================= */
 const ADMIN = () => canWrite();
@@ -1254,6 +1464,7 @@ function render() {
   app.classList.toggle('anim', animate);
   app.innerHTML = f();
   countUp();
+  renderLiveBar();
 }
 function countUp() {
   document.querySelectorAll('[data-count]').forEach(el => {
@@ -1417,7 +1628,7 @@ function teamsTab(t) {
       <td>${esc(tm.area || '—')}</td>
       <td>${esc(tm.manager || '—')}</td>
       <td>${t.players.filter(p => p.teamId === tm.id).length}</td>
-      <td><button class="ghost" onclick="event.stopPropagation();delTeam('${tm.id}')" ${lock ? 'disabled' : ''}>×</button></td>
+      <td><button class="ghost" onclick="event.stopPropagation();editTeam('${tm.id}')">✏️</button> <button class="ghost" onclick="event.stopPropagation();delTeam('${tm.id}')" ${lock ? 'disabled' : ''}>×</button></td>
     </tr>`).join('') || `<tr><td colspan="6" class="muted">مفيش فرق لسه</td></tr>`;
   const filePick = (key, label, max) => `<label class="filebtn">${label}<input type="file" accept="image/*" onchange="pickFor(this,'${key}',${max})" style="display:none"></label>`;
   return `
@@ -1513,6 +1724,7 @@ function teamView() {
     ${E ? `<div class="row" style="justify-content:center;margin-top:12px">
       <label class="filebtn">🛡️ تغيير اللوجو<input type="file" accept="image/*" onchange="teamImg(this,'logo','${tm.id}',200)" style="display:none"></label>
       <label class="filebtn">🖼️ تغيير صورة الغلاف<input type="file" accept="image/*" onchange="teamImg(this,'photo','${tm.id}',480)" style="display:none"></label>
+      <button class="ghost" onclick="editTeam('${tm.id}')">✏️ تعديل بيانات الفريق</button>
     </div>` : ''}
   </div>
   <div class="card"><h3>الأهداف (${goals.length})</h3>${goalRows}</div>
@@ -1748,7 +1960,7 @@ function refereesTab(t) {
         <span><b>${st.red}</b><small>🟥 أحمر</small></span>
         <span><b>${st.goals}</b><small>⚽ أهداف</small></span>
       </div>
-      ${E ? `<button class="ghost" onclick="delReferee('${r.id}')">حذف</button>` : ''}
+      ${E ? `<div class="row" style="justify-content:center;margin-top:8px"><button class="ghost" onclick="editReferee('${r.id}')">✏️ تعديل</button><button class="ghost" onclick="delReferee('${r.id}')">حذف</button></div>` : ''}
     </div>`;
   }).join('') || '<div class="empty"><span class="ico">🧑‍⚖️</span>مفيش حكام لسه.</div>';
   const form = E ? `<h3>إضافة حكم</h3>

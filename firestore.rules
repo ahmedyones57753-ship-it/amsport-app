@@ -55,5 +55,16 @@ service cloud.firestore {
       allow read: if request.auth != null;
       allow write: if superAdmin();
     }
+
+    // طلبات الانضمام كمشرف: أي حساب مفعّل يقدر يكتب طلب باسم إيميله بس،
+    // والمشرف الرئيسي يشوف الطلبات كلها ويقبل أو يرفض
+    match /adminRequests/{em} {
+      allow read: if superAdmin() || (request.auth != null && request.auth.token.email == em);
+      allow create, update: if request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email == em
+        && request.resource.data.keys().hasOnly(['email', 'at']);
+      allow delete: if superAdmin() || (request.auth != null && request.auth.token.email == em);
+    }
   }
 }
