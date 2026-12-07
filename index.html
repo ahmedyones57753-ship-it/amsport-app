@@ -217,6 +217,17 @@ body.ro #app td button{display:none}
 .forfeit-note{text-align:center;color:var(--gold);font-weight:900;margin-top:6px}
 .fm-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 @keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.fb-card{padding:0 0 16px;overflow:hidden}
+.fb-cover{height:200px;background:linear-gradient(135deg,var(--tc,#e11d1d),#111);position:relative;overflow:hidden}
+.fb-cover img{width:100%;height:100%;object-fit:cover;display:block;cursor:zoom-in}
+.fb-avatar{width:112px;height:112px;border-radius:50%;margin:-56px auto 0;border:4px solid var(--surface);background:var(--surface2);overflow:hidden;position:relative;z-index:1;box-shadow:0 8px 20px -6px #000}
+.fb-avatar img{width:100%;height:100%;object-fit:cover;display:block;cursor:zoom-in}
+.fb-head{text-align:center;padding:10px 14px 0}
+img[data-zoom]{cursor:zoom-in}
+#zoombox{position:fixed;inset:0;z-index:1200;background:rgba(0,0,0,.94);display:none;align-items:center;justify-content:center;overflow:hidden;touch-action:none}
+#zoombox.show{display:flex}
+#zoombox img{max-width:100vw;max-height:100vh;object-fit:contain;transform-origin:center;user-select:none;-webkit-user-drag:none;pointer-events:none}
+.zoom-x{position:absolute;top:12px;left:12px;width:42px;height:42px;border-radius:50%;border:0;background:rgba(255,255,255,.16);color:#fff;font-size:26px;cursor:pointer;z-index:2}
 #livebar{position:fixed;left:8px;right:8px;bottom:8px;z-index:900;background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:0 20px 40px -12px #000;display:none;max-height:62vh;overflow:auto}
 #livebar.show{display:block}
 .lb-head{display:flex;align-items:center;gap:10px;padding:10px 14px;cursor:pointer;font-size:14px;flex-wrap:wrap}
@@ -247,6 +258,7 @@ body.ro #app td button{display:none}
 <div id="toasts"></div>
 <div id="modal" onclick="if(event.target.id==='modal')closeModal()"></div>
 <div id="livebar"></div>
+<div id="zoombox"><button class="zoom-x" onclick="closeZoom()" aria-label="إغلاق">×</button><img alt=""></div>
 <main id="app"></main>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
@@ -1517,7 +1529,7 @@ function homeView() {
   return `
   <div class="hero">
     <h1>${admin ? 'يلا نبدأ بطولة 🔥' : 'بطولات Am Sport 🏆'}</h1>
-    <p>${admin ? 'أنشئ البطولة وضيف الفرق واللاعبين، والباقي بيتحسب لوحده.' : 'اختار البطولة الشغالة دلوقتي عشان تشوف المجموعات والمباريات والإحصائيات.'}</p>
+    <p>${admin ? 'أنشئ البطولة وضيف الفرق واللاعبين، والباقي بيتحسب لوحده.' : 'اختار بطولتك وخليك متابع لحظة بلحظة.'}</p>
   </div>
   ${create}
   ${cards}`;
@@ -1614,6 +1626,7 @@ function teamsTab(t) {
       ${teamCrest(tm)}
       <div class="tm-name">${esc(tm.name)}</div>
       <div class="muted">${tm.groupId ? 'مجموعة ' + tm.groupId + (tm.slot || '') : 'بدون مجموعة'}</div>
+      ${can('teams') ? `<button class="ghost" style="margin-top:6px;font-size:12px" onclick="event.stopPropagation();editTeam('${tm.id}')">✏️ تعديل الاسم</button>` : ''}
     </div>`).join('') || '<div class="empty">مفيش فرق لسه</div>';
   if (!E) return `
     <h3>الفرق</h3>
@@ -1686,7 +1699,7 @@ function teamView() {
       : (POS[p.position] || '—');
     return `<tr>
       <td><b>${esc(p.shirt || '—')}</b></td>
-      <td class="name">${p.photo ? `<img src="${esc(p.photo)}" alt="" class="av">` : ''}${esc(p.name)}</td>
+      <td class="name">${p.photo ? `<img src="${esc(p.photo)}" alt="" class="av" data-zoom>` : ''}${esc(p.name)}</td>
       <td>${posCell}</td><td>${s.goals}</td><td>${s.assists}</td><td>${s.yellow} / ${s.red}</td>
       ${E ? `<td><button class="ghost" onclick="delPlayer('${p.id}')">×</button></td>` : ''}</tr>`;
   }).join('') || `<tr><td colspan="7" class="muted">مفيش لاعبين لسه.</td></tr>`;
@@ -1699,7 +1712,7 @@ function teamView() {
     </div>`).join('') || '<p class="muted">مفيش أهداف لسه.</p>';
   const gallery = (tm.gallery || []).map(g => `
     <div class="gal-item">
-      <img src="${esc(g.url)}" alt="" loading="lazy">
+      <img src="${esc(g.url)}" alt="" loading="lazy" data-zoom>
       ${E ? `<button class="gal-x" onclick="delGalleryImg('${tm.id}','${g.id}')">×</button>` : ''}
     </div>`).join('');
   const news = (tm.news || []).map(n => `
@@ -1714,16 +1727,20 @@ function teamView() {
     <button class="ghost nav" onclick="goTab('teams')">→ الفرق</button>
     <span class="tag">${tm.groupId ? 'مجموعة ' + tm.groupId + (tm.slot || '') : 'بدون مجموعة'}</span>
   </div>
-  <div class="card">
-    <div class="team-hero" style="--tc:${esc(tm.color || '#e11d1d')}">
-      ${teamCrest(tm, 'lg')}
-      <h2 style="margin:12px 0 4px">${esc(tm.name)}</h2>
+  <div class="card fb-card" style="--tc:${esc(tm.color || '#e11d1d')}">
+    <div class="fb-cover">
+      ${tm.photo ? `<img src="${esc(tm.photo)}" alt="" data-zoom>` : ''}
+    </div>
+    <div class="fb-avatar" ${tm.logo ? 'data-zoom' : ''}>
+      ${tm.logo ? `<img src="${esc(tm.logo)}" alt="" data-zoom>` : `<div class="crest" style="background:${esc(tm.color || '#e11d1d')};width:100%;height:100%;font-size:30px">${esc(tm.short || (tm.name || '??').slice(0, 2))}</div>`}
+    </div>
+    <div class="fb-head">
+      <h2 style="margin:0 0 4px">${esc(tm.name)}</h2>
       <div class="muted">${esc(tm.area || '')}${tm.manager ? ' · المدرب: ' + esc(tm.manager) : ''}</div>
-      ${tm.photo ? `<img class="team-photo" src="${esc(tm.photo)}" alt="" style="margin-top:12px">` : ''}
     </div>
     ${E ? `<div class="row" style="justify-content:center;margin-top:12px">
-      <label class="filebtn">🛡️ تغيير اللوجو<input type="file" accept="image/*" onchange="teamImg(this,'logo','${tm.id}',200)" style="display:none"></label>
-      <label class="filebtn">🖼️ تغيير صورة الغلاف<input type="file" accept="image/*" onchange="teamImg(this,'photo','${tm.id}',480)" style="display:none"></label>
+      <label class="filebtn">🛡️ تغيير الصورة الشخصية<input type="file" accept="image/*" onchange="teamImg(this,'logo','${tm.id}',200)" style="display:none"></label>
+      <label class="filebtn">🖼️ تغيير صورة الغلاف<input type="file" accept="image/*" onchange="teamImg(this,'photo','${tm.id}',640)" style="display:none"></label>
       <button class="ghost" onclick="editTeam('${tm.id}')">✏️ تعديل بيانات الفريق</button>
     </div>` : ''}
   </div>
@@ -1952,7 +1969,7 @@ function refereesTab(t) {
   const cards = refs.map(r => {
     const st = refStats(t, r.id);
     return `<div class="ref-card">
-      ${r.photo ? `<img class="ref-photo" src="${esc(r.photo)}" alt="">` : '<div class="ref-photo">🧑‍⚖️</div>'}
+      ${r.photo ? `<img class="ref-photo" src="${esc(r.photo)}" alt="" data-zoom>` : '<div class="ref-photo">🧑‍⚖️</div>'}
       <div class="ref-name">${esc(r.name)}</div>
       <div class="ref-stats">
         <span><b>${st.matches}</b><small>ماتش</small></span>
@@ -2077,6 +2094,75 @@ function installApp() {
 }
 addEventListener('appinstalled', () => { $('#install').style.display = 'none'; notify('اتثبّت التطبيق 🎉', 'ok'); });
 if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+
+/* ---- عرض الصورة بالحجم الكامل مع التكبير (إصبعين، دبل تاب، عجلة الماوس) ---- */
+const zoomDist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+const zoomClamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+let zs = { s: 1, x: 0, y: 0 }, zPointers = new Map(), zPinch = null, zDrag = null, zLastTap = 0;
+function zApply() {
+  const img = document.querySelector('#zoombox img');
+  if (img) img.style.transform = `translate(${zs.x}px,${zs.y}px) scale(${zs.s})`;
+}
+function zReset() { zs = { s: 1, x: 0, y: 0 }; zApply(); }
+function openZoom(src) {
+  document.querySelector('#zoombox img').src = src;
+  zReset();
+  document.getElementById('zoombox').classList.add('show');
+}
+function closeZoom() {
+  document.getElementById('zoombox').classList.remove('show');
+  zPointers.clear(); zPinch = null; zDrag = null;
+}
+(function setupZoom() {
+  const zbox = document.getElementById('zoombox');
+  document.addEventListener('click', e => {
+    const img = e.target.closest && e.target.closest('img[data-zoom]');
+    if (!img) return;
+    e.stopPropagation(); e.preventDefault();
+    openZoom(img.src);
+  }, true);
+  zbox.addEventListener('pointerdown', e => {
+    if (e.target.closest('.zoom-x')) return;
+    zbox.setPointerCapture(e.pointerId);
+    zPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (zPointers.size === 2) {
+      const [a, b] = [...zPointers.values()];
+      zPinch = { d: zoomDist(a, b), s: zs.s };
+      zDrag = null;
+    } else {
+      zDrag = { x: e.clientX - zs.x, y: e.clientY - zs.y };
+      const now = Date.now();
+      if (now - zLastTap < 300) { zs.s > 1 ? zReset() : (zs.s = 2.5); zApply(); }
+      zLastTap = now;
+    }
+  });
+  zbox.addEventListener('pointermove', e => {
+    if (!zPointers.has(e.pointerId)) return;
+    zPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (zPointers.size === 2 && zPinch) {
+      const [a, b] = [...zPointers.values()];
+      zs.s = zoomClamp(zPinch.s * zoomDist(a, b) / zPinch.d, 1, 5);
+    } else if (zPointers.size === 1 && zs.s > 1 && zDrag) {
+      zs.x = e.clientX - zDrag.x; zs.y = e.clientY - zDrag.y;
+    }
+    zApply();
+  });
+  const zUp = e => {
+    zPointers.delete(e.pointerId);
+    if (zPointers.size < 2) zPinch = null;
+    if (zs.s <= 1) { zs.x = 0; zs.y = 0; zApply(); }
+  };
+  zbox.addEventListener('pointerup', zUp);
+  zbox.addEventListener('pointercancel', zUp);
+  zbox.addEventListener('click', e => { if (e.target === zbox && zs.s <= 1) closeZoom(); });
+  zbox.addEventListener('wheel', e => {
+    e.preventDefault();
+    zs.s = zoomClamp(zs.s * (e.deltaY < 0 ? 1.1 : 0.9), 1, 5);
+    if (zs.s <= 1) { zs.x = 0; zs.y = 0; }
+    zApply();
+  }, { passive: false });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeZoom(); });
+})();
 
 initCloud();
 render();
