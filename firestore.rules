@@ -47,7 +47,7 @@ service cloud.firestore {
       allow update: if isAdmin() && canDo('matches')
         && changed().hasOnly(['matches', 'referees']);
       allow update: if isAdmin() && canDo('media')
-        && changed().hasOnly(['highlights', 'awards', 'sponsors']);
+        && changed().hasOnly(['highlights', 'awards', 'sponsors', 'honors', 'staff']);
     }
 
     // قائمة المشرفين: بيقراها أي حد داخل بحساب، والمشرف الرئيسي بس يعدّلها

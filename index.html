@@ -238,6 +238,9 @@ img[data-zoom]{cursor:zoom-in}
 .lb-body{padding:0 12px 12px;display:grid;gap:8px}
 .lb-body select,.lb-body input{min-width:0}
 .lb-ev-row{display:flex;flex-wrap:wrap;gap:6px}
+.lb-start{display:flex;gap:8px;flex-wrap:wrap;align-items:center;border-top:1px solid var(--line);padding-top:8px}
+.lb-start select{flex:1;min-width:0}
+.lb-dot.off{background:var(--gold);animation:none}
 .lb-ev{background:var(--surface2);border:1px solid var(--line);border-radius:10px;padding:4px 8px;font-size:12px;display:inline-flex;gap:6px;align-items:center}
 @keyframes toastIn{from{opacity:0;transform:translateY(20px) scale(.96)}to{opacity:1;transform:none}}
 @keyframes toastOut{to{opacity:0;transform:translateY(10px)}}
@@ -433,6 +436,7 @@ const STAGE = { group: 'مجموعات', r16: 'دور الـ16', qf: 'ربع ا�
 const KO = ['r16', 'qf', 'sf', 'final'];
 const EV = { goal: '⚽ هدف', own_goal: 'هدف عكسي', yellow: '🟨 أصفر', red: '🟥 أحمر' };
 const AW = { player_of_week: 'لاعب الأسبوع', player_of_month: 'لاعب الشهر', best_gk: 'أفضل حارس', mvp: 'لاعب الماتش' };
+const STAFF_ROLES = { organizer: 'منظم البطولة', photographer: 'مصور', commentator: 'معلق', media: 'مسؤول إعلامي', supervisor: 'مشرف البطولة', sponsor: 'راعي البطولة', broadcast: 'مسؤول البث' };
 
 /* ================= Sound ================= */
 const SFX = {
@@ -623,7 +627,7 @@ function createT() {
     id: uid(), name, season: $('#ts').value.trim(), location: '', startDate: '', endDate: '', rules: '',
     settings: { groupsCount: +$('#tg').value, qualifiersPerGroup: +$('#tq').value,
                 bestGkMinMatches: (+$('#tb').value) || 1, hasThirdPlace: $('#t3').checked, halfMinutes: null },
-    teams: [], players: [], matches: [], highlights: [], awards: [], sponsors: []
+    teams: [], players: [], matches: [], highlights: [], awards: [], sponsors: [], honors: [], staff: []
   });
   notify('تم إنشاء البطولة 🎉', 'ok');
   save();
@@ -1012,11 +1016,46 @@ function liveDel(eid) {
   m.events = m.events.filter(e => e.id !== eid);
   save();
 }
+// مباريات لسه ما بدأتش (مش متلعبة ومش منتهية وفيها الفريقين)
+function upcomingMatches() {
+  const out = [];
+  db.tournaments.forEach(t => t.matches.forEach(m => {
+    if (!isPlayed(m) && !m.ended && m.homeTeamId && m.awayTeamId) out.push({ t, m });
+  }));
+  return out;
+}
+// بدء المباراة: النتيجة 0-0 بتخليها تظهر في اللوحة الحية
+function startMatch(mid) {
+  const f = upcomingMatches().find(x => x.m.id === mid);
+  if (!f) return notify('اختار مباراة الأول');
+  f.m.homeScore = 0; f.m.awayScore = 0;
+  LB.mid = mid; LB.open = true;
+  notify('المباراة بدأت ▶️', 'ok'); save();
+}
 function renderLiveBar() {
   const el = $('#livebar');
   if (!el) return;
-  const live = can('matches') ? liveMatches() : [];
-  if (!live.length) { el.classList.remove('show'); el.innerHTML = ''; return; }
+  const canM = can('matches');
+  const live = canM ? liveMatches() : [];
+  const upcoming = canM ? upcomingMatches() : [];
+  if (!live.length && !upcoming.length) { el.classList.remove('show'); el.innerHTML = ''; return; }
+  if (!upcoming.some(x => x.m.id === LB.start)) LB.start = upcoming[0] ? upcoming[0].m.id : null;
+  const nameOf = (t, id) => { const tm = t.teams.find(x => x.id === id); return esc(tm ? tm.name : '—'); };
+  const startBlock = upcoming.length ? `<div class="lb-start">
+      <select onchange="liveSet('start',this.value)">${upcoming.map(x => `<option value="${x.m.id}" ${x.m.id === LB.start ? 'selected' : ''}>${esc(x.t.name)}: ${nameOf(x.t, x.m.homeTeamId)} × ${nameOf(x.t, x.m.awayTeamId)}</option>`).join('')}</select>
+      <button onclick="startMatch(LB.start)">▶️ ابدأ المباراة</button>
+    </div>` : '';
+  if (!live.length) {
+    el.innerHTML = `
+    <div class="lb-head" onclick="liveToggle()">
+      <span class="lb-dot off"></span><b>مباريات مستنية</b>
+      <span class="muted">${upcoming.length}</span>
+      <span class="muted">${LB.open ? '▼' : '▲'}</span>
+    </div>
+    ${LB.open ? `<div class="lb-body">${startBlock}</div>` : ''}`;
+    el.classList.add('show');
+    return;
+  }
   const cur = live.find(x => x.m.id === LB.mid) || live[0];
   LB.mid = cur.m.id;
   const { t, m } = cur;
@@ -1056,6 +1095,7 @@ function renderLiveBar() {
         <button class="ghost" onclick="toggleEnded('${m.id}')">🏁 إنهاء الماتش</button>
       </div>
       <div class="lb-ev-row">${recent || '<span class="muted">لسه مفيش أحداث</span>'}</div>
+      ${startBlock}
     </div>` : ''}`;
   el.classList.add('show');
 }
@@ -1120,6 +1160,56 @@ function pickWinner(aid) {
   confetti(200); snd('win'); save();
 }
 function delAward(id) { const t = T(); t.awards = t.awards.filter(a => a.id !== id); save(); }
+
+/* ---- جوائز الماتش ولاعب الأسبوع/الشهر (اختيار من قايمة اللاعبين) ---- */
+function honorPlayerOpts(t, kind, matchId, teamId) {
+  let ids;
+  if (kind === 'motm') {
+    const m = t.matches.find(x => x.id === matchId);
+    ids = m ? [m.homeTeamId, m.awayTeamId] : [];
+  } else {
+    ids = [teamId];
+  }
+  return ids.filter(Boolean).map(tid => {
+    const pl = t.players.filter(p => p.teamId === tid);
+    const opts = pl.map(p => `<option value="${p.id}">${p.shirt ? '#' + esc(p.shirt) + ' ' : ''}${esc(p.name)}</option>`).join('')
+      || '<option value="" disabled>مفيش لاعبين في الفريق ده</option>';
+    return `<optgroup label="${esc(teamName(t, tid))}">${opts}</optgroup>`;
+  }).join('');
+}
+function playableMatches(t) { return t.matches.filter(m => m.homeTeamId && m.awayTeamId); }
+function fillHonorPlayers() {
+  const t = T(), kind = $('#hKind').value;
+  $('#hMatchBox').style.display = kind === 'motm' ? '' : 'none';
+  $('#hTeamBox').style.display = kind === 'motm' ? 'none' : '';
+  $('#hPlayer').innerHTML = honorPlayerOpts(t, kind, $('#hMatch').value, $('#hTeam').value);
+}
+function addHonor() {
+  const t = T(), kind = $('#hKind').value, pid = $('#hPlayer').value;
+  if (!pid) return notify('اختار لاعب من القايمة');
+  t.honors = t.honors || [];
+  if (kind === 'motm') {
+    const mid = $('#hMatch').value;
+    if (!mid) return notify('اختار الماتش');
+    t.honors.push({ id: uid(), kind, matchId: mid, playerId: pid });
+  } else {
+    const tid = $('#hTeam').value;
+    if (!tid) return notify('اختار الفريق');
+    t.honors.push({ id: uid(), kind, label: $('#hLabel').value.trim(), teamId: tid, playerId: pid });
+  }
+  notify('الجايزة اتضافت 🏅', 'ok'); save();
+}
+function delHonor(id) { const t = T(); t.honors = (t.honors || []).filter(h => h.id !== id); save(); }
+
+/* ---- المنظمين والمسؤولين ---- */
+function addStaff() {
+  const t = T(), name = $('#sfName').value.trim(), role = $('#sfRole').value;
+  if (!name) return notify('اكتب اسم الشخص');
+  t.staff = t.staff || [];
+  t.staff.push({ id: uid(), name, role });
+  notify('اتضاف 👥', 'ok'); save();
+}
+function delStaff(id) { const t = T(); t.staff = (t.staff || []).filter(x => x.id !== id); save(); }
 
 /* ================= Actions: صلاحيات، صور، انسحاب، تشكيلة ================= */
 const PERM = {
@@ -2107,13 +2197,13 @@ function videosTab(t) {
   return form + list;
 }
 
-function awardsTab(t) {
+function legacyAwardsTab(t) {
   const E = can('media');
   const form = E ? `
-  <h3>جائزة جديدة</h3>
+  <h3>جائزة جديدة (أفضل حارس وغيره)</h3>
   <div class="row">
     <input id="aTitle" placeholder="عنوان الجائزة (مثلاً: لاعب الأسبوع 3)">
-    <select id="aType">${Object.entries(AW).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select>
+    <select id="aType">${Object.entries(AW).filter(([k]) => k === 'best_gk').map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select>
     <select id="aMethod"><option value="stats">بالأهداف والصناعة / الأقل أهداف</option><option value="vote">بالتصويت</option></select>
     <button onclick="addAward()">إنشاء الجائزة</button>
   </div>` : '';
@@ -2142,6 +2232,69 @@ function awardsTab(t) {
     </div>`;
   }).join('') || '<div class="empty"><span class="ico">🏅</span>مفيش جوائز لسه.</div>';
   return form + list;
+}
+
+function awardsTab(t) {
+  const E = can('media');
+  const honors = t.honors || [], staff = t.staff || [];
+  const pm = playableMatches(t);
+  const firstTeam = t.teams[0] ? t.teams[0].id : '';
+  const matchOpts = pm.map(m => `<option value="${m.id}">${esc(matchLabel(t, m.id))}</option>`).join('')
+    || '<option value="">ضيف ماتشات الأول</option>';
+  const teamOpts = t.teams.map(tm => `<option value="${tm.id}">${esc(tm.name)}</option>`).join('');
+  const honorForm = E ? `
+  <h3>🏅 جوائز الماتش واللاعبين</h3>
+  <div class="card sub">
+    <div class="row">
+      <select id="hKind" onchange="fillHonorPlayers()">
+        <option value="motm">🏅 رجل الماتش</option>
+        <option value="week">⭐ لاعب الأسبوع</option>
+        <option value="month">🌟 لاعب الشهر</option>
+      </select>
+      <span id="hMatchBox"><select id="hMatch" onchange="fillHonorPlayers()">${matchOpts}</select></span>
+      <span id="hTeamBox" style="display:none">
+        <select id="hTeam" onchange="fillHonorPlayers()">${teamOpts}</select>
+        <input id="hLabel" placeholder="مثلاً: الأسبوع 3">
+      </span>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <select id="hPlayer" style="min-width:220px">${honorPlayerOpts(t, 'motm', pm[0] ? pm[0].id : '', firstTeam)}</select>
+      <button onclick="addHonor()">إضافة الجايزة</button>
+    </div>
+    <div class="muted">اختار اللاعب من القايمة، مش هتكتب اسمه.</div>
+  </div>` : '';
+  const honorList = honors.map(h => {
+    const pl = t.players.find(p => p.id === h.playerId);
+    const plTxt = pl ? `${pl.shirt ? '#' + esc(pl.shirt) + ' ' : ''}${esc(pl.name)}` : '—';
+    const club = pl ? teamName(t, pl.teamId) : '';
+    const icon = h.kind === 'motm' ? '🏅' : h.kind === 'week' ? '⭐' : '🌟';
+    const title = h.kind === 'motm' ? 'رجل الماتش' : esc(h.label || (h.kind === 'week' ? 'لاعب الأسبوع' : 'لاعب الشهر'));
+    const sub = h.kind === 'motm' ? `${matchLabel(t, h.matchId)} · ${club}` : club;
+    return `<div class="card sub row" style="justify-content:space-between">
+      <div><b>${icon} ${title}</b><div class="muted">${esc(sub)}</div></div>
+      <div><b style="color:var(--gold)">${plTxt}</b> ${E ? `<button class="ghost" onclick="delHonor('${h.id}')">حذف</button>` : ''}</div>
+    </div>`;
+  }).join('') || '<div class="muted">مفيش جوائز لسه.</div>';
+  const staffRoleOpts = Object.entries(STAFF_ROLES).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
+  const staffForm = E ? `
+  <h3>👥 منظمين ومسؤولين البطولة</h3>
+  <div class="card sub row">
+    <input id="sfName" placeholder="اسم الشخص">
+    <select id="sfRole">${staffRoleOpts}</select>
+    <button onclick="addStaff()">إضافة</button>
+  </div>` : '';
+  const staffList = staff.map(s => `<div class="card sub row" style="justify-content:space-between">
+      <div><b>${esc(s.name)}</b> <span class="tag">${STAFF_ROLES[s.role] || esc(s.role)}</span></div>
+      ${E ? `<button class="ghost" onclick="delStaff('${s.id}')">حذف</button>` : ''}
+    </div>`).join('') || '<div class="muted">مفيش منظمين لسه.</div>';
+  return `${honorForm}
+  <h3>الجوائز المعتمدة</h3>
+  ${honorList}
+  ${staffForm}
+  <h3>المنظمين والمسؤولين</h3>
+  ${staffList}
+  <h3>جوائز المرشحين</h3>
+  ${legacyAwardsTab(t)}`;
 }
 
 /* ================= PWA install ================= */
