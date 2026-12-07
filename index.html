@@ -1,0 +1,1005 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#e11d1d">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Am Sport">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<title>Am Sport - إدارة البطولات</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --red:#e11d1d; --red2:#ff4b3e; --bg:#0b0b0d; --surface:#141417; --surface2:#1c1c21;
+  --line:rgba(255,255,255,.07); --text:#f5f5f7; --muted:#8e8e98; --gold:#ffb020; --green:#22c55e;
+  --glow:0 0 0 1px rgba(225,29,29,.35), 0 10px 30px -10px rgba(225,29,29,.45);
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:radial-gradient(1200px 600px at 80% -10%,rgba(225,29,29,.18),transparent 60%),var(--bg);color:var(--text);font-family:'Cairo',Tahoma,Arial,sans-serif;min-height:100%}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(255,255,255,.012) 0 1px,transparent 1px 3px);z-index:0}
+
+/* header */
+header{position:sticky;top:0;z-index:50;backdrop-filter:blur(14px);background:rgba(11,11,13,.75);border-bottom:1px solid var(--line);padding:12px 18px;display:flex;align-items:center;gap:12px}
+.logo{display:flex;align-items:center;font-weight:900;letter-spacing:.5px;user-select:none}
+.logo .am{background:var(--red);color:#fff;padding:4px 10px 4px 12px;transform:skewX(-8deg);box-shadow:0 0 18px rgba(225,29,29,.5)}
+.logo .sport{background:#fff;color:#000;padding:4px 12px;margin-right:-2px;transform:skewX(-8deg);font-style:italic}
+.head-title{color:var(--muted);font-size:14px;flex:1}
+main{position:relative;z-index:1;padding:18px;max-width:1000px;margin:auto}
+canvas#fx{position:fixed;inset:0;pointer-events:none;z-index:999}
+
+/* surfaces */
+.card{background:linear-gradient(180deg,rgba(255,255,255,.035),rgba(255,255,255,.01)),var(--surface);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:14px;box-shadow:0 12px 30px -18px rgba(0,0,0,.8);transition:transform .25s,box-shadow .25s}
+.card.sub{background:var(--surface2)}
+.tcard{position:relative;overflow:hidden;cursor:pointer}
+.tcard:hover{transform:translateY(-3px);box-shadow:var(--glow)}
+h2{margin:0 0 12px;font-size:20px;font-weight:900}
+h3{margin:22px 0 10px;font-size:14px;letter-spacing:.5px;color:var(--red2);text-transform:uppercase;display:flex;align-items:center;gap:8px}
+h3::before{content:"";width:18px;height:2px;background:var(--red)}
+.muted{color:var(--muted);font-size:13px}
+
+/* controls */
+button{font-family:inherit;background:linear-gradient(135deg,var(--red),var(--red2));color:#fff;border:0;border-radius:12px;padding:9px 16px;font-weight:800;cursor:pointer;margin:2px;transition:transform .15s,box-shadow .2s,filter .2s;box-shadow:0 6px 16px -8px rgba(225,29,29,.8)}
+button:hover{filter:brightness(1.08);transform:translateY(-1px)}
+button:active{transform:scale(.96)}
+button:disabled{opacity:.35;cursor:not-allowed;transform:none;box-shadow:none}
+button.ghost{background:rgba(255,255,255,.04);color:var(--text);border:1px solid var(--line);box-shadow:none}
+button.ghost:hover{border-color:rgba(255,255,255,.2)}
+input,select,textarea{font-family:inherit;background:var(--surface2);color:var(--text);border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:9px 11px;margin:2px;font-size:14px;max-width:100%;transition:border .2s,box-shadow .2s;outline:none}
+input:focus,select:focus,textarea:focus{border-color:var(--red);box-shadow:0 0 0 3px rgba(225,29,29,.2)}
+input[type=color]{padding:3px;height:40px}
+label{font-size:13px;color:var(--muted);display:flex;flex-direction:column;gap:4px}
+label input,label select{color:var(--text)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px;background:rgba(255,255,255,.03);padding:6px;border-radius:14px;border:1px solid var(--line)}
+.tabs button{background:transparent;color:var(--muted);box-shadow:none;border:0;padding:8px 12px;font-size:13px}
+.tabs button:hover{color:var(--text);transform:none}
+.tabs button.on{background:#fff;color:#000;box-shadow:0 4px 14px -6px rgba(255,255,255,.6)}
+
+/* tables */
+table{width:100%;border-collapse:separate;border-spacing:0;font-size:14px;margin-top:6px}
+th{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;font-weight:700;padding:8px 6px;border-bottom:1px solid var(--line);text-align:center}
+td{padding:10px 6px;border-bottom:1px solid var(--line);text-align:center}
+tr{transition:background .2s}
+table tr:hover td{background:rgba(255,255,255,.025)}
+tr.clickable{cursor:pointer}
+.name{text-align:right}
+table tr:nth-child(2) td:first-child{color:var(--gold)}
+
+/* matches */
+.match{display:flex;align-items:center;gap:10px;padding:12px 10px;border-radius:14px;margin:4px 0;cursor:pointer;transition:background .2s,transform .2s}
+.match:hover{background:rgba(255,255,255,.04);transform:translateX(-3px)}
+.match .t{flex:1;text-align:right;font-weight:700}
+.match .t.l{text-align:left}
+.score{font-size:22px;font-weight:900;min-width:84px;text-align:center;direction:ltr;letter-spacing:2px;font-variant-numeric:tabular-nums}
+.tag{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.07);border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:11px;white-space:nowrap;font-weight:700}
+.tag.done{color:var(--green);border-color:rgba(34,197,94,.35)}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-left:8px;vertical-align:middle;box-shadow:0 0 0 3px rgba(255,255,255,.06)}
+.bar{height:3px;border-radius:3px;background:rgba(255,255,255,.08);overflow:hidden;margin-top:8px}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--red),var(--red2));width:0;transition:width .8s cubic-bezier(.2,.8,.2,1)}
+.sinp{width:86px;text-align:center;font-size:26px;font-weight:900;direction:ltr;padding:6px}
+
+/* scoreboard */
+.scoreboard{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;padding:18px 8px;background:radial-gradient(500px 160px at 50% 0%,rgba(225,29,29,.25),transparent 70%)}
+.scoreboard .team{font-size:18px;font-weight:900;text-align:center}
+.scoreboard .team .dot{width:14px;height:14px;display:block;margin:0 auto 6px}
+.scoreboard .sc{display:flex;align-items:center;gap:8px;direction:ltr;font-size:52px;font-weight:900;font-variant-numeric:tabular-nums;text-shadow:0 0 24px rgba(225,29,29,.45)}
+.scoreboard .sc .sep{color:var(--muted);font-size:34px}
+.scoreboard .sc .n{display:inline-block;min-width:1ch;text-align:center}
+.flash .sc .n{animation:bump .7s cubic-bezier(.2,1.6,.4,1)}
+
+/* ticker */
+.ticker{overflow:hidden;white-space:nowrap;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.03);margin-bottom:14px;padding:8px 0;direction:ltr}
+.ticker .track{display:inline-flex;gap:28px;animation:scroll 28s linear infinite;padding-left:20px}
+.ticker span{font-size:13px;color:var(--muted)}
+.ticker b{color:#fff;margin:0 4px}
+.ticker i{color:var(--red);font-style:normal}
+
+/* toasts */
+#toasts{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;gap:8px;z-index:1000;width:min(92vw,420px)}
+.toast{background:rgba(28,28,33,.95);border:1px solid var(--line);border-right:4px solid var(--red);border-radius:12px;padding:12px 14px;font-weight:700;box-shadow:0 14px 30px -12px rgba(0,0,0,.8);animation:toastIn .35s cubic-bezier(.2,.9,.3,1.2) both}
+.toast.ok{border-right-color:var(--green)}
+.toast.out{animation:toastOut .3s both}
+
+/* animations */
+.anim .card,.anim .match,.anim .tab-body>*{animation:fadeUp .5s cubic-bezier(.2,.8,.2,1) both}
+.hero{position:relative;overflow:hidden;border-radius:22px;padding:22px;margin-bottom:16px;background:linear-gradient(135deg,#1a0606,#0b0b0d 60%),var(--surface);border:1px solid rgba(225,29,29,.3)}
+.hero::after{content:"";position:absolute;width:260px;height:260px;border-radius:50%;background:radial-gradient(circle,rgba(225,29,29,.45),transparent 70%);top:-120px;left:-60px;animation:float 6s ease-in-out infinite}
+.hero h1{margin:0 0 6px;font-size:26px;font-weight:900;position:relative;z-index:1}
+.hero p{margin:0;color:var(--muted);position:relative;z-index:1}
+.stat-cnt{font-variant-numeric:tabular-nums;font-weight:900;color:#fff}
+.empty{text-align:center;padding:30px 10px;color:var(--muted)}
+.empty .ico{font-size:40px;display:block;margin-bottom:8px;animation:float 3s ease-in-out infinite}
+.crest{width:76px;height:76px;margin:auto;border-radius:20px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:22px;color:#fff;box-shadow:0 12px 30px -10px rgba(0,0,0,.8)}
+
+@keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes toastIn{from{opacity:0;transform:translateY(20px) scale(.96)}to{opacity:1;transform:none}}
+@keyframes toastOut{to{opacity:0;transform:translateY(10px)}}
+@keyframes bump{0%{transform:scale(1)}30%{transform:scale(1.45);color:var(--gold)}100%{transform:scale(1)}}
+@keyframes scroll{to{transform:translateX(-50%)}}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"><span class="am">Am</span><span class="sport">SPORT</span></div>
+  <div class="head-title">إدارة البطولات <span id="cloud" style="font-size:12px;margin-right:6px"></span></div>
+  <button class="ghost" id="install" style="display:none" onclick="installApp()">📲 ثبّت التطبيق</button>
+  <button class="ghost" id="mute" onclick="toggleSfx()" title="الصوت">🔊</button>
+</header>
+<canvas id="fx"></canvas>
+<div id="toasts"></div>
+<main id="app"></main>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+<script>
+const KEY = 'amsport_pro_v4';
+let db = JSON.parse(localStorage.getItem(KEY) || '{"tournaments":[]}');
+let view = { name: 'home' };
+
+/* ================= Cloud config ================= */
+// ركّب بيانات مشروع Firebase هنا (من Project settings ← Your apps ← Web app)
+const FIREBASE_CONFIG = {
+  apiKey: 'AIzaSyCP4P2LDq5--h4f2-ejklBFZ5SKoCwOLB8',
+  authDomain: 'amsport-37637.firebaseapp.com',
+  projectId: 'amsport-37637',
+  storageBucket: 'amsport-37637.firebasestorage.app',
+  messagingSenderId: '898841592055',
+  appId: '1:898841592055:web:8d1ca605b2314e206553f2'
+};
+const CLOUD_ON = typeof firebase !== 'undefined' && !FIREBASE_CONFIG.apiKey.startsWith('PASTE');
+let fdb = null, authReady = null;
+const synced = {};
+// ترتيب المفاتيح عشان المقارنة تبقى ثابتة (Firestore بيرتب المفاتيح)
+const canon = v => Array.isArray(v) ? v.map(canon)
+  : (v && typeof v === 'object') ? Object.keys(v).sort().reduce((o, k) => (o[k] = canon(v[k]), o), {}) : v;
+const sig = t => JSON.stringify(canon(t));
+let lastKey = '';
+let flash = false;
+
+const $ = s => document.querySelector(s);
+const uid = () => Math.random().toString(36).slice(2, 10);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function save() {
+  localStorage.setItem(KEY, JSON.stringify(db));
+  if (fdb) pushCloud();
+  render();
+}
+function pushCloud() {
+  authReady.then(() => {
+    const col = fdb.collection('tournaments');
+    const ids = new Set(db.tournaments.map(t => t.id));
+    db.tournaments.forEach(t => {
+      const s = sig(t);
+      if (synced[t.id] === s) return;
+      synced[t.id] = s;
+      col.doc(t.id).set(JSON.parse(s)).catch(err => {
+        delete synced[t.id];
+        notify('ما اتحفظش على السحاب: ' + err.message);
+      });
+    });
+    Object.keys(synced).forEach(id => {
+      if (!ids.has(id)) {
+        delete synced[id];
+        col.doc(id).delete().catch(() => notify('فشل حذف البطولة من السحاب'));
+      }
+    });
+  });
+}
+function initCloud() {
+  const el = $('#cloud');
+  if (!CLOUD_ON) { el.textContent = '📴 محلي'; return; }
+  firebase.initializeApp(FIREBASE_CONFIG);
+  fdb = firebase.firestore();
+  authReady = firebase.auth().signInAnonymously();
+  authReady.catch(err => { el.textContent = '⚠️ السحاب'; notify('تسجيل الدخول للسحاب فشل: ' + err.message); });
+  fdb.collection('tournaments').onSnapshot(snap => {
+    // أول مرة: لو السحاب فاضي وعندك بيانات محلية، نرفعها
+    if (snap.empty && db.tournaments.length) { authReady.then(() => pushCloud()); return; }
+    Object.keys(synced).forEach(k => delete synced[k]);
+    const list = [];
+    snap.forEach(d => { const data = d.data(); list.push(data); synced[d.id] = sig(data); });
+    db.tournaments = list;
+    localStorage.setItem(KEY, JSON.stringify(db));
+    el.textContent = snap.metadata.fromCache ? '📴 مؤقت' : '☁️ متصل';
+    render();
+  }, err => { el.textContent = '⚠️ السحاب'; notify('مشكلة في الاتصال بالسحاب: ' + err.message); });
+}
+const T = () => db.tournaments.find(t => t.id === view.tid);
+
+const POS = { GK: 'حارس', DEF: 'مدافع', MID: 'وسط', FWD: 'مهاجم' };
+const STAGE = { group: 'مجموعات', r16: 'دور الـ16', qf: 'ربع النهائي', sf: 'نصف النهائي', third: 'المركز الثالث', final: 'النهائي' };
+const KO = ['r16', 'qf', 'sf', 'final'];
+const EV = { goal: '⚽ هدف', own_goal: 'هدف عكسي', yellow: '🟨 أصفر', red: '🟥 أحمر' };
+const AW = { player_of_week: 'لاعب الأسبوع', player_of_month: 'لاعب الشهر', best_gk: 'أفضل حارس', mvp: 'لاعب الماتش' };
+
+/* ================= Sound ================= */
+const SFX = {
+  ctx: null,
+  on: localStorage.getItem('amsport_sfx') !== 'off',
+  init() {
+    if (!this.ctx) this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+    if (this.ctx.state === 'suspended') this.ctx.resume();
+  },
+  tone(freq, dur, type = 'sine', vol = 0.15, when = 0) {
+    const c = this.ctx, t = c.currentTime + when;
+    const o = c.createOscillator(), g = c.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, t);
+    g.gain.setValueAtTime(vol, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g).connect(c.destination);
+    o.start(t); o.stop(t + dur + 0.05);
+  },
+  noise(dur, vol = 0.2, when = 0) {
+    const c = this.ctx, t = c.currentTime + when;
+    const buf = c.createBuffer(1, c.sampleRate * dur, c.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
+    const src = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+    f.type = 'bandpass'; f.frequency.value = 1400; g.gain.value = vol;
+    src.buffer = buf; src.connect(f).connect(g).connect(c.destination); src.start(t);
+  },
+  click() { this.tone(880, 0.06, 'square', 0.04); },
+  save() { this.tone(660, 0.12, 'triangle', 0.12); this.tone(990, 0.16, 'triangle', 0.1, 0.09); },
+  card() { this.tone(220, 0.25, 'sawtooth', 0.09); },
+  goal() { this.tone(1100, 0.25, 'triangle', 0.2); this.tone(1400, 0.35, 'triangle', 0.16, 0.25); this.noise(1.3, 0.22, 0.2); },
+  win() { [523, 659, 784, 1047].forEach((f, i) => this.tone(f, 0.35, 'sine', 0.18, i * 0.13)); this.noise(1.0, 0.12, 0.5); },
+  err() { this.tone(180, 0.2, 'square', 0.08); }
+};
+function snd(k) { if (!SFX.on) return; SFX.init(); SFX[k](); }
+function toggleSfx() {
+  SFX.on = !SFX.on;
+  localStorage.setItem('amsport_sfx', SFX.on ? 'on' : 'off');
+  $('#mute').textContent = SFX.on ? '🔊' : '🔇';
+  if (SFX.on) snd('click');
+}
+$('#mute').textContent = SFX.on ? '🔊' : '🔇';
+
+/* ================= Confetti ================= */
+const cv = document.getElementById('fx'), cx = cv.getContext('2d');
+let parts = [], loopOn = false;
+function resizeFx() { cv.width = innerWidth; cv.height = innerHeight; }
+addEventListener('resize', resizeFx); resizeFx();
+function confetti(n = 140, x = cv.width / 2, y = cv.height / 3) {
+  const colors = ['#e11d1d', '#ffffff', '#ffb020', '#22c55e', '#3b82f6'];
+  for (let i = 0; i < n; i++) parts.push({
+    x, y, vx: (Math.random() - 0.5) * 16, vy: -Math.random() * 14 - 4, g: 0.35,
+    s: Math.random() * 7 + 4, c: colors[i % colors.length], r: Math.random() * 6, life: 150 + Math.random() * 50
+  });
+  if (!loopOn) { loopOn = true; requestAnimationFrame(fxTick); }
+}
+function fxTick() {
+  cx.clearRect(0, 0, cv.width, cv.height);
+  parts.forEach(p => {
+    p.vy += p.g; p.x += p.vx; p.y += p.vy; p.vx *= 0.99; p.r += 0.2; p.life--;
+    cx.save(); cx.translate(p.x, p.y); cx.rotate(p.r); cx.fillStyle = p.c;
+    cx.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2); cx.restore();
+  });
+  parts = parts.filter(p => p.life > 0 && p.y < cv.height + 20);
+  if (parts.length) requestAnimationFrame(fxTick); else loopOn = false;
+}
+
+/* ================= Toasts ================= */
+function notify(msg, kind = 'err') {
+  snd(kind === 'ok' ? 'save' : 'err');
+  const el = document.createElement('div');
+  el.className = 'toast ' + (kind === 'ok' ? 'ok' : '');
+  el.textContent = msg;
+  $('#toasts').appendChild(el);
+  setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 300); }, 2600);
+}
+
+/* ================= Helpers ================= */
+const groupLetters = t => Array.from({ length: t.settings.groupsCount }, (_, i) => String.fromCharCode(65 + i));
+const teamOf = (t, id) => t.teams.find(x => x.id === id) || {};
+const teamName = (t, id) => teamOf(t, id).name || '—';
+const teamColor = (t, id) => teamOf(t, id).color || '#666';
+const playerName = (t, id) => (t.players.find(x => x.id === id) || {}).name || '—';
+const matchLabel = (t, mid) => { const m = t.matches.find(x => x.id === mid); return m ? `${teamName(t, m.homeTeamId)} × ${teamName(t, m.awayTeamId)}` : '—'; };
+const fmtDate = s => s ? new Date(s).toLocaleString('ar-EG', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
+
+function newMatch(o) {
+  return { id: uid(), stage: 'group', groupId: null, homeTeamId: null, awayTeamId: null, round: null,
+           kickoff: '', venue: '', referee: '', mvpId: null,
+           homeScore: null, awayScore: null, homeGkId: null, awayGkId: null,
+           penalties: null, events: [], ...o };
+}
+// الأهداف من الأحداث (لإحصائيات اللاعبين وكمرجع لو النتيجة مش متسجلة)
+function goalsOf(m, side) {
+  const teamId = side === 'home' ? m.homeTeamId : m.awayTeamId;
+  const other = side === 'home' ? m.awayTeamId : m.homeTeamId;
+  return m.events.filter(e => (e.type === 'goal' && e.teamId === teamId) ||
+                              (e.type === 'own_goal' && e.teamId === other)).length;
+}
+// النتيجة: المكتوبة يدوياً لو موجودة، ولو لأ بنحسبها من الأحداث
+function scoreOf(m, side) {
+  const v = m[side === 'home' ? 'homeScore' : 'awayScore'];
+  return v != null ? v : goalsOf(m, side);
+}
+// الماتش اتلعب لما النتيجة تتكتب في الخانتين
+function isPlayed(m) { return m.homeScore != null && m.awayScore != null; }
+function resultOf(m) {
+  const h = scoreOf(m, 'home'), a = scoreOf(m, 'away');
+  let homeWins = h > a;
+  if (h === a) {
+    if (!m.penalties || m.penalties.home === m.penalties.away) return null;
+    homeWins = m.penalties.home > m.penalties.away;
+  }
+  return homeWins ? { win: m.homeTeamId, lose: m.awayTeamId } : { win: m.awayTeamId, lose: m.homeTeamId };
+}
+function standings(t, g) {
+  const rows = t.teams.filter(x => x.groupId === g).map(tm => ({ team: tm, p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0 }));
+  const get = id => rows.find(r => r.team.id === id);
+  t.matches.filter(m => m.stage === 'group' && m.groupId === g && isPlayed(m)).forEach(m => {
+    const h = get(m.homeTeamId), a = get(m.awayTeamId);
+    if (!h || !a) return;
+    const hs = scoreOf(m, 'home'), as = scoreOf(m, 'away');
+    h.p++; a.p++; h.gf += hs; h.ga += as; a.gf += as; a.ga += hs;
+    if (hs > as) { h.w++; h.pts += 3; a.l++; }
+    else if (hs < as) { a.w++; a.pts += 3; h.l++; }
+    else { h.d++; a.d++; h.pts++; a.pts++; }
+  });
+  rows.forEach(r => r.gd = r.gf - r.ga);
+  return rows.sort((x, y) => y.pts - x.pts || y.gd - x.gd || y.gf - x.gf);
+}
+function playerStats(t) {
+  const map = {};
+  const ensure = id => map[id] || (map[id] = { id, goals: 0, assists: 0, yellow: 0, red: 0 });
+  t.matches.forEach(m => m.events.forEach(e => {
+    if (e.type === 'goal') { ensure(e.playerId).goals++; if (e.assistPlayerId) ensure(e.assistPlayerId).assists++; }
+    if (e.type === 'yellow') ensure(e.playerId).yellow++;
+    if (e.type === 'red') ensure(e.playerId).red++;
+  }));
+  return Object.values(map);
+}
+function teamStats(t) {
+  return t.teams.map(tm => {
+    const ms = t.matches.filter(m => isPlayed(m) && (m.homeTeamId === tm.id || m.awayTeamId === tm.id));
+    let gf = 0, ga = 0, cs = 0;
+    ms.forEach(m => {
+      const isHome = m.homeTeamId === tm.id;
+      const f = scoreOf(m, isHome ? 'home' : 'away'), a = scoreOf(m, isHome ? 'away' : 'home');
+      gf += f; ga += a; if (a === 0) cs++;
+    });
+    let yellow = 0, red = 0;
+    t.matches.forEach(m => m.events.forEach(e => {
+      if (e.teamId === tm.id && e.type === 'yellow') yellow++;
+      if (e.teamId === tm.id && e.type === 'red') red++;
+    }));
+    return { team: tm, played: ms.length, gf, ga, cs, yellow, red };
+  }).sort((a, b) => b.gf - a.gf || a.ga - b.ga);
+}
+function bestGKs(t) {
+  return t.players.filter(p => p.position === 'GK').map(gk => {
+    let played = 0, conceded = 0, cs = 0;
+    t.matches.filter(m => isPlayed(m) && (m.homeGkId === gk.id || m.awayGkId === gk.id)).forEach(m => {
+      played++;
+      const against = m.homeGkId === gk.id ? scoreOf(m, 'away') : scoreOf(m, 'home');
+      conceded += against; if (against === 0) cs++;
+    });
+    return { gk, played, conceded, cs };
+  }).filter(r => r.played >= t.settings.bestGkMinMatches).sort((a, b) => a.conceded - b.conceded || b.cs - a.cs);
+}
+function groupsDone(t) {
+  const g = t.matches.filter(m => m.stage === 'group');
+  return g.length > 0 && g.every(isPlayed);
+}
+function koStageFor(n) { return n <= 2 ? 'final' : n <= 4 ? 'sf' : n <= 8 ? 'qf' : 'r16'; }
+function tStatus(t) {
+  if (!t.matches.length) return ['قيد التسجيل', '#8e8e98'];
+  if (t.matches.every(isPlayed)) return ['انتهت', 'var(--green)'];
+  if (t.matches.some(m => isPlayed(m) || m.events.length)) return ['جارية', 'var(--red2)'];
+  return ['مجدولة', 'var(--gold)'];
+}
+const statusTag = m => isPlayed(m) ? '<span class="tag done">انتهت</span>' : '<span class="tag">لم تبدأ</span>';
+
+/* ================= Actions: tournaments ================= */
+function createT() {
+  const name = $('#tn').value.trim();
+  if (!name) return notify('اكتب اسم البطولة');
+  db.tournaments.push({
+    id: uid(), name, season: $('#ts').value.trim(), location: '', startDate: '', endDate: '', rules: '',
+    settings: { groupsCount: +$('#tg').value, qualifiersPerGroup: +$('#tq').value,
+                bestGkMinMatches: (+$('#tb').value) || 1, hasThirdPlace: $('#t3').checked, halfMinutes: null },
+    teams: [], players: [], matches: [], highlights: [], awards: [], sponsors: []
+  });
+  notify('تم إنشاء البطولة 🎉', 'ok');
+  save();
+}
+function delT(id) { if (confirm('تحذف البطولة كلها؟')) { db.tournaments = db.tournaments.filter(t => t.id !== id); save(); } }
+function openT(id) { view = { name: 'tournament', tid: id, tab: 'info' }; snd('click'); render(); }
+function openM(id) { view = { name: 'match', tid: view.tid, mid: id }; snd('click'); render(); }
+function openTeam(id) { view = { name: 'team', tid: view.tid, teamId: id }; snd('click'); render(); }
+function goTab(x) { view = { name: 'tournament', tid: view.tid, tab: x }; snd('click'); render(); }
+function back() { view = { name: 'home' }; snd('click'); render(); }
+
+function saveInfo() {
+  const t = T();
+  t.name = $('#iName').value.trim() || t.name;
+  t.season = $('#iSeason').value.trim();
+  t.location = $('#iLoc').value.trim();
+  t.startDate = $('#iStart').value; t.endDate = $('#iEnd').value;
+  t.settings.halfMinutes = +$('#iMin').value || null;
+  t.settings.qualifiersPerGroup = +$('#iQ').value;
+  t.rules = $('#iRules').value;
+  notify('اتحفظت المعلومات', 'ok'); save();
+}
+function addSponsor() {
+  const t = T(), n = $('#sName').value.trim();
+  if (!n) return notify('اكتب اسم الراعي');
+  t.sponsors.push({ id: uid(), name: n, logo: $('#sLogo').value.trim(), url: $('#sUrl').value.trim() });
+  notify('تم إضافة الراعي', 'ok'); save();
+}
+function delSponsor(id) { const t = T(); t.sponsors = t.sponsors.filter(s => s.id !== id); save(); }
+
+/* ================= Actions: teams & players ================= */
+function addTeam() {
+  const t = T(), n = $('#fTeam').value.trim();
+  if (!n) return notify('اكتب اسم الفريق');
+  t.teams.push({ id: uid(), name: n, short: $('#fShort').value.trim().slice(0, 3),
+    area: $('#fArea').value.trim(), manager: $('#fManager').value.trim(),
+    color: $('#fColor').value, logo: $('#fLogo').value.trim(), groupId: null });
+  notify('تم إضافة الفريق', 'ok'); save();
+}
+function delTeam(id) {
+  const t = T();
+  if (t.matches.length) return notify('ما ينفعش تحذف فريق والبطولة بدأت');
+  t.teams = t.teams.filter(x => x.id !== id);
+  t.players = t.players.filter(p => p.teamId !== id);
+  save();
+}
+function distribute() {
+  const t = T(), L = groupLetters(t);
+  t.teams.slice().sort(() => Math.random() - 0.5).forEach((tm, i) => tm.groupId = L[i % L.length]);
+  notify('اتوزعت الفرق بالقرعة 🎲', 'ok'); save();
+}
+function addPlayer() {
+  const t = T(), n = $('#fPName').value.trim();
+  if (!n) return notify('اكتب اسم اللاعب');
+  t.players.push({ id: uid(), teamId: view.teamId, name: n, position: $('#fPPos').value,
+    shirt: $('#fPShirt').value || null, photo: $('#fPPhoto').value.trim() });
+  notify('تم إضافة اللاعب', 'ok'); save();
+}
+function delPlayer(id) { const t = T(); t.players = t.players.filter(p => p.id !== id); save(); }
+
+/* ================= Actions: fixtures & knockout ================= */
+function genGroupFixtures() {
+  const t = T();
+  if (t.teams.some(x => !x.groupId)) return notify('وزّع الفرق على المجموعات الأول');
+  for (const g of groupLetters(t)) {
+    let ids = t.teams.filter(x => x.groupId === g).map(x => x.id);
+    if (ids.length < 2) continue;
+    if (ids.length % 2) ids.push(null);
+    const half = ids.length / 2;
+    let arr = ids.slice();
+    for (let r = 0; r < arr.length - 1; r++) {
+      for (let i = 0; i < half; i++) {
+        const a = arr[i], b = arr[arr.length - 1 - i];
+        if (a && b) t.matches.push(newMatch({ stage: 'group', groupId: g, homeTeamId: a, awayTeamId: b, round: r + 1 }));
+      }
+      arr = [arr[0], arr[arr.length - 1], ...arr.slice(1, arr.length - 1)];
+    }
+  }
+  notify('اتعملت مباريات المجموعات ⚽', 'ok'); save();
+}
+// المتأهلين: ترتيب كل مجموعة بالدور (أول، تاني، ...) وبعدين تقاطع بين المجموعات
+function seedPairs(t) {
+  const tables = groupLetters(t).map(g => standings(t, g));
+  const q = t.settings.qualifiersPerGroup;
+  let L = [];
+  for (let r = 0; r < q; r++) {
+    const row = tables.map(tb => tb[r] && tb[r].team.id).filter(Boolean);
+    L = L.concat(r % 2 ? row.reverse() : row);
+  }
+  if (L.length % 2) return [];
+  const half = L.length / 2, pairs = [];
+  for (let i = 0; i < half; i++) pairs.push([L[i], L[i + half]]);
+  return pairs;
+}
+function nextKO() {
+  const t = T();
+  const ko = t.matches.filter(m => m.stage !== 'group' && m.stage !== 'third');
+  if (!ko.length) {
+    if (!groupsDone(t)) return notify('اكتب نتايج كل مباريات المجموعات الأول');
+    const pairs = seedPairs(t);
+    if (!pairs.length || pairs.some(p => !p[0] || !p[1])) return notify('عدد المتأهلين الكلي لازم يكون زوجي');
+    const st = koStageFor(pairs.length * 2);
+    pairs.forEach(([h, a]) => t.matches.push(newMatch({ stage: st, homeTeamId: h, awayTeamId: a })));
+    notify('بدأ الإقصاء 🔥', 'ok'); return save();
+  }
+  const last = KO.filter(s => ko.some(m => m.stage === s)).pop();
+  const cur = ko.filter(m => m.stage === last);
+  if (!cur.every(isPlayed)) return notify('اكتب نتايج كل مباريات ' + STAGE[last] + ' الأول');
+  if (last === 'final') { confetti(260); snd('win'); return notify('البطولة خلصت 🏆', 'ok'); }
+  const res = cur.map(resultOf);
+  if (res.some(r => !r)) return notify('في مباراة متعادلة من غير ضربات جزاء');
+  if (last === 'sf' && t.settings.hasThirdPlace && !t.matches.some(m => m.stage === 'third')) {
+    t.matches.push(newMatch({ stage: 'third', homeTeamId: res[0].lose, awayTeamId: res[1].lose }));
+  }
+  const w = res.map(r => r.win);
+  if (w.length % 2) return notify('عدد الفائزين لازم يكون زوجي');
+  const st = koStageFor(w.length);
+  for (let i = 0; i < w.length; i += 2) t.matches.push(newMatch({ stage: st, homeTeamId: w[i], awayTeamId: w[i + 1] }));
+  notify('الدور الجاي اتولد ✅', 'ok'); save();
+}
+
+/* ================= Actions: match ================= */
+function setField(mid, key, val) {
+  const m = T().matches.find(x => x.id === mid);
+  m[key] = val;
+  save();
+}
+function setScore(mid, side, v) {
+  const m = T().matches.find(x => x.id === mid);
+  const was = isPlayed(m);
+  m[side + 'Score'] = v === '' ? null : Math.max(0, +v || 0);
+  if (!was && isPlayed(m)) { confetti(120); snd('win'); notify('اتسجلت النتيجة ✅', 'ok'); }
+  else snd('save');
+  save();
+}
+function setPens(mid, side, v) {
+  const m = T().matches.find(x => x.id === mid);
+  m.penalties = m.penalties || { home: 0, away: 0 };
+  m.penalties[side] = +v || 0;
+  save();
+}
+function addEv(mid) {
+  const t = T(), m = t.matches.find(x => x.id === mid);
+  const pid = $('#ePlayer').value, type = $('#eType').value, min = +$('#eMin').value || 0;
+  if (!pid) return notify('اختار اللاعب');
+  const p = t.players.find(x => x.id === pid);
+  m.events.push({ id: uid(), type, playerId: pid, teamId: p.teamId, minute: min,
+    assistPlayerId: type === 'goal' ? ($('#eAssist').value || null) : null });
+  if (type === 'goal' || type === 'own_goal') { flash = true; setTimeout(() => flash = false, 900); confetti(160); snd('goal'); }
+  else if (type === 'yellow' || type === 'red') snd('card');
+  save();
+}
+function delEv(mid, eid) {
+  const m = T().matches.find(x => x.id === mid);
+  m.events = m.events.filter(e => e.id !== eid);
+  save();
+}
+
+/* ================= Actions: videos & awards ================= */
+function addVideo() {
+  const t = T(), title = $('#vTitle').value.trim(), mid = $('#vMatch').value, url = $('#vUrl').value.trim();
+  if (!title || !mid || !url) return notify('اكتب العنوان واختار الماتش والرابط');
+  t.highlights.push({ id: uid(), title, matchId: mid, url });
+  notify('الفيديو اتضاف 🎬', 'ok'); save();
+}
+function delVideo(id) { const t = T(); t.highlights = t.highlights.filter(h => h.id !== id); save(); }
+function addAward() {
+  const t = T(), title = $('#aTitle').value.trim(), type = $('#aType').value, method = $('#aMethod').value;
+  if (!title) return notify('اكتب عنوان الجائزة');
+  const nominees = type === 'best_gk'
+    ? bestGKs(t).slice(0, 5).map(r => ({ playerId: r.gk.id, score: r.conceded, votes: 0 }))
+    : playerStats(t).map(x => ({ playerId: x.id, score: x.goals + x.assists, votes: 0 }))
+        .sort((a, b) => b.score - a.score).slice(0, 5);
+  const a = { id: uid(), title, type, method, nominees, winnerId: null };
+  if (method === 'stats' && nominees.length) a.winnerId = nominees[0].playerId;
+  t.awards.push(a);
+  notify('الجائزة اتعملت 🏅', 'ok'); save();
+}
+function setVotes(aid, pid, v) {
+  const a = T().awards.find(x => x.id === aid);
+  a.nominees.find(n => n.playerId === pid).votes = +v || 0;
+  save();
+}
+function pickWinner(aid) {
+  const a = T().awards.find(x => x.id === aid);
+  const top = a.nominees.slice().sort((x, y) => y.votes - x.votes)[0];
+  if (!top || top.votes === 0) return notify('سجّل الأصوات الأول');
+  a.winnerId = top.playerId;
+  confetti(200); snd('win'); save();
+}
+function delAward(id) { const t = T(); t.awards = t.awards.filter(a => a.id !== id); save(); }
+
+/* ================= Views ================= */
+function render() {
+  const key = [view.name, view.tab, view.tid, view.mid, view.teamId].map(x => x || '').join('|');
+  const animate = key !== lastKey;
+  lastKey = key;
+  const f = { home: homeView, tournament: tournamentView, match: matchView, team: teamView }[view.name] || homeView;
+  const app = $('#app');
+  app.classList.toggle('anim', animate);
+  app.innerHTML = f();
+  countUp();
+}
+function countUp() {
+  document.querySelectorAll('[data-count]').forEach(el => {
+    const end = +el.dataset.count, t0 = performance.now();
+    const step = now => {
+      const p = Math.min(1, (now - t0) / 700);
+      el.textContent = Math.round(end * (1 - Math.pow(1 - p, 3)));
+      if (p < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  });
+  document.querySelectorAll('[data-w]').forEach(el => {
+    requestAnimationFrame(() => el.style.width = el.dataset.w + '%');
+  });
+}
+
+function homeView() {
+  const list = db.tournaments.map(t => {
+    const [st, col] = tStatus(t);
+    const done = t.matches.filter(isPlayed).length;
+    const pct = t.matches.length ? Math.round(done / t.matches.length * 100) : 0;
+    return `
+    <div class="card tcard" onclick="openT('${t.id}')" style="border-right:4px solid ${esc(t.teams[0] ? (t.teams[0].color || 'var(--red)') : 'var(--red)')}">
+      <div class="row" style="justify-content:space-between">
+        <div><div style="font-size:18px;font-weight:900">${esc(t.name)}</div>
+          <div class="muted">${esc(t.season)}${t.location ? ' · ' + esc(t.location) : ''} · ${t.teams.length} فريق · ${t.matches.length} مباراة</div></div>
+        <span class="tag" style="color:${col}">${st}</span>
+      </div>
+      <div class="bar"><i data-w="${pct}"></i></div>
+      <div class="row" style="justify-content:flex-end;margin-top:10px">
+        <button class="ghost" onclick="event.stopPropagation();delT('${t.id}')">حذف</button>
+      </div>
+    </div>`;
+  }).join('') || `<div class="card empty"><span class="ico">🏆</span>مفيش بطولات لسه. ابدأ بأول بطولة من تحت.</div>`;
+  return `
+  <div class="hero">
+    <h1>يلا نبدأ بطولة 🔥</h1>
+    <p>أنشئ البطولة وضيف الفرق واللاعبين، والباقي بيتحسب لوحده.</p>
+  </div>
+  <div class="card">
+    <h2>بطولة جديدة</h2>
+    <div class="row">
+      <label style="flex:1;min-width:200px">اسم البطولة<input id="tn" placeholder="مثلاً: بطولة رمضان"></label>
+      <label>الموسم<input id="ts" placeholder="رمضان 2027"></label>
+      <label>المجموعات<select id="tg">${[1,2,3,4,5,6,7,8].map(n => `<option ${n === 2 ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+      <label>المتأهلين لكل مجموعة<select id="tq"><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option><option value="4">4</option></select></label>
+      <label>أقل مباريات لأفضل حارس<input id="tb" type="number" value="3" style="width:90px"></label>
+      <label style="flex-direction:row;align-items:center"><input type="checkbox" id="t3"> مباراة المركز الثالث</label>
+    </div>
+    <div class="row" style="margin-top:10px"><button onclick="createT()">إنشاء البطولة</button></div>
+    <p class="muted">عدد المتأهلين الكلي (المجموعات × المتأهلين) لازم يكون قوة 2 (2، 4، 8...) عشان الإقصاء يمشي.</p>
+  </div>
+  ${list}`;
+}
+
+function ticker(t) {
+  const ms = t.matches.filter(isPlayed).slice(-8);
+  if (!ms.length) return '';
+  const items = ms.map(m => `<span>${esc(teamName(t, m.homeTeamId))}<b>${scoreOf(m, 'home')} - ${scoreOf(m, 'away')}</b>${esc(teamName(t, m.awayTeamId))}</span>`).join('<i>•</i>');
+  return `<div class="ticker"><div class="track">${items}<i>•</i>${items}</div></div>`;
+}
+
+function tournamentView() {
+  const t = T();
+  if (!t) { view = { name: 'home' }; return homeView(); }
+  const tabs = [['info', 'المعلومات'], ['teams', 'الفرق'], ['matches', 'المباريات'], ['standings', 'الترتيب'],
+                ['stats', 'الإحصائيات'], ['videos', 'الفيديوهات'], ['awards', 'الجوائز']];
+  const body = { info: infoTab, teams: teamsTab, matches: matchesTab, standings: standingsTab,
+                 stats: statsTab, videos: videosTab, awards: awardsTab }[view.tab](t);
+  return `
+  <div class="row" style="justify-content:space-between;margin-bottom:10px">
+    <button class="ghost" onclick="back()">→ البطولات</button>
+    <b style="font-size:17px">${esc(t.name)} <span class="muted">${esc(t.season)}</span></b>
+  </div>
+  ${ticker(t)}
+  <div class="tabs">${tabs.map(([k, l]) => `<button class="${view.tab === k ? 'on' : ''}" onclick="goTab('${k}')">${l}</button>`).join('')}</div>
+  <div class="card tab-body">${body}</div>`;
+}
+
+function infoTab(t) {
+  const s = t.settings;
+  const sponsors = (t.sponsors || []).map(sp => `
+    <div class="match" style="cursor:default">
+      ${sp.logo ? `<img src="${esc(sp.logo)}" alt="" style="height:38px;max-width:96px;object-fit:contain;background:#fff;border-radius:8px;padding:3px">` : `<span class="dot" style="background:var(--red)"></span>`}
+      <div class="t"><b>${esc(sp.name)}</b> ${sp.url ? `<a href="${esc(sp.url)}" target="_blank" rel="noopener" style="color:var(--red2);font-size:13px">الموقع ↗</a>` : ''}</div>
+      <button class="ghost" onclick="delSponsor('${sp.id}')">×</button>
+    </div>`).join('') || '<p class="muted">مفيش رعاة لسه.</p>';
+  return `
+  <h3>معلومات البطولة</h3>
+  <div class="row">
+    <label style="flex:1;min-width:180px">الاسم<input id="iName" value="${esc(t.name)}"></label>
+    <label>الموسم<input id="iSeason" value="${esc(t.season)}"></label>
+    <label>المكان<input id="iLoc" value="${esc(t.location || '')}"></label>
+  </div>
+  <div class="row" style="margin-top:6px">
+    <label>بداية البطولة<input id="iStart" type="date" value="${t.startDate || ''}"></label>
+    <label>نهاية البطولة<input id="iEnd" type="date" value="${t.endDate || ''}"></label>
+    <label>مدة الشوط (دقيقة)<input id="iMin" type="number" min="1" value="${s.halfMinutes || ''}" style="width:110px"></label>
+    <label>المتأهلين من كل مجموعة<select id="iQ">${[1,2,3,4].map(n => `<option value="${n}" ${s.qualifiersPerGroup === n ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+  </div>
+  <label style="margin-top:6px">لائحة البطولة<textarea id="iRules" rows="4" style="width:100%">${esc(t.rules || '')}</textarea></label>
+  <div class="row" style="margin-top:8px"><button onclick="saveInfo()">حفظ المعلومات</button></div>
+  <h3>الرعاة</h3>
+  <div class="row">
+    <input id="sName" placeholder="اسم الراعي">
+    <input id="sLogo" placeholder="رابط اللوجو">
+    <input id="sUrl" placeholder="رابط الموقع أو الصفحة">
+    <button onclick="addSponsor()">إضافة راعي</button>
+  </div>
+  ${sponsors}`;
+}
+
+function teamsTab(t) {
+  const locked = t.matches.length > 0;
+  const rows = t.teams.map(tm => `
+    <tr class="clickable" onclick="openTeam('${tm.id}')">
+      <td class="name"><span class="dot" style="background:${esc(tm.color || '#666')}"></span><b>${esc(tm.name)}</b> <span class="muted">${esc(tm.short || '')}</span></td>
+      <td>${tm.groupId || '—'}</td>
+      <td>${esc(tm.area || '—')}</td>
+      <td>${esc(tm.manager || '—')}</td>
+      <td>${t.players.filter(p => p.teamId === tm.id).length}</td>
+      <td><button class="ghost" onclick="event.stopPropagation();delTeam('${tm.id}')" ${locked ? 'disabled' : ''}>×</button></td>
+    </tr>`).join('') || `<tr><td colspan="6" class="muted">مفيش فرق لسه</td></tr>`;
+  return `
+  <h3>إضافة فريق</h3>
+  <div class="row">
+    <input id="fTeam" placeholder="اسم الفريق">
+    <input id="fShort" placeholder="اختصار" style="width:100px">
+    <input id="fArea" placeholder="المنطقة / الحي">
+    <input id="fManager" placeholder="المدرب / المسئول">
+    <label style="flex-direction:row;align-items:center">لون<input id="fColor" type="color" value="#e11d1d" style="width:52px"></label>
+    <input id="fLogo" placeholder="رابط اللوجو (اختياري)" style="flex:1;min-width:160px">
+    <button onclick="addTeam()" ${locked ? 'disabled' : ''}>إضافة فريق</button>
+    <button class="ghost" onclick="distribute()" ${locked ? 'disabled' : ''}>🎲 وزّع بالقرعة</button>
+  </div>
+  <h3>الفرق</h3>
+  <p class="muted">دوس على أي فريق عشان تشوف لاعبينه وتضيف لاعبين ليه.</p>
+  <table><tr><th class="name">الفريق</th><th>المجموعة</th><th>المنطقة</th><th>المدرب</th><th>لاعبين</th><th></th></tr>${rows}</table>`;
+}
+
+function teamView() {
+  const t = T();
+  if (!t) { view = { name: 'home' }; return homeView(); }
+  const tm = teamOf(t, view.teamId);
+  if (!tm.id) { view = { name: 'tournament', tid: t.id, tab: 'teams' }; return tournamentView(); }
+  const ps = Object.fromEntries(playerStats(t).map(x => [x.id, x]));
+  const roster = t.players.filter(p => p.teamId === tm.id);
+  const posOpts = Object.entries(POS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
+  const rows = roster.map(p => {
+    const s = ps[p.id] || { goals: 0, assists: 0, yellow: 0, red: 0 };
+    return `<tr>
+      <td><b>${esc(p.shirt || '—')}</b></td>
+      <td class="name">${p.photo ? `<img src="${esc(p.photo)}" alt="" style="width:30px;height:30px;border-radius:50%;object-fit:cover;vertical-align:middle;margin-left:8px">` : ''}${esc(p.name)}</td>
+      <td>${POS[p.position]}</td><td>${s.goals}</td><td>${s.assists}</td><td>${s.yellow} / ${s.red}</td>
+      <td><button class="ghost" onclick="delPlayer('${p.id}')">×</button></td></tr>`;
+  }).join('') || `<tr><td colspan="7" class="muted">مفيش لاعبين لسه، ضيف أول لاعب من فوق.</td></tr>`;
+  const ms = t.matches.filter(m => m.homeTeamId === tm.id || m.awayTeamId === tm.id);
+  return `
+  <div class="row" style="justify-content:space-between;margin-bottom:10px">
+    <button class="ghost" onclick="goTab('teams')">→ الفرق</button>
+    <span class="tag">${tm.groupId ? 'مجموعة ' + tm.groupId : 'بدون مجموعة'}</span>
+  </div>
+  <div class="card">
+    <div style="text-align:center;padding:8px 0 4px">
+      ${tm.logo
+        ? `<img src="${esc(tm.logo)}" alt="" style="height:76px;max-width:160px;object-fit:contain">`
+        : `<div class="crest" style="background:${esc(tm.color || '#e11d1d')}">${esc(tm.short || tm.name.slice(0, 2))}</div>`}
+      <h2 style="margin:12px 0 4px">${esc(tm.name)}</h2>
+      <div class="muted">${esc(tm.area || '')}${tm.manager ? ' · المدرب: ' + esc(tm.manager) : ''}</div>
+    </div>
+  </div>
+  <div class="card">
+    <h3>إضافة لاعب</h3>
+    <div class="row">
+      <input id="fPName" placeholder="اسم اللاعب">
+      <input id="fPShirt" type="number" min="1" max="99" placeholder="رقم" style="width:80px">
+      <select id="fPPos">${posOpts}</select>
+      <input id="fPPhoto" placeholder="رابط صورة (اختياري)" style="flex:1;min-width:160px">
+      <button onclick="addPlayer()">إضافة</button>
+    </div>
+    <h3>القائمة (${roster.length})</h3>
+    <table><tr><th>رقم</th><th class="name">اللاعب</th><th>المركز</th><th>⚽</th><th>صناعات</th><th>🟨 / 🟥</th><th></th></tr>${rows}</table>
+  </div>
+  <div class="card">
+    <h3>مباريات الفريق</h3>
+    ${ms.map(m => matchRow(t, m)).join('') || '<p class="muted">مفيش مباريات لسه</p>'}
+  </div>`;
+}
+
+function matchRow(t, m) {
+  const meta = [fmtDate(m.kickoff), m.venue, m.round ? 'جولة ' + m.round : ''].filter(Boolean).map(esc).join(' · ');
+  const played = isPlayed(m);
+  return `<div class="match" onclick="openM('${m.id}')">
+    <div class="t">${esc(teamName(t, m.homeTeamId))}</div>
+    <div style="text-align:center"><div class="score">${played ? scoreOf(m, 'home') + ' - ' + scoreOf(m, 'away') : '- : -'}</div><div class="muted" style="font-size:12px">${meta}</div></div>
+    <div class="t l">${esc(teamName(t, m.awayTeamId))}</div>
+    ${statusTag(m)}
+  </div>`;
+}
+
+function matchesTab(t) {
+  const hasGroup = t.matches.some(m => m.stage === 'group');
+  const grp = groupLetters(t).map(g => {
+    const ms = t.matches.filter(m => m.stage === 'group' && m.groupId === g);
+    return ms.length ? `<h3>المجموعة ${g}</h3>` + ms.map(m => matchRow(t, m)).join('') : '';
+  }).join('');
+  const ko = ['r16', 'qf', 'sf', 'third', 'final'].map(s => {
+    const ms = t.matches.filter(m => m.stage === s);
+    return ms.length ? `<h3>${STAGE[s]}</h3>` + ms.map(m => matchRow(t, m)).join('') : '';
+  }).join('');
+  return `
+  <div class="row">
+    <button onclick="genGroupFixtures()" ${hasGroup ? 'disabled' : ''}>⚽ أنشئ مباريات المجموعات</button>
+    <button onclick="nextKO()">🔥 توليد المرحلة التالية</button>
+  </div>
+  ${grp}${ko}
+  ${hasGroup ? '' : '<div class="empty"><span class="ico">📋</span>وزّع الفرق وأنشئ مباريات المجموعات الأول.</div>'}`;
+}
+
+function matchView() {
+  const t = T();
+  if (!t) { view = { name: 'home' }; return homeView(); }
+  const m = t.matches.find(x => x.id === view.mid);
+  if (!m) { view = { name: 'tournament', tid: t.id, tab: 'matches' }; return tournamentView(); }
+  const hs = scoreOf(m, 'home'), as = scoreOf(m, 'away');
+  const squad = [...t.players.filter(p => p.teamId === m.homeTeamId), ...t.players.filter(p => p.teamId === m.awayTeamId)];
+  const pOpts = (list, cur, blank) => (blank ? `<option value="">${blank}</option>` : '') +
+    list.map(p => `<option value="${p.id}" ${p.id === cur ? 'selected' : ''}>${esc(p.name)} (${esc(teamName(t, p.teamId))})</option>`).join('');
+  const evRows = [...m.events].sort((a, b) => a.minute - b.minute).map(e => `
+    <tr><td><b>${e.minute}'</b></td><td>${EV[e.type]}</td>
+    <td class="name">${esc(playerName(t, e.playerId))} <span class="muted">(${esc(teamName(t, e.teamId))})</span></td>
+    <td>${e.assistPlayerId ? esc(playerName(t, e.assistPlayerId)) : ''}</td>
+    <td><button class="ghost" onclick="delEv('${m.id}','${e.id}')">×</button></td></tr>`).join('');
+  const isKO = m.stage !== 'group';
+  return `
+  <div class="row" style="justify-content:space-between;margin-bottom:10px">
+    <button class="ghost" onclick="goTab('matches')">→ المباريات</button>
+    <div class="row">${statusTag(m)}<span class="tag">${STAGE[m.stage]}</span></div>
+  </div>
+  <div class="card ${flash ? 'flash' : ''}">
+    <div class="scoreboard">
+      <div class="team"><span class="dot" style="background:${esc(teamColor(t, m.homeTeamId))}"></span>${esc(teamName(t, m.homeTeamId))}</div>
+      <div class="sc"><span class="n">${hs}</span><span class="sep">:</span><span class="n">${as}</span></div>
+      <div class="team"><span class="dot" style="background:${esc(teamColor(t, m.awayTeamId))}"></span>${esc(teamName(t, m.awayTeamId))}</div>
+    </div>
+    <h3>النتيجة</h3>
+    <div class="row" style="justify-content:center">
+      <input type="number" min="0" class="sinp" value="${m.homeScore ?? ''}" placeholder="${goalsOf(m, 'home')}" onchange="setScore('${m.id}','home',this.value)">
+      <span class="muted" style="font-size:22px">—</span>
+      <input type="number" min="0" class="sinp" value="${m.awayScore ?? ''}" placeholder="${goalsOf(m, 'away')}" onchange="setScore('${m.id}','away',this.value)">
+    </div>
+    <p class="muted" style="text-align:center;margin:6px 0 0">اكتب النتيجة بإيدك. لو فاضية، الخانة الرمادية بتعرض عدد الأهداف المسجلة.</p>
+    ${isKO ? `<div class="row" style="justify-content:center;margin-top:12px">ضربات الجزاء:
+      <input type="number" min="0" style="width:64px" value="${m.penalties ? m.penalties.home : ''}" onchange="setPens('${m.id}','home',this.value)">
+      -
+      <input type="number" min="0" style="width:64px" value="${m.penalties ? m.penalties.away : ''}" onchange="setPens('${m.id}','away',this.value)">
+    </div>` : ''}
+    <div class="row" style="margin-top:12px">
+      <label>التاريخ والوقت<input type="datetime-local" value="${m.kickoff || ''}" onchange="setField('${m.id}','kickoff',this.value)"></label>
+      <label>الملعب<input value="${esc(m.venue || '')}" onchange="setField('${m.id}','venue',this.value)"></label>
+      <label>الحكم<input value="${esc(m.referee || '')}" onchange="setField('${m.id}','referee',this.value)"></label>
+      <label>الجولة<input type="number" min="1" style="width:80px" value="${m.round || ''}" onchange="setField('${m.id}','round',+this.value||null)"></label>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <label>حارس ${esc(teamName(t, m.homeTeamId))}<select onchange="setField('${m.id}','homeGkId',this.value||null)">${pOpts(t.players.filter(p => p.teamId === m.homeTeamId), m.homeGkId, '—')}</select></label>
+      <label>حارس ${esc(teamName(t, m.awayTeamId))}<select onchange="setField('${m.id}','awayGkId',this.value||null)">${pOpts(t.players.filter(p => p.teamId === m.awayTeamId), m.awayGkId, '—')}</select></label>
+      <label>لاعب الماتش<select onchange="setField('${m.id}','mvpId',this.value||null)">${pOpts(squad, m.mvpId, '—')}</select></label>
+    </div>
+  </div>
+  <div class="card">
+    <h3>الأحداث</h3>
+    <table>${evRows || '<tr><td class="muted">مفيش أحداث لسه</td></tr>'}</table>
+    <div class="row" style="margin-top:12px">
+      <select id="eType">${Object.entries(EV).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select>
+      <select id="ePlayer">${pOpts(squad, null, '— اللاعب —')}</select>
+      <select id="eAssist">${pOpts(squad, null, 'بدون صناعة')}</select>
+      <input id="eMin" type="number" min="0" max="130" placeholder="الدقيقة" style="width:96px">
+      <button onclick="addEv('${m.id}')">سجّل الحدث</button>
+    </div>
+  </div>`;
+}
+
+function standingsTab(t) {
+  const out = groupLetters(t).map(g => {
+    const rows = standings(t, g);
+    if (!rows.length) return '';
+    return `<h3>المجموعة ${g}</h3>
+    <table><tr><th class="name">الفريق</th><th>لعب</th><th>ف</th><th>ت</th><th>خ</th><th>له</th><th>عليه</th><th>فرق</th><th>نقاط</th></tr>
+    ${rows.map(r => `<tr><td class="name"><span class="dot" style="background:${esc(r.team.color || '#666')}"></span>${esc(r.team.name)}</td><td>${r.p}</td><td>${r.w}</td><td>${r.d}</td><td>${r.l}</td><td>${r.gf}</td><td>${r.ga}</td><td>${r.gd}</td><td><b class="stat-cnt" style="font-size:16px">${r.pts}</b></td></tr>`).join('')}
+    </table>`;
+  }).join('');
+  return out || '<div class="empty"><span class="ico">📊</span>مفيش مجموعات بعد.</div>';
+}
+
+function statsTab(t) {
+  const ps = playerStats(t);
+  const top = key => ps.filter(x => x[key] > 0).sort((a, b) => b[key] - a[key]).slice(0, 10)
+    .map((x, i) => `<tr><td>${i + 1}</td><td class="name">${esc(playerName(t, x.id))}</td><td><span class="stat-cnt" data-count="${x[key]}">0</span></td></tr>`).join('')
+    || '<tr><td colspan="3" class="muted">لسه مفيش</td></tr>';
+  const cards = ps.filter(x => x.yellow || x.red)
+    .sort((a, b) => (b.red * 3 + b.yellow) - (a.red * 3 + a.yellow)).slice(0, 10)
+    .map((x, i) => `<tr><td>${i + 1}</td><td class="name">${esc(playerName(t, x.id))}</td><td>${x.yellow}</td><td>${x.red}</td></tr>`).join('')
+    || '<tr><td colspan="4" class="muted">مفيش كروت لسه</td></tr>';
+  const teams = teamStats(t).map((r, i) => `<tr><td>${i + 1}</td><td class="name"><span class="dot" style="background:${esc(r.team.color || '#666')}"></span>${esc(r.team.name)}</td><td>${r.played}</td><td>${r.gf}</td><td>${r.ga}</td><td>${r.cs}</td><td>${r.yellow} / ${r.red}</td></tr>`).join('')
+    || '<tr><td colspan="7" class="muted">لسه مفيش</td></tr>';
+  const gks = bestGKs(t).map((r, i) => `<tr><td>${i + 1}</td><td class="name">${esc(r.gk.name)} <span class="muted">(${esc(teamName(t, r.gk.teamId))})</span></td><td>${r.played}</td><td>${r.conceded}</td><td>${r.cs}</td></tr>`).join('')
+    || '<tr><td colspan="5" class="muted">مفيش حراس وصلوا للحد الأدنى من المباريات</td></tr>';
+  return `
+  <h3>الهداف</h3>
+  <table><tr><th></th><th class="name">اللاعب</th><th>أهداف</th></tr>${top('goals')}</table>
+  <h3>صانع الألعاب</h3>
+  <table><tr><th></th><th class="name">اللاعب</th><th>صناعات</th></tr>${top('assists')}</table>
+  <h3>الإنذارات</h3>
+  <table><tr><th></th><th class="name">اللاعب</th><th>🟨</th><th>🟥</th></tr>${cards}</table>
+  <h3>الفرق</h3>
+  <table><tr><th></th><th class="name">الفريق</th><th>لعب</th><th>له</th><th>عليه</th><th>Clean Sheets</th><th>🟨 / 🟥</th></tr>${teams}</table>
+  <h3>أفضل حارس</h3>
+  <table><tr><th></th><th class="name">الحارس</th><th>مباريات</th><th>أهداف في المرمى</th><th>Clean Sheet</th></tr>${gks}</table>`;
+}
+
+function videosTab(t) {
+  const opts = t.matches.map(m => `<option value="${m.id}">${esc(teamName(t, m.homeTeamId))} × ${esc(teamName(t, m.awayTeamId))}</option>`).join('');
+  const list = t.highlights.map(h => `
+    <div class="match" style="cursor:default">
+      <div class="t"><b>${esc(h.title)}</b><div class="muted">${esc(matchLabel(t, h.matchId))}</div></div>
+      <a href="${esc(h.url)}" target="_blank" rel="noopener" style="color:var(--red2);font-weight:800">▶ شاهد</a>
+      <button class="ghost" onclick="delVideo('${h.id}')">×</button>
+    </div>`).join('') || '<div class="empty"><span class="ico">🎬</span>مفيش فيديوهات لسه.</div>';
+  return `
+  <h3>إضافة فيديو</h3>
+  <div class="row">
+    <input id="vTitle" placeholder="عنوان الفيديو">
+    <select id="vMatch">${opts}</select>
+    <input id="vUrl" placeholder="رابط الفيديو" style="flex:1;min-width:180px">
+    <button onclick="addVideo()">إضافة</button>
+  </div>
+  ${list}`;
+}
+
+function awardsTab(t) {
+  const form = `
+  <h3>جائزة جديدة</h3>
+  <div class="row">
+    <input id="aTitle" placeholder="عنوان الجائزة (مثلاً: لاعب الأسبوع 3)">
+    <select id="aType">${Object.entries(AW).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select>
+    <select id="aMethod"><option value="stats">بالأهداف والصناعة / الأقل أهداف</option><option value="vote">بالتصويت</option></select>
+    <button onclick="addAward()">إنشاء الجائزة</button>
+  </div>`;
+  const list = t.awards.map(a => {
+    const rows = a.nominees.map(n => {
+      const pl = t.players.find(p => p.id === n.playerId);
+      const cell = a.method === 'vote'
+        ? `<input type="number" min="0" value="${n.votes}" style="width:76px" onchange="setVotes('${a.id}','${n.playerId}',this.value)">`
+        : `<span class="stat-cnt">${n.score}</span>`;
+      return `<tr><td class="name">${esc(pl ? pl.name : '—')} <span class="muted">(${esc(pl ? teamName(t, pl.teamId) : '')})</span></td><td>${cell}</td></tr>`;
+    }).join('') || '<tr><td class="muted">مفيش مرشحين بعد</td></tr>';
+    const w = t.players.find(p => p.id === a.winnerId);
+    const hint = a.type === 'best_gk' ? 'الأقل في الأهداف المستقبلة' : 'أهداف + صناعات';
+    return `
+    <div class="card sub">
+      <div class="row" style="justify-content:space-between">
+        <b style="font-size:16px">${esc(a.title)}</b><span class="tag">${AW[a.type]}</span>
+      </div>
+      <div class="muted">${a.method === 'vote' ? 'بالتصويت' : hint}</div>
+      <table>${rows}</table>
+      <div class="row" style="margin-top:10px">
+        الفائز: <b style="color:var(--gold);font-size:16px">${w ? esc(w.name) : '—'}</b>
+        ${a.method === 'vote' ? `<button onclick="pickWinner('${a.id}')">🏆 اعتمد الفائز</button>` : ''}
+        <button class="ghost" onclick="delAward('${a.id}')">حذف</button>
+      </div>
+    </div>`;
+  }).join('') || '<div class="empty"><span class="ico">🏅</span>مفيش جوائز لسه.</div>';
+  return form + list;
+}
+
+/* ================= PWA install ================= */
+let deferredPrompt = null;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredPrompt = e; $('#install').style.display = 'inline-block'; });
+function installApp() {
+  if (!deferredPrompt) return notify('افتح القائمة في المتصفح واختار "Add to Home screen" أو "تثبيت التطبيق"', 'ok');
+  deferredPrompt.prompt();
+  deferredPrompt.userChoice.then(() => { deferredPrompt = null; $('#install').style.display = 'none'; });
+}
+addEventListener('appinstalled', () => { $('#install').style.display = 'none'; notify('اتثبّت التطبيق 🎉', 'ok'); });
+if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+
+initCloud();
+render();
+</script>
+</body>
+</html>
