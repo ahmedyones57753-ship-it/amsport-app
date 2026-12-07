@@ -2,6 +2,11 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
+    // بيانات قائمة المشرفين: الإيميلات + صلاحيات كل مشرف
+    function adminDoc() {
+      return get(/databases/$(database)/documents/config/admins).data;
+    }
+
     // المشرف الرئيسي: إيميله ثابت هنا، ولازم يكون مفعّل
     function superAdmin() {
       return request.auth != null
@@ -14,13 +19,35 @@ service cloud.firestore {
       return superAdmin()
         || (request.auth != null
             && request.auth.token.email_verified == true
-            && request.auth.token.email in get(/databases/$(database)/documents/config/admins).data.emails);
+            && request.auth.token.email in adminDoc().emails);
     }
 
-    // البطولات: العرض للكل، والتعديل للمشرفين بس
+    // الصلاحيات: لو المشرف ليه مدخل في perms بنلزمه بيه، ولو مفيش مدخل يبقى عنده كل حاجة
+    function myPerms() {
+      return ('perms' in adminDoc() && request.auth.token.email in adminDoc().perms)
+        ? adminDoc().perms[request.auth.token.email]
+        : null;
+    }
+    function canDo(area) {
+      return superAdmin()
+        || (isAdmin() && (myPerms() == null || area in myPerms()));
+    }
+
+    // الحقول اللي كل صلاحية تقدر تعدلها داخل البطولة
+    function editableKeys() {
+      return []
+        + (canDo('tournament') ? ['name', 'season', 'location', 'startDate', 'endDate', 'rules', 'settings', 'sponsors'] : [])
+        + (canDo('teams') ? ['teams', 'players'] : [])
+        + (canDo('matches') ? ['matches', 'referees'] : [])
+        + (canDo('media') ? ['highlights', 'awards', 'sponsors'] : []);
+    }
+
+    // البطولات: العرض للكل، والتعديل حسب الصلاحيات
     match /tournaments/{tid} {
       allow read: if true;
-      allow write: if isAdmin();
+      allow create, delete: if canDo('tournament');
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(editableKeys());
     }
 
     // قائمة المشرفين: بيقراها أي حد داخل بحساب، والمشرف الرئيسي بس يعدّلها
