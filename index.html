@@ -248,6 +248,30 @@ img[data-zoom]{cursor:zoom-in}
 @keyframes scroll{to{transform:translateX(-50%)}}
 @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
 @media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+.export-bar{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;align-items:center;margin-bottom:10px}
+.export-bar button{font-size:12px;padding:7px 10px}
+.post{background:linear-gradient(180deg,rgba(255,255,255,.04),rgba(255,255,255,.01)),var(--surface);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:12px;border-inline-start:3px solid var(--red)}
+.post.auto{border-inline-start-color:var(--gold)}
+.post-tag{display:inline-block;font-size:12px;font-weight:800;color:var(--gold);margin-bottom:6px}
+.post-title{margin:2px 0 6px;font-size:18px;font-weight:900;line-height:1.5}
+.post-body{margin:0;line-height:1.9;white-space:pre-wrap}
+.post-img{width:100%;max-height:300px;object-fit:cover;border-radius:14px;margin:8px 0}
+.post-foot{display:flex;justify-content:space-between;align-items:center;margin-top:10px}
+.scorer{display:flex;align-items:center;gap:12px}
+.scorer-name{font-weight:900;font-size:17px}
+.scorer-num{margin-inline-start:auto;font-size:34px;font-weight:900;color:var(--red2);line-height:1}
+.scorer-num span{font-size:13px;color:var(--muted);font-weight:700}
+.avatar-ph,.avatar-img{width:52px;height:52px;border-radius:50%;object-fit:cover;flex:0 0 52px;display:grid;place-items:center;background:var(--surface2);border:1px solid var(--line);font-weight:900;font-size:20px}
+.results{display:grid;gap:6px}
+.result{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.03)}
+.result .res-team{font-weight:700}
+.result .res-team:last-child{text-align:start}
+.res-score{font-size:18px;font-weight:900;direction:ltr}
+.up{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--line);font-weight:700}
+.up:last-child{border-bottom:0}
+.staff-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.staff-card{display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:12px}
+.staff-info{display:grid;gap:4px;flex:1;min-width:0}
 </style>
 </head>
 <body>
@@ -627,7 +651,7 @@ function createT() {
     id: uid(), name, season: $('#ts').value.trim(), location: '', startDate: '', endDate: '', rules: '',
     settings: { groupsCount: +$('#tg').value, qualifiersPerGroup: +$('#tq').value,
                 bestGkMinMatches: (+$('#tb').value) || 1, hasThirdPlace: $('#t3').checked, halfMinutes: null },
-    teams: [], players: [], matches: [], highlights: [], awards: [], sponsors: [], honors: [], staff: []
+    teams: [], players: [], matches: [], highlights: [], awards: [], sponsors: [], honors: [], staff: [], posts: []
   });
   notify('تم إنشاء البطولة 🎉', 'ok');
   save();
@@ -1206,7 +1230,8 @@ function addStaff() {
   const t = T(), name = $('#sfName').value.trim(), role = $('#sfRole').value;
   if (!name) return notify('اكتب اسم الشخص');
   t.staff = t.staff || [];
-  t.staff.push({ id: uid(), name, role });
+  t.staff.push({ id: uid(), name, role, photo: pend.staff || '' });
+  delete pend.staff;
   notify('اتضاف 👥', 'ok'); save();
 }
 function delStaff(id) { const t = T(); t.staff = (t.staff || []).filter(x => x.id !== id); save(); }
@@ -1694,16 +1719,17 @@ function ticker(t) {
 function tournamentView() {
   const t = T();
   if (!t) { view = { name: 'home' }; return homeView(); }
-  if (!view.tab) view.tab = 'info';
-  const tabs = [['info', 'المعلومات'], ['teams', 'الفرق'], ['matches', 'المباريات'], ['standings', 'الترتيب'],
-                ['stats', 'الإحصائيات'], ['referees', 'الحكام'], ['videos', 'الفيديوهات'], ['awards', 'الجوائز']];
-  const body = { info: infoTab, teams: teamsTab, matches: matchesTab, standings: standingsTab,
-                 stats: statsTab, referees: refereesTab, videos: videosTab, awards: awardsTab }[view.tab](t);
+  if (!view.tab) view.tab = 'news';
+  const tabs = [['news', 'الأخبار'], ['info', 'المعلومات'], ['teams', 'الفرق'], ['matches', 'المباريات'], ['standings', 'الترتيب'],
+                ['stats', 'الإحصائيات'], ['referees', 'الحكام'], ['videos', 'الفيديوهات'], ['awards', 'الجوائز'], ['staff', 'المنظمين']];
+  const body = { news: newsTab, info: infoTab, teams: teamsTab, matches: matchesTab, standings: standingsTab,
+                 stats: statsTab, referees: refereesTab, videos: videosTab, awards: awardsTab, staff: staffTab }[view.tab](t);
   return `
-  <div class="row" style="justify-content:space-between;margin-bottom:10px">
+  <div class="row" style="justify-content:space-between;margin-bottom:6px">
     <button class="ghost nav" onclick="back()">→ البطولات</button>
-    <b style="font-size:17px">${esc(t.name)} <span class="muted">${esc(t.season)}</span></b>
   </div>
+  ${exportBar()}
+  <div style="margin-bottom:10px"><b style="font-size:17px">${esc(t.name)} <span class="muted">${esc(t.season)}</span></b></div>
   ${ticker(t)}
   <div class="tabs">${tabs.map(([k, l]) => `<button class="tabbtn ${view.tab === k ? 'on' : ''}" onclick="goTab('${k}')">${l}</button>`).join('')}</div>
   <div class="card tab-body">${body}</div>`;
@@ -2236,7 +2262,7 @@ function legacyAwardsTab(t) {
 
 function awardsTab(t) {
   const E = can('media');
-  const honors = t.honors || [], staff = t.staff || [];
+  const honors = t.honors || [];
   const pm = playableMatches(t);
   const firstTeam = t.teams[0] ? t.teams[0].id : '';
   const matchOpts = pm.map(m => `<option value="${m.id}">${esc(matchLabel(t, m.id))}</option>`).join('')
@@ -2275,26 +2301,179 @@ function awardsTab(t) {
       <div><b style="color:var(--gold)">${plTxt}</b> ${E ? `<button class="ghost" onclick="delHonor('${h.id}')">حذف</button>` : ''}</div>
     </div>`;
   }).join('') || '<div class="muted">مفيش جوائز لسه.</div>';
-  const staffRoleOpts = Object.entries(STAFF_ROLES).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
-  const staffForm = E ? `
-  <h3>👥 منظمين ومسؤولين البطولة</h3>
-  <div class="card sub row">
-    <input id="sfName" placeholder="اسم الشخص">
-    <select id="sfRole">${staffRoleOpts}</select>
-    <button onclick="addStaff()">إضافة</button>
-  </div>` : '';
-  const staffList = staff.map(s => `<div class="card sub row" style="justify-content:space-between">
-      <div><b>${esc(s.name)}</b> <span class="tag">${STAFF_ROLES[s.role] || esc(s.role)}</span></div>
-      ${E ? `<button class="ghost" onclick="delStaff('${s.id}')">حذف</button>` : ''}
-    </div>`).join('') || '<div class="muted">مفيش منظمين لسه.</div>';
   return `${honorForm}
   <h3>الجوائز المعتمدة</h3>
   ${honorList}
-  ${staffForm}
-  <h3>المنظمين والمسؤولين</h3>
-  ${staffList}
   <h3>جوائز المرشحين</h3>
   ${legacyAwardsTab(t)}`;
+}
+
+/* ================= التصدير (CSV تفتحه Excel بالعربي) ================= */
+function csvCell(v) {
+  const s = String(v ?? '');
+  return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+}
+function downloadRows(name, rows) {
+  const csv = '﻿' + rows.map(r => r.map(csvCell).join(',')).join('\r\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = name.replace(/[\\/:*?"<>|]/g, '') + '.csv';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  notify('الملف اتصدّر ✅', 'ok');
+}
+function matchesRows(t) {
+  const rows = [['الجولة', 'المرحلة', 'المجموعة', 'الفريق المضيف', 'النتيجة', 'الفريق الضيف', 'الملعب', 'الموعد', 'الحالة']];
+  t.matches.forEach(m => rows.push([
+    m.round ?? '', m.stage === 'group' ? 'مجموعات' : (STAGE[m.stage] || m.stage), m.groupId || '',
+    teamName(t, m.homeTeamId),
+    isPlayed(m) ? `${scoreOf(m, 'home')} - ${scoreOf(m, 'away')}` : '—',
+    teamName(t, m.awayTeamId), m.venue || '', m.kickoff || '', isPlayed(m) ? 'انتهت' : 'لسه'
+  ]));
+  return rows;
+}
+function standingsRows(t) {
+  const rows = [['المجموعة', 'الفريق', 'لعب', 'فوز', 'تعادل', 'خسارة', 'له', 'عليه', 'الفرق', 'نقاط']];
+  groupLetters(t).forEach(g => standings(t, g).forEach(r => rows.push([
+    g, r.team.name, r.p, r.w, r.d, r.l, r.gf, r.ga, r.gd, r.pts
+  ])));
+  return rows;
+}
+function playersRows(t) {
+  const ps = playerStats(t);
+  const get = id => ps.find(x => x.id === id) || { goals: 0, assists: 0, yellow: 0, red: 0 };
+  return [['اللاعب', 'الفريق', 'الرقم', 'أهداف', 'صناعات', '🟨 أصفر', '🟥 أحمر']]
+    .concat(t.players.map(p => ({ p, st: get(p.id) }))
+      .sort((a, b) => b.st.goals - a.st.goals || b.st.assists - a.st.assists)
+      .map(({ p, st }) => [p.name, teamName(t, p.teamId), p.shirt || '', st.goals, st.assists, st.yellow, st.red]));
+}
+function allStatsRows(t) {
+  const sec = (title, rows) => [[title], ...rows, []];
+  const teams = [['الفريق', 'لعب', 'له', 'عليه', 'Clean Sheets', '🟨', '🟥']]
+    .concat(teamStats(t).map(r => [r.team.name, r.played, r.gf, r.ga, r.cs, r.yellow, r.red]));
+  const gks = [['الحارس', 'الفريق', 'مباريات', 'أهداف في المرمى', 'Clean Sheet']]
+    .concat(bestGKs(t).map(r => [r.gk.name, teamName(t, r.gk.teamId), r.played, r.conceded, r.cs]));
+  return [].concat(
+    sec('الماتشات', matchesRows(t)),
+    sec('ترتيب المجموعات', standingsRows(t)),
+    sec('اللاعبين (أهداف وصناعات وكروت)', playersRows(t)),
+    sec('الفرق', teams),
+    sec('الحراس', gks));
+}
+function exportData(kind) {
+  const t = T();
+  if (!t) return;
+  const base = t.name + ' - ';
+  if (kind === 'matches') return downloadRows(base + 'جدول المباريات', matchesRows(t));
+  if (kind === 'standings') return downloadRows(base + 'ترتيب المجموعات', standingsRows(t));
+  if (kind === 'players') return downloadRows(base + 'الهدافين وصناع الألعاب', playersRows(t));
+  if (kind === 'all') return downloadRows(base + 'كل الإحصائيات', allStatsRows(t));
+}
+function exportBar() {
+  return `<div class="export-bar">
+    <span class="muted" style="font-size:12px">⬇ تصدير:</span>
+    <button class="ghost" onclick="exportData('matches')">📅 الماتشات</button>
+    <button class="ghost" onclick="exportData('standings')">📊 الترتيب</button>
+    <button class="ghost" onclick="exportData('players')">⚽ الهدافين وصناع الألعاب</button>
+    <button class="ghost" onclick="exportData('all')">📈 كل الإحصائيات</button>
+  </div>`;
+}
+
+/* ================= الأخبار ================= */
+const fmtAt = at => new Date(at).toLocaleDateString('ar-EG', { day: 'numeric', month: 'long', year: 'numeric' });
+function newsTab(t) {
+  const E = can('media');
+  const manual = (t.posts || []).slice().sort((a, b) => b.at - a.at).map(p => `
+    <article class="post">
+      <div class="post-tag">📰 خبر</div>
+      <h4 class="post-title">${esc(p.title)}</h4>
+      ${p.image ? `<img class="post-img" src="${esc(p.image)}" alt="">` : ''}
+      ${p.body ? `<p class="post-body">${esc(p.body)}</p>` : ''}
+      <div class="post-foot"><span class="muted">${esc(fmtAt(p.at))}</span>${E ? `<button class="ghost" onclick="delPost('${p.id}')">حذف</button>` : ''}</div>
+    </article>`).join('');
+
+  const ps = playerStats(t).filter(x => x.goals > 0).sort((a, b) => b.goals - a.goals);
+  const topP = ps[0];
+  const topPlayer = topP ? t.players.find(x => x.id === topP.id) : null;
+  const scorer = topP ? `
+    <article class="post auto">
+      <div class="post-tag">👑 هداف البطولة</div>
+      <div class="scorer">
+        ${topPlayer && topPlayer.photo ? `<img class="avatar-img" src="${esc(topPlayer.photo)}" alt="">` : `<div class="avatar-ph">⚽</div>`}
+        <div>
+          <div class="scorer-name">${esc(playerName(t, topP.id))}</div>
+          <div class="muted">${esc(topPlayer ? teamName(t, topPlayer.teamId) : '')}${topP.assists ? ' · ' + topP.assists + ' صناعة' : ''}</div>
+        </div>
+        <div class="scorer-num">${topP.goals}<span> هدف</span></div>
+      </div>
+    </article>` : '';
+
+  const played = t.matches.filter(isPlayed).slice(-4).reverse();
+  const results = played.length ? `
+    <article class="post auto">
+      <div class="post-tag">🏁 آخر النتايج</div>
+      <div class="results">${played.map(m => `<div class="result">
+        <span class="res-team">${esc(teamName(t, m.homeTeamId))}</span>
+        <b class="res-score">${scoreOf(m, 'home')} - ${scoreOf(m, 'away')}</b>
+        <span class="res-team">${esc(teamName(t, m.awayTeamId))}</span>
+      </div>`).join('')}</div>
+    </article>` : '';
+
+  const upcoming = t.matches.filter(m => !isPlayed(m) && m.homeTeamId && m.awayTeamId).slice(0, 4);
+  const next = upcoming.length ? `
+    <article class="post auto">
+      <div class="post-tag">📅 الماتشات الجاية</div>
+      ${upcoming.map(m => `<div class="up"><span>${esc(matchLabel(t, m.id))}</span><span class="muted">${esc([m.kickoff, m.venue].filter(Boolean).join(' · ') || '—')}</span></div>`).join('')}
+    </article>` : '';
+
+  const form = E ? `
+    <div class="card sub" style="margin-bottom:12px">
+      <h3 style="margin-top:0">📰 خبر جديد</h3>
+      <div class="row">
+        <input id="pTitle" placeholder="عنوان الخبر" style="flex:1;min-width:180px">
+        <label class="filebtn">📷 صورة<input type="file" accept="image/*" onchange="pickFor(this,'post',900)" style="display:none"></label>
+      </div>
+      <textarea id="pBody" rows="3" placeholder="نص الخبر" style="width:100%;margin-top:8px"></textarea>
+      <div class="row" style="margin-top:8px"><button onclick="addPost()">نشر الخبر</button></div>
+    </div>` : '';
+
+  const all = manual + scorer + results + next;
+  return form + (all || '<div class="empty"><span class="ico">📰</span>مفيش أخبار لسه.</div>');
+}
+function addPost() {
+  const t = T(), title = $('#pTitle').value.trim(), body = $('#pBody').value.trim();
+  if (!title) return notify('اكتب عنوان الخبر');
+  t.posts = t.posts || [];
+  t.posts.push({ id: uid(), title, body, image: pend.post || '', at: Date.now() });
+  delete pend.post;
+  notify('الخبر اتنشر 📰', 'ok'); save();
+}
+function delPost(id) { const t = T(); t.posts = (t.posts || []).filter(p => p.id !== id); save(); }
+
+/* ================= المنظمين والمسؤولين ================= */
+function staffTab(t) {
+  const E = can('media');
+  const staff = t.staff || [];
+  const roleOpts = Object.entries(STAFF_ROLES).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
+  const form = E ? `
+    <div class="card sub" style="margin-bottom:12px">
+      <h3 style="margin-top:0">👥 إضافة منظم أو مسؤول</h3>
+      <div class="row">
+        <input id="sfName" placeholder="اسم الشخص" style="flex:1;min-width:160px">
+        <select id="sfRole">${roleOpts}</select>
+        <label class="filebtn">📷 صورة<input type="file" accept="image/*" onchange="pickFor(this,'staff',300)" style="display:none"></label>
+        <button onclick="addStaff()">إضافة</button>
+      </div>
+    </div>` : '';
+  const list = staff.map(s => `
+    <div class="staff-card">
+      ${s.photo ? `<img class="avatar-img" src="${esc(s.photo)}" alt="">` : `<div class="avatar-ph">${esc((s.name || '?').charAt(0))}</div>`}
+      <div class="staff-info"><b>${esc(s.name)}</b><span class="tag">${esc(STAFF_ROLES[s.role] || s.role)}</span></div>
+      ${E ? `<button class="ghost" onclick="delStaff('${s.id}')">حذف</button>` : ''}
+    </div>`).join('');
+  return form + (list ? `<div class="staff-grid">${list}</div>` : '<div class="empty"><span class="ico">👥</span>مفيش منظمين لسه.</div>');
 }
 
 /* ================= PWA install ================= */
