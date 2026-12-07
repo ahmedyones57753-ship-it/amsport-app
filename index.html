@@ -664,16 +664,25 @@ function firstFreeSlot(t) {
     if (!t.teams.some(x => x.groupId === g && x.slot === s)) return { g, s };
   return null;
 }
+// التوزيع بيتقفل بس لما ماتش يتلعب أو يتنهي. المباريات المجدولة لسه تقدر تتمسح وتتعمل تاني
+const startedLock = t => t.matches.some(m => isPlayed(m) || m.ended || m.events.length);
 function setSlot(teamId, g, s) {
   const t = T();
-  if (t.matches.length) return notify('المباريات اتعملت، مش هينفع تغير المجموعات');
-  if (!g) {
-    t.teams.forEach(x => { if (x.id === teamId) { x.groupId = null; x.slot = null; } });
-    return save();
+  if (startedLock(t)) return notify('المباريات اتلعبت، مش هينفع تغير المجموعات');
+  if (g && t.teams.some(x => x.groupId === g && x.slot === s && x.id !== teamId)) return notify('الخانة دي مشغولة');
+  if (t.matches.length) {
+    t.matches = [];
+    notify('المباريات المجدولة اتمسحت عشان التوزيع اتغير. اعملها تاني بعد ما تخلص', 'ok');
   }
-  if (t.teams.some(x => x.groupId === g && x.slot === s && x.id !== teamId)) return notify('الخانة دي مشغولة');
-  t.teams.forEach(x => { if (x.id === teamId) { x.groupId = g; x.slot = s; } });
+  t.teams.forEach(x => { if (x.id === teamId) { x.groupId = g || null; x.slot = g ? s : null; } });
   save();
+}
+function reopenGroups() {
+  const t = T();
+  if (startedLock(t)) return notify('المباريات اتلعبت، مش هينفع تفتح التوزيع');
+  if (!confirm('تفتح التوزيع وتمسح المباريات المجدولة عشان تعدّل المجموعات؟')) return;
+  t.matches = [];
+  notify('التوزيع اتفتح، عدّل الفرق وبعدين أنشئ المباريات تاني', 'ok'); save();
 }
 function pickSlot(g, s, teamId) { if (teamId) setSlot(teamId, g, s); }
 
@@ -792,7 +801,16 @@ function placeDrawn(teamId, g) {
   if (WHEEL.team) WHEEL.team.winner = null;
   const label = teamName(t, teamId), color = teamColor(t, teamId);
   save();
-  setTimeout(() => { closeModal(); flyToSlot(g + s, label, color); }, 1300);
+  setTimeout(() => {
+    closeModal(); flyToSlot(g + s, label, color);
+    // العجلة ترجع تفتح لوحدها عشان تختار الفريق اللي بعده، لحد ما كل الفرق تتوزع
+    setTimeout(() => {
+      const cur = T();
+      if (!cur) return;
+      if (teamsLeft(cur).length && groupsOpen(cur).length) openDraw();
+      else notify('كل الفرق اتوزعت ✅', 'ok');
+    }, 2000);
+  }, 1300);
 }
 function flyToSlot(key, label, color) {
   const target = document.querySelector(`[data-slot="${key}"]`);
@@ -1319,7 +1337,7 @@ function clearGroups() {
   notify('اتمسح التوزيع، ابدأ من تاني', 'ok'); save();
 }
 function groupBoard(t) {
-  const E = can('teams'), sp = slotsPer(t), lock = t.matches.length > 0, free = t.teams.filter(x => !x.groupId);
+  const E = can('teams'), sp = slotsPer(t), lock = startedLock(t), free = t.teams.filter(x => !x.groupId);
   const cards = groupLetters(t).map(g => {
     const slots = Array.from({ length: sp }, (_, i) => i + 1).map(s => {
       const key = g + s, tm = t.teams.find(x => x.groupId === g && x.slot === s);
@@ -1660,9 +1678,10 @@ function teamsTab(t) {
     <button class="ghost" onclick="openDraw()" ${lock || !t.teams.some(x => !x.groupId) ? 'disabled' : ''}>🎡 قرعة بالعجلة</button>
   </div>
   <h3>توزيع المجموعات</h3>
-  <p class="muted">اختار الفريق لكل خانة بإيدك، أو استخدم العجلة. لو عايز تبدأ التوزيع من تاني امسح التوزيع والمباريات المجدولة (ممكن بس قبل ما تتلعب أي مباراة).</p>
+  <p class="muted">اختار الفريق لكل خانة بإيدك، أو استخدم العجلة. تقدر تشيل فريق من خانته أو تفتح التوزيع تاني قبل ما تتلعب أي مباراة.</p>
   ${groupBoard(t)}
-  ${lock || t.teams.some(x => x.groupId) ? `<div class="row" style="margin-top:8px"><button class="ghost" onclick="clearGroups()">🧹 امسح التوزيع والمباريات وابدأ من تاني</button></div>` : ''}
+  ${t.matches.length && !startedLock(t) ? `<div class="row" style="margin-top:8px"><button class="ghost" onclick="reopenGroups()">🔓 افتح التوزيع عشان أكمل</button></div>` : ''}
+  ${startedLock(t) || t.teams.some(x => x.groupId) ? `<div class="row" style="margin-top:8px"><button class="ghost" onclick="clearGroups()">🧹 امسح التوزيع والمباريات وابدأ من تاني</button></div>` : ''}
   <h3>الفرق</h3>
   <div class="tm-grid">${cards}</div>
   <table><tr><th class="name">الفريق</th><th>المجموعة</th><th>المنطقة</th><th>المدرب</th><th>لاعبين</th><th></th></tr>${rows}</table>`;
