@@ -2,11 +2,6 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // بيانات قائمة المشرفين: الإيميلات + صلاحيات كل مشرف
-    function adminDoc() {
-      return get(/databases/$(database)/documents/config/admins).data;
-    }
-
     // المشرف الرئيسي: إيميله ثابت هنا، ولازم يكون مفعّل
     function superAdmin() {
       return request.auth != null
@@ -14,40 +9,45 @@ service cloud.firestore {
         && request.auth.token.email == 'ahmedyones57753@gmail.com';
     }
 
-    // المشرف: مفعّل الإيميل، وإيميله موجود في قائمة المشرفين (أو هو المشرف الرئيسي)
+    // بيانات قائمة المشرفين (الإيميلات وصلاحياتهم)
+    function adminDoc() {
+      return get(/databases/$(database)/documents/config/admins).data;
+    }
+
+    // المشرف: مفعّل الإيميل، وإيميله موجود في قائمة المشرفين
     function isAdmin() {
-      return superAdmin()
-        || (request.auth != null
-            && request.auth.token.email_verified == true
-            && request.auth.token.email in adminDoc().emails);
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email in adminDoc().emails;
     }
 
-    // الصلاحيات: لو المشرف ليه مدخل في perms بنلزمه بيه، ولو مفيش مدخل يبقى عنده كل حاجة
-    function myPerms() {
-      return ('perms' in adminDoc() && request.auth.token.email in adminDoc().perms)
-        ? adminDoc().perms[request.auth.token.email]
-        : null;
-    }
+    // صلاحيات المشرف. لو مفيش صلاحيات متسجلة ليه يبقى عنده الكل
     function canDo(area) {
-      return superAdmin()
-        || (isAdmin() && (myPerms() == null || area in myPerms()));
+      return area in adminDoc().get('perms', {}).get(request.auth.token.email, ['tournament', 'teams', 'matches', 'media']);
     }
 
-    // الحقول اللي كل صلاحية تقدر تعدلها داخل البطولة
-    function editableKeys() {
-      return []
-        + (canDo('tournament') ? ['name', 'season', 'location', 'startDate', 'endDate', 'rules', 'settings', 'sponsors'] : [])
-        + (canDo('teams') ? ['teams', 'players'] : [])
-        + (canDo('matches') ? ['matches', 'referees'] : [])
-        + (canDo('media') ? ['highlights', 'awards', 'sponsors'] : []);
+    // الحقول اللي اتغيرت في الكتابة دي
+    function changed() {
+      return request.resource.data.diff(resource.data).affectedKeys();
     }
 
-    // البطولات: العرض للكل، والتعديل حسب الصلاحيات
     match /tournaments/{tid} {
       allow read: if true;
-      allow create, delete: if canDo('tournament');
-      allow update: if isAdmin()
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(editableKeys());
+
+      // المشرف الرئيسي يكتب أي حاجة
+      allow create, delete: if superAdmin();
+      allow update: if superAdmin();
+
+      // باقي المشرفين: كل صلاحية تعدّل حقولها بس
+      allow create, delete: if isAdmin() && canDo('tournament');
+      allow update: if isAdmin() && canDo('tournament')
+        && changed().hasOnly(['name', 'season', 'location', 'startDate', 'endDate', 'rules', 'settings', 'sponsors']);
+      allow update: if isAdmin() && canDo('teams')
+        && changed().hasOnly(['teams', 'players']);
+      allow update: if isAdmin() && canDo('matches')
+        && changed().hasOnly(['matches', 'referees']);
+      allow update: if isAdmin() && canDo('media')
+        && changed().hasOnly(['highlights', 'awards', 'sponsors']);
     }
 
     // قائمة المشرفين: بيقراها أي حد داخل بحساب، والمشرف الرئيسي بس يعدّلها
