@@ -272,6 +272,9 @@ img[data-zoom]{cursor:zoom-in}
 .staff-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
 .staff-card{display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:12px}
 .staff-info{display:grid;gap:4px;flex:1;min-width:0}
+.clock{font-variant-numeric:tabular-nums;font-weight:900;direction:ltr;unicode-bidi:isolate;color:var(--gold)}
+.clock-card{display:grid;gap:10px}
+.clock-top{font-size:22px;text-align:center}
 </style>
 </head>
 <body>
@@ -885,24 +888,48 @@ function puff(el) {
 function delPlayer(id) { const t = T(); t.players = t.players.filter(p => p.id !== id); save(); }
 
 /* ================= Actions: fixtures & knockout ================= */
+const DAY_MS = 86400000;
+function daysBetween(a, b) { return Math.round((Date.parse(b + 'T00:00:00Z') - Date.parse(a + 'T00:00:00Z')) / DAY_MS) + 1; }
+function addDaysISO(a, n) { return new Date(Date.parse(a + 'T00:00:00Z') + n * DAY_MS).toISOString().slice(0, 10); }
 function genGroupFixtures() {
   const t = T();
   if (t.teams.some(x => !x.groupId)) return notify('وزّع الفرق على المجموعات الأول');
-  for (const g of groupLetters(t)) {
-    let ids = t.teams.filter(x => x.groupId === g).map(x => x.id);
-    if (ids.length < 2) continue;
+  const start = $('#mStart').value, end = $('#mEnd').value;
+  const per = Math.floor(+$('#mPerDay').value || 0), first = $('#mKick').value || '18:00';
+  if (!start || !end) return notify('اختار تاريخ بداية ونهاية البطولة');
+  if (end < start) return notify('تاريخ النهاية لازم يكون بعد البداية');
+  if (per < 1) return notify('اكتب عدد المباريات في اليوم');
+  const step = 2 * (t.settings.halfMinutes || 45) + 15;
+  const [fh, fm] = first.split(':').map(Number);
+  const firstMin = fh * 60 + fm;
+  if (firstMin + (per - 1) * step >= 1440) return notify('عدد المباريات في اليوم كتير على الوقت ده، قلّل العدد أو غيّر ساعة أول ماتش');
+  const list = [];
+  groupLetters(t).forEach((g, gi) => {
+    const ids = t.teams.filter(x => x.groupId === g).map(x => x.id);
+    if (ids.length < 2) return;
     if (ids.length % 2) ids.push(null);
     const half = ids.length / 2;
     let arr = ids.slice();
     for (let r = 0; r < arr.length - 1; r++) {
       for (let i = 0; i < half; i++) {
         const a = arr[i], b = arr[arr.length - 1 - i];
-        if (a && b) t.matches.push(newMatch({ stage: 'group', groupId: g, homeTeamId: a, awayTeamId: b, round: r + 1 }));
+        if (a && b) list.push({ round: r + 1, gi, g, home: a, away: b });
       }
       arr = [arr[0], arr[arr.length - 1], ...arr.slice(1, arr.length - 1)];
     }
-  }
-  notify('اتعملت مباريات المجموعات ⚽', 'ok'); save();
+  });
+  list.sort((x, y) => x.round - y.round || x.gi - y.gi);
+  const days = daysBetween(start, end), needDays = Math.ceil(list.length / per);
+  if (needDays > days) return notify('المباريات محتاجة ' + needDays + ' يوم، والمدة اللي حددتها ' + days + ' يوم بس');
+  list.forEach((x, i) => {
+    const day = Math.floor(i / per), mins = firstMin + (i % per) * step;
+    const hh = String(Math.floor(mins / 60)).padStart(2, '0'), mm = String(mins % 60).padStart(2, '0');
+    t.matches.push(newMatch({ stage: 'group', groupId: x.g, homeTeamId: x.home, awayTeamId: x.away, round: x.round,
+      kickoff: addDaysISO(start, day) + 'T' + hh + ':' + mm }));
+  });
+  t.startDate = start; t.endDate = end;
+  t.settings.matchesPerDay = per; t.settings.firstKickoff = first;
+  notify('اتعملت ' + list.length + ' مباراة على ' + needDays + ' يوم ⚽', 'ok'); save();
 }
 // المتأهلين: ترتيب كل مجموعة بالدور (أول، تاني، ...) وبعدين تقاطع بين المجموعات
 function seedPairs(t) {
@@ -975,7 +1002,7 @@ function setPens(mid, side, v) {
 function addEv(mid) {
   const t = T(), m = t.matches.find(x => x.id === mid);
   if (lockedM(m)) return render();
-  const pid = $('#ePlayer').value, type = $('#eType').value, min = +$('#eMin').value || 0;
+  const pid = $('#ePlayer').value, type = $('#eType').value, min = +$('#eMin').value || (m.startedAt ? currentMinute(m) : 0);
   if (!pid) return notify('اختار اللاعب');
   const p = t.players.find(x => x.id === pid);
   m.events.push({ id: uid(), type, playerId: pid, teamId: p.teamId, minute: min,
@@ -1018,7 +1045,7 @@ function liveAdd() {
   if (lockedM(m)) return render();
   const p = t.players.find(x => x.id === LB.player);
   if (!p) return notify('اختار اللاعب');
-  const ev = { id: uid(), type: LB.type, playerId: p.id, teamId: p.teamId, minute: +LB.min || 0, assistPlayerId: null };
+  const ev = { id: uid(), type: LB.type, playerId: p.id, teamId: p.teamId, minute: +LB.min || (m.startedAt ? currentMinute(m) : 0), assistPlayerId: null };
   m.events.push(ev);
   if (ev.type === 'goal' || ev.type === 'own_goal') {
     const side = creditSide(m, ev) + 'Score';
@@ -1040,6 +1067,84 @@ function liveDel(eid) {
   m.events = m.events.filter(e => e.id !== eid);
   save();
 }
+/* ================= ساعة الماتش ================= */
+const halfOf = (t, m) => m.halfMin || (t && t.settings.halfMinutes) || 45;
+function matchElapsedMs(m, now) {
+  if (!m.startedAt) return 0;
+  const end = m.pausedAt || m.endedAt || now || Date.now();
+  return Math.max(0, end - m.startedAt - (m.pausedMs || 0));
+}
+function currentMinute(m) { return Math.floor(matchElapsedMs(m) / 60000) + 1; }
+function clockLabel(t, m) {
+  if (!m.startedAt) return '⏱ لم تبدأ';
+  const sec = Math.floor(matchElapsedMs(m) / 1000);
+  const mm = String(Math.floor(sec / 60)).padStart(2, '0'), ss = String(sec % 60).padStart(2, '0');
+  const half = halfOf(t, m), reg = half * 2, min = Math.floor(sec / 60) + 1;
+  const phase = min <= half ? 'الشوط الأول' : min <= reg ? 'الشوط التاني' : 'وقت إضافي +' + (min - reg);
+  const state = m.endedAt ? 'انتهت' : m.pausedAt ? 'متوقفة' : phase;
+  return (m.pausedAt ? '⏸ ' : '⏱ ') + mm + ':' + ss + ' · ' + state;
+}
+function findMatchAny(mid) {
+  for (const t of db.tournaments) {
+    const m = t.matches.find(x => x.id === mid);
+    if (m) return { t, m };
+  }
+  return null;
+}
+function tickClocks() {
+  document.querySelectorAll('[data-clock]').forEach(el => {
+    const f = findMatchAny(el.dataset.clock);
+    if (f) el.textContent = clockLabel(f.t, f.m);
+  });
+}
+if (typeof setInterval !== 'undefined') setInterval(tickClocks, 1000);
+function togglePause(mid) {
+  const f = findMatchAny(mid);
+  if (!f || !f.m.startedAt) return;
+  const m = f.m;
+  if (m.endedAt) return notify('المباراة خلصت');
+  if (m.pausedAt) {
+    m.pausedMs = (m.pausedMs || 0) + (Date.now() - m.pausedAt);
+    m.pausedAt = null;
+    notify('المباراة رجعت ▶️', 'ok');
+  } else {
+    m.pausedAt = Date.now();
+    notify('المباراة وقفت مؤقتاً ⏸', 'ok');
+  }
+  save();
+}
+function addExtra(mid, n) {
+  const f = findMatchAny(mid);
+  if (!f) return;
+  if (lockedM(f.m)) return render();
+  const add = Math.floor(+n);
+  if (!add || add < 1) return notify('اكتب عدد الدقايق الإضافية');
+  f.m.addedMin = (f.m.addedMin || 0) + add;
+  notify('اتضاف ' + add + ' دقيقة وقت إضافي ⏱', 'ok'); save();
+}
+function reopenClock(m) {
+  if (m.endedAt) {
+    m.pausedMs = (m.pausedMs || 0) + (Date.now() - m.endedAt);
+    m.endedAt = null;
+  }
+}
+function matchClockCard(t, m, edit) {
+  const running = !!m.startedAt && !m.endedAt;
+  const half = halfOf(t, m);
+  const controls = edit ? `<div class="row" style="justify-content:center">
+    ${!m.startedAt ? `<button onclick="startMatch('${m.id}')">▶️ ابدأ المباراة</button>` : ''}
+    ${running ? `<button class="ghost" onclick="togglePause('${m.id}')">${m.pausedAt ? '▶️ استئناف' : '⏸ إيقاف مؤقت'}</button>` : ''}
+    ${running ? `<label>وقت إضافي (دقيقة)<input id="xMin" type="number" min="1" placeholder="مثلاً 2" style="width:96px"></label>
+      <button class="ghost" onclick="addExtra('${m.id}', $('#xMin').value)">＋ وقت إضافي</button>` : ''}
+    <label>مدة الشوط (دقيقة)<input type="number" min="1" value="${half}" style="width:96px" onchange="setField('${m.id}','halfMin',+this.value||null)"></label>
+  </div>` : '';
+  return `<div class="card clock-card">
+    <div class="clock-top"><span class="clock" data-clock="${m.id}">${esc(clockLabel(t, m))}</span></div>
+    ${m.addedMin ? `<div class="muted" style="text-align:center">وقت إضافي متسجل: ${m.addedMin} دقيقة</div>` : ''}
+    ${controls}
+  </div>`;
+}
+
 // مباريات لسه ما بدأتش (مش متلعبة ومش منتهية وفيها الفريقين)
 function upcomingMatches() {
   const out = [];
@@ -1053,6 +1158,7 @@ function startMatch(mid) {
   const f = upcomingMatches().find(x => x.m.id === mid);
   if (!f) return notify('اختار مباراة الأول');
   f.m.homeScore = 0; f.m.awayScore = 0;
+  f.m.startedAt = Date.now(); f.m.pausedAt = null; f.m.pausedMs = 0; f.m.endedAt = null;
   LB.mid = mid; LB.open = true;
   notify('المباراة بدأت ▶️', 'ok'); save();
 }
@@ -1104,6 +1210,7 @@ function renderLiveBar() {
     <div class="lb-head" onclick="liveToggle()">
       <span class="lb-dot"></span><b>مباشر</b>
       <span>${nm(hT)} <b>${m.homeScore ?? 0}</b> - <b>${m.awayScore ?? 0}</b> ${nm(aT)}</span>
+      <span class="clock" data-clock="${m.id}">${esc(clockLabel(t, m))}</span>
       <span class="muted">${LB.open ? '▼' : '▲'}</span>
     </div>
     ${LB.open ? `<div class="lb-body">
@@ -1531,12 +1638,12 @@ function toggleEnded(mid) {
   const m = T().matches.find(x => x.id === mid);
   if (!m.ended) {
     if (!isPlayed(m)) return notify('اكتب النتيجة الأول قبل ما تنهي المباراة');
-    m.ended = true; confetti(100); snd('win'); notify('المباراة اتنهت 🏁', 'ok');
+    m.ended = true; if (m.startedAt) m.endedAt = Date.now(); confetti(100); snd('win'); notify('المباراة اتنهت 🏁', 'ok');
   } else if (m.forfeit) {
-    m.forfeit = null; m.homeScore = null; m.awayScore = null; m.ended = false;
+    m.forfeit = null; m.homeScore = null; m.awayScore = null; m.ended = false; reopenClock(m);
     notify('الانسحاب اتلغى، اكتب النتيجة من جديد', 'ok');
   } else {
-    m.ended = false; notify('المباراة اتفتحت تاني', 'ok');
+    m.ended = false; reopenClock(m); notify('المباراة اتفتحت تاني', 'ok');
   }
   save();
 }
@@ -1969,9 +2076,19 @@ function matchesTab(t) {
     const ms = t.matches.filter(m => m.stage === s);
     return ms.length ? `<h3>${STAGE[s]}</h3>` + ms.map(m => matchRow(t, m)).join('') : '';
   }).join('');
-  const admin = E ? `<div class="row">
-    <button onclick="genGroupFixtures()" ${hasGroup ? 'disabled' : ''}>⚽ أنشئ مباريات المجموعات</button>
-    <button onclick="nextKO()">🔥 توليد المرحلة التالية</button>
+  const dis = hasGroup ? 'disabled' : '';
+  const admin = E ? `<div class="card sub">
+    <h3 style="margin-top:0">📅 جدول مباريات المجموعات</h3>
+    <div class="row">
+      <label>بداية البطولة<input id="mStart" type="date" value="${esc(t.startDate || '')}" ${dis}></label>
+      <label>نهاية البطولة<input id="mEnd" type="date" value="${esc(t.endDate || '')}" ${dis}></label>
+      <label>مباريات في اليوم<input id="mPerDay" type="number" min="1" value="${t.settings.matchesPerDay || 2}" style="width:110px" ${dis}></label>
+      <label>أول ماتش في اليوم<input id="mKick" type="time" value="${esc(t.settings.firstKickoff || '18:00')}" ${dis}></label>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <button onclick="genGroupFixtures()" ${dis}>⚽ أنشئ مباريات المجموعات</button>
+      <button onclick="nextKO()">🔥 توليد المرحلة التالية</button>
+    </div>
   </div>` : '';
   return `${admin}${grp}${ko}
   ${hasGroup ? '' : `<div class="empty"><span class="ico">📋</span>${E ? 'وزّع الفرق وأنشئ مباريات المجموعات الأول.' : 'المباريات هتظهر هنا بعد توزيع المجموعات.'}</div>`}`;
@@ -2053,6 +2170,7 @@ function matchView() {
     </div>` : ''}
   </div>
   ${lineupCard(t, m)}
+  ${matchClockCard(t, m, edit)}
   <div class="card">
     <h3>الأحداث</h3>
     <table>${evRows || '<tr><td class="muted">مفيش أحداث لسه</td></tr>'}</table>
