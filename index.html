@@ -1123,8 +1123,12 @@ const PERM = {
   tournament: 'البطولة والمعلومات والإنشاء',
   teams: 'الفرق والمجموعات واللاعبين والأخبار والصور',
   matches: 'المباريات والنتايج والتشكيلة والحكام',
-  media: 'الفيديوهات والجوائز والرعاة'
+  media: 'الفيديوهات والجوائز والرعاة',
+  photos: 'ينزل فيديوهات وصور الفرق بس'
 };
+// قسم الفيديوهات وصور الفرق: المشرف اللي عنده الصلاحية دي يقدر ينزّل فيديوهات وصور بس
+const canPhotos = () => can('photos') || can('teams');
+const canVideos = () => can('media') || can('photos');
 // المشرف الرئيسي عنده كل حاجة. المشرف التاني بياخد الصلاحيات اللي اتحددت له
 const can = p => !CLOUD_ON || (isAdmin() && (isSuper() || !adminPerms[cloudUser.email] || adminPerms[cloudUser.email].includes(p)));
 function watchAdmins() {
@@ -1732,7 +1736,7 @@ function teamView() {
   const gallery = (tm.gallery || []).map(g => `
     <div class="gal-item">
       <img src="${esc(g.url)}" alt="" loading="lazy" data-zoom>
-      ${E ? `<button class="gal-x" onclick="delGalleryImg('${tm.id}','${g.id}')">×</button>` : ''}
+      ${canPhotos() ? `<button class="gal-x" onclick="delGalleryImg('${tm.id}','${g.id}')">×</button>` : ''}
     </div>`).join('');
   const news = (tm.news || []).map(n => `
     <div class="news">
@@ -1766,7 +1770,7 @@ function teamView() {
   <div class="card"><h3>الأهداف (${goals.length})</h3>${goalRows}</div>
   <div class="card">
     <h3>صور الفريق (${(tm.gallery || []).length})</h3>
-    ${E ? `<div class="row"><label class="filebtn">📷 ارفع صور (تقدر تختار كذا صورة مرة واحدة)<input type="file" accept="image/*" multiple onchange="addGallery('${tm.id}',this)" style="display:none"></label></div>` : ''}
+    ${canPhotos() ? `<div class="row"><label class="filebtn">📷 ارفع صور (تقدر تختار كذا صورة مرة واحدة)<input type="file" accept="image/*" multiple onchange="addGallery('${tm.id}',this)" style="display:none"></label></div>` : ''}
     ${gallery ? `<div class="gal-grid" style="margin-top:10px">${gallery}</div>` : '<p class="muted">مفيش صور لسه.</p>'}
   </div>
   <div class="card">
@@ -2047,7 +2051,7 @@ function statsTab(t) {
 }
 
 function videosTab(t) {
-  const E = can('media');
+  const E = canVideos();
   const opts = t.matches.map(m => `<option value="${m.id}">${esc(teamName(t, m.homeTeamId))} × ${esc(teamName(t, m.awayTeamId))}</option>`).join('');
   const list = t.highlights.map(h => `
     <div class="match" style="cursor:default">
