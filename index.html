@@ -223,6 +223,8 @@ body.ro #app td button{display:none}
 .fb-avatar{width:112px;height:112px;border-radius:50%;margin:-56px auto 0;border:4px solid var(--surface);background:var(--surface2);overflow:hidden;position:relative;z-index:1;box-shadow:0 8px 20px -6px #000}
 .fb-avatar img{width:100%;height:100%;object-fit:cover;display:block;cursor:zoom-in}
 .fb-head{text-align:center;padding:10px 14px 0}
+.finished summary{cursor:pointer;font-weight:900;font-size:17px;list-style:none}
+.finished summary::-webkit-details-marker{display:none}
 img[data-zoom]{cursor:zoom-in}
 #zoombox{position:fixed;inset:0;z-index:1200;background:rgba(0,0,0,.94);display:none;align-items:center;justify-content:center;overflow:hidden;touch-action:none}
 #zoombox.show{display:flex}
@@ -1322,9 +1324,14 @@ function delGalleryImg(teamId, gid) {
 }
 
 /* ---- فرق ومجموعات ---- */
+// مقارنة الأسماء: من غير مسافات زيادة ولا فرق في الحروف الكبيرة والصغيرة
+const normName = s => String(s || '').trim().replace(/\s+/g, ' ').toLowerCase();
+const teamNameTaken = (t, name, exceptId) => t.teams.some(x => x.id !== exceptId && normName(x.name) === normName(name));
+const playerNameTaken = (t, name, exceptId) => t.players.some(x => x.id !== exceptId && normName(x.name) === normName(name));
 function addTeam() {
   const t = T(), n = $('#fTeam').value.trim();
   if (!n) return notify('اكتب اسم الفريق');
+  if (teamNameTaken(t, n)) return notify('فيه فريق بنفس الاسم في البطولة دي');
   t.teams.push({ id: uid(), name: n, short: $('#fShort').value.trim().slice(0, 3),
     area: $('#fArea').value.trim(), manager: $('#fManager').value.trim(), color: $('#fColor').value,
     logo: pend.team_logo || '', photo: pend.team_photo || '', gallery: [],
@@ -1361,10 +1368,34 @@ function groupBoard(t) {
 function addPlayer() {
   const t = T(), n = $('#fPName').value.trim();
   if (!n) return notify('اكتب اسم اللاعب');
+  if (playerNameTaken(t, n)) return notify('فيه لاعب بنفس الاسم في البطولة دي');
   t.players.push({ id: uid(), teamId: view.teamId, name: n, position: $('#fPPos').value,
     shirt: $('#fPShirt').value || null, photo: pend.player || '' });
   delete pend.player;
   notify('تم إضافة اللاعب', 'ok'); save();
+}
+function editPlayer(pid) {
+  if (!can('teams')) return notify('مش مسموحلك تعدّل اللاعبين');
+  const p = T().players.find(x => x.id === pid);
+  if (!p) return;
+  const posOpts = Object.entries(POS).map(([k, v]) => `<option value="${k}" ${k === p.position ? 'selected' : ''}>${v}</option>`).join('');
+  $('#modal').innerHTML = `<div class="sheet">
+    <h2>✏️ تعديل اللاعب</h2>
+    <label>اسم اللاعب<input id="epName" value="${esc(p.name)}"></label>
+    <label style="margin-top:6px">رقم القميص<input id="epShirt" type="number" min="1" max="99" value="${esc(p.shirt || '')}"></label>
+    <label style="margin-top:6px">المركز<select id="epPos">${posOpts}</select></label>
+    <div class="row" style="margin-top:12px"><button onclick="savePlayerEdit('${pid}')">حفظ</button><button class="ghost" onclick="closeModal()">إلغاء</button></div>
+  </div>`;
+  $('#modal').classList.add('show');
+}
+function savePlayerEdit(pid) {
+  const t = T(), p = t.players.find(x => x.id === pid);
+  if (!p) return;
+  const name = $('#epName').value.trim();
+  if (!name) return notify('اكتب اسم اللاعب');
+  if (playerNameTaken(t, name, pid)) return notify('فيه لاعب بنفس الاسم في البطولة دي');
+  Object.assign(p, { name, shirt: $('#epShirt').value || null, position: $('#epPos').value });
+  closeModal(); notify('اللاعب اتحفظ ✅', 'ok'); save();
 }
 function setPlayerPos(pid, pos) {
   const p = T().players.find(x => x.id === pid);
@@ -1442,6 +1473,7 @@ function saveTeamEdit(id) {
   if (!tm) return;
   const name = $('#etName').value.trim();
   if (!name) return notify('اكتب اسم الفريق');
+  if (teamNameTaken(T(), name, id)) return notify('فيه فريق بنفس الاسم في البطولة دي');
   Object.assign(tm, {
     name, short: $('#etShort').value.trim(), area: $('#etArea').value.trim(),
     manager: $('#etManager').value.trim(), color: $('#etColor').value
@@ -1517,9 +1549,8 @@ function countUp() {
 
 function homeView() {
   const admin = ADMIN();
-  // المشاهد يشوف البطولات اللي لسه شغالة بس، والمشرف يشوف الكل
-  const list = admin ? db.tournaments : db.tournaments.filter(t => tStatus(t)[0] !== 'انتهت');
-  const cards = list.map(t => {
+  // البطولات الشغالة فوق، والمنتهية في قسم لوحده تحت عشان اللي عايز يتابع البطولات القديمة
+  const cardOf = t => {
     const [st, col] = tStatus(t);
     const done = t.matches.filter(isPlayed).length;
     const pct = t.matches.length ? Math.round(done / t.matches.length * 100) : 0;
@@ -1533,7 +1564,11 @@ function homeView() {
       <div class="bar"><i data-w="${pct}"></i></div>
       ${can('tournament') ? `<div class="row" style="justify-content:flex-end;margin-top:10px"><button class="ghost" onclick="event.stopPropagation();delT('${t.id}')">حذف</button></div>` : ''}
     </div>`;
-  }).join('') || `<div class="card empty"><span class="ico">🏆</span>${admin ? 'مفيش بطولات لسه. ابدأ بأول بطولة من تحت.' : 'مفيش بطولات شغالة دلوقتي.'}</div>`;
+  };
+  const activeT = db.tournaments.filter(t => tStatus(t)[0] !== 'انتهت');
+  const finishedT = db.tournaments.filter(t => tStatus(t)[0] === 'انتهت');
+  const cards = activeT.map(cardOf).join('') || `<div class="card empty"><span class="ico">🏆</span>${admin ? 'مفيش بطولات لسه. ابدأ بأول بطولة من تحت.' : 'مفيش بطولات شغالة دلوقتي.'}</div>`;
+  const finishedBlock = finishedT.length ? `<details class="card finished"><summary>🏁 بطولات انتهت (${finishedT.length})</summary><div style="margin-top:10px">${finishedT.map(cardOf).join('')}</div></details>` : '';
   const create = can('tournament') ? `
   <div class="card">
     <h2>بطولة جديدة</h2>
@@ -1554,7 +1589,7 @@ function homeView() {
     <p>${admin ? 'أنشئ البطولة وضيف الفرق واللاعبين، والباقي بيتحسب لوحده.' : 'اختار بطولتك وخليك متابع لحظة بلحظة.'}</p>
   </div>
   ${create}
-  ${cards}`;
+  ${cards}${finishedBlock}`;
 }
 
 function ticker(t) {
@@ -1724,7 +1759,7 @@ function teamView() {
       <td><b>${esc(p.shirt || '—')}</b></td>
       <td class="name">${p.photo ? `<img src="${esc(p.photo)}" alt="" class="av" data-zoom>` : ''}${esc(p.name)}</td>
       <td>${posCell}</td><td>${s.goals}</td><td>${s.assists}</td><td>${s.yellow} / ${s.red}</td>
-      ${E ? `<td><button class="ghost" onclick="delPlayer('${p.id}')">×</button></td>` : ''}</tr>`;
+      ${E ? `<td><button class="ghost" onclick="editPlayer('${p.id}')">✏️</button><button class="ghost" onclick="delPlayer('${p.id}')">×</button></td>` : ''}</tr>`;
   }).join('') || `<tr><td colspan="7" class="muted">مفيش لاعبين لسه.</td></tr>`;
   const goals = teamGoals(t, tm.id);
   const goalRows = goals.map(g => `
