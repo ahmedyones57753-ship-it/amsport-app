@@ -252,6 +252,9 @@ img[data-zoom]{cursor:zoom-in}
 .export-bar button{font-size:12px;padding:7px 10px}
 .post{background:linear-gradient(180deg,rgba(255,255,255,.04),rgba(255,255,255,.01)),var(--surface);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:12px;border-inline-start:3px solid var(--red)}
 .post.auto{border-inline-start-color:var(--gold)}
+.post.ad{border-inline-start-color:#22c55e}
+.post.ad .post-tag{color:#22c55e}
+.vote-top{font-weight:800;margin:6px 0 10px}
 .post-tag{display:inline-block;font-size:12px;font-weight:800;color:var(--gold);margin-bottom:6px}
 .post-title{margin:2px 0 6px;font-size:18px;font-weight:900;line-height:1.5}
 .post-body{margin:0;line-height:1.9;white-space:pre-wrap}
@@ -656,7 +659,7 @@ function createT() {
     owner: me(), managers: [],
     settings: { groupsCount: +$('#tg').value, qualifiersPerGroup: +$('#tq').value,
                 bestGkMinMatches: (+$('#tb').value) || 1, hasThirdPlace: $('#t3').checked, halfMinutes: null },
-    teams: [], players: [], matches: [], highlights: [], awards: [], sponsors: [], honors: [], staff: [], posts: []
+    teams: [], players: [], matches: [], highlights: [], awards: [], sponsors: [], honors: [], staff: [], posts: [], ads: []
   });
   notify('تم إنشاء البطولة 🎉', 'ok');
   save();
@@ -1847,6 +1850,7 @@ function homeView() {
     <h1>${admin ? 'يلا نبدأ بطولة 🔥' : 'بطولات Am Sport 🏆'}</h1>
     <p>${admin ? 'أنشئ البطولة وضيف الفرق واللاعبين، والباقي بيتحسب لوحده.' : 'اختار بطولتك وخليك متابع لحظة بلحظة.'}</p>
   </div>
+  ${admin ? `<div class="row" style="justify-content:flex-end;margin-bottom:10px"><label class="filebtn">⬆ استعادة نسخة احتياطية<input type="file" accept=".json,application/json" onchange="importBackup(this)" style="display:none"></label></div>` : ''}
   ${create}
   ${cards}${finishedBlock}`;
 }
@@ -1862,7 +1866,7 @@ function tournamentView() {
   const t = T();
   if (!t) { view = { name: 'home' }; return homeView(); }
   if (!view.tab) view.tab = 'news';
-  const tabs = [['news', 'الأخبار'], ['info', 'المعلومات'], ['teams', 'الفرق'], ['matches', 'المباريات'], ['standings', 'الترتيب'],
+  const tabs = [['news', 'أخبار البطولة'], ['info', 'المعلومات'], ['teams', 'الفرق'], ['matches', 'المباريات'], ['standings', 'الترتيب'],
                 ['stats', 'الإحصائيات'], ['referees', 'الحكام'], ['videos', 'الفيديوهات'], ['awards', 'الجوائز'], ['staff', 'المنظمين']];
   const body = { news: newsTab, info: infoTab, teams: teamsTab, matches: matchesTab, standings: standingsTab,
                  stats: statsTab, referees: refereesTab, videos: videosTab, awards: awardsTab, staff: staffTab }[view.tab](t);
@@ -2129,6 +2133,84 @@ function matchesTab(t) {
   ${hasGroup ? '' : `<div class="empty"><span class="ico">📋</span>${E ? 'وزّع الفرق وأنشئ مباريات المجموعات الأول.' : 'المباريات هتظهر هنا بعد توزيع المجموعات.'}</div>`}`;
 }
 
+/* ================= التصويت على رجل المباراة ================= */
+let VOTES = [], votesTid = null, votesUnsub = null;
+function watchVotes(tid) {
+  if (!CLOUD_ON || !fdb || votesTid === tid) return;
+  if (votesUnsub) { try { votesUnsub(); } catch (e) {} }
+  votesTid = tid; VOTES = [];
+  try {
+    votesUnsub = fdb.collection('tournaments').doc(tid).collection('votes').onSnapshot(snap => {
+      VOTES = []; snap.forEach(d => VOTES.push(d.data()));
+      if (view.name === 'match' || view.name === 'tournament') render();
+    }, () => {});
+  } catch (e) { votesUnsub = null; }
+}
+function devId() {
+  try {
+    let d = localStorage.getItem('amsport_dev');
+    if (!d) { d = uid() + uid(); localStorage.setItem('amsport_dev', d); }
+    return d;
+  } catch (e) { return uid() + uid(); }
+}
+function voteTally(mid) {
+  const counts = {}; let n = 0;
+  VOTES.filter(v => v.matchId === mid).forEach(v => {
+    n++;
+    [v.homePick, v.awayPick].forEach(p => { if (p) counts[p] = (counts[p] || 0) + 1; });
+  });
+  const ranked = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+  const topCount = ranked.length ? ranked[0][1] : 0;
+  const top = ranked.filter(x => x[1] === topCount).map(x => x[0]);
+  return { n, counts, top, topCount };
+}
+function castVote(mid) {
+  const t = T();
+  if (!t || !fdb) return notify('التصويت محتاج اتصال بالإنترنت');
+  const m = t.matches.find(x => x.id === mid);
+  if (!m) return;
+  const h = $('#vHome').value, a = $('#vAway').value;
+  if (!h || !a) return notify('اختار لاعب من كل فريق');
+  const hp = t.players.find(p => p.id === h), ap = t.players.find(p => p.id === a);
+  if (!hp || hp.teamId !== m.homeTeamId || !ap || ap.teamId !== m.awayTeamId) return notify('الاختيار مش صحيح');
+  fdb.collection('tournaments').doc(t.id).collection('votes').doc(devId() + '_' + mid)
+    .set({ matchId: mid, homePick: h, awayPick: a, at: Date.now() })
+    .then(() => { try { localStorage.setItem('amsport_voted_' + mid, '1'); } catch (e) {} notify('صوتك اتسجل ✅', 'ok'); render(); })
+    .catch(() => notify('الصوت متسجلش. ممكن تكون صوتت قبل كده على الجهاز ده'));
+}
+function voteCard(t, m) {
+  if (!CLOUD_ON || !fdb || !m.homeTeamId || !m.awayTeamId) return '';
+  watchVotes(t.id);
+  const tally = voteTally(m.id);
+  const started = !!m.startedAt || !!m.ended || isPlayed(m);
+  let voted = false; try { voted = localStorage.getItem('amsport_voted_' + m.id) === '1'; } catch (e) {}
+  const opts = tid => t.players.filter(p => p.teamId === tid)
+    .map(p => `<option value="${p.id}">${p.shirt ? esc(p.shirt) + ' - ' : ''}${esc(p.name)}</option>`).join('');
+  const top = tally.n
+    ? `<div class="vote-top">🏆 حالياً: ${tally.top.map(id => esc(playerName(t, id))).join(' / ')} <span class="muted">(${tally.topCount} صوت من ${tally.n})</span></div>`
+    : '<div class="muted">لسه مفيش أصوات</div>';
+  const body = !started ? '<p class="muted">التصويت بيفتح أول ما الماتش يبدأ.</p>'
+    : voted ? '<p class="muted">صوتك اتسجل على الجهاز ده ✅</p>'
+    : `<div class="row">
+         <select id="vHome"><option value="">— لاعب ${esc(teamName(t, m.homeTeamId))} —</option>${opts(m.homeTeamId)}</select>
+         <select id="vAway"><option value="">— لاعب ${esc(teamName(t, m.awayTeamId))} —</option>${opts(m.awayTeamId)}</select>
+         <button onclick="castVote('${m.id}')">صوّت</button>
+       </div>`;
+  return `<div class="card"><h3>🗳️ تصويت رجل المباراة</h3>${top}${body}
+    <p class="muted" style="font-size:12px">اختار لاعب واحد من كل فريق. كل جهاز يصوت مرة واحدة لكل ماتش.</p></div>`;
+}
+function voteWinNews(t) {
+  return t.matches.filter(isPlayed).slice(-3).reverse().map(m => {
+    const tl = voteTally(m.id);
+    if (!tl.n) return '';
+    return `<article class="post auto">
+      <div class="post-tag">🏆 رجل المباراة بالتصويت</div>
+      <h4 class="post-title">${esc(matchLabel(t, m.id))}</h4>
+      <p class="post-body">${tl.top.map(id => esc(playerName(t, id))).join(' / ')} · ${tl.topCount} صوت من ${tl.n}</p>
+    </article>`;
+  }).join('');
+}
+
 function matchView() {
   const t = T();
   if (!t) { view = { name: 'home' }; return homeView(); }
@@ -2205,6 +2287,7 @@ function matchView() {
     </div>` : ''}
   </div>
   ${lineupCard(t, m)}
+  ${voteCard(t, m)}
   ${matchClockCard(t, m, edit)}
   <div class="card">
     <h3>الأحداث</h3>
@@ -2526,18 +2609,95 @@ function exportData(kind) {
 }
 function exportBar() {
   return `<div class="export-bar">
-    <span class="muted" style="font-size:12px">⬇ تصدير:</span>
+    <span class="muted" style="font-size:12px">📄 PDF:</span>
+    <button class="ghost" onclick="exportPdf('matches')">الماتشات</button>
+    <button class="ghost" onclick="exportPdf('standings')">الترتيب</button>
+    <button class="ghost" onclick="exportPdf('players')">الهدافين وصناع الألعاب</button>
+    <button class="ghost" onclick="exportPdf('all')">كل الإحصائيات</button>
+    <span class="muted" style="font-size:12px">⬇ Excel:</span>
     <button class="ghost" onclick="exportData('matches')">📅 الماتشات</button>
     <button class="ghost" onclick="exportData('standings')">📊 الترتيب</button>
     <button class="ghost" onclick="exportData('players')">⚽ الهدافين وصناع الألعاب</button>
     <button class="ghost" onclick="exportData('all')">📈 كل الإحصائيات</button>
+    <button class="ghost" onclick="exportBackup()">💾 نسخة احتياطية</button>
   </div>`;
+}
+
+/* ================= PDF والنسخ الاحتياطية ================= */
+const pdfEsc = v => String(v ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+function exportPdf(kind) {
+  const t = T();
+  if (!t) return;
+  const map = { matches: ['جدول المباريات', matchesRows], standings: ['ترتيب المجموعات', standingsRows],
+                players: ['الهدافين وصناع الألعاب', playersRows], all: ['كل الإحصائيات', allStatsRows] };
+  const [title, build] = map[kind] || map.all;
+  const rows = build(t);
+  const width = Math.max(1, ...rows.map(r => r.length));
+  // صف عنوان القسم (خلية واحدة)، والصف اللي بعده هو الهيدر
+  let afterSection = false;
+  const body = rows.map(r => {
+    if (!r.length) return '';
+    if (r.length === 1) { afterSection = true; return `<tr class="sec"><td colspan="${width}">${pdfEsc(r[0])}</td></tr>`; }
+    const tag = (afterSection || r === rows[0]) ? 'th' : 'td';
+    afterSection = false;
+    return `<tr>${r.map(c => `<${tag}>${pdfEsc(c)}</${tag}>`).join('')}</tr>`;
+  }).join('');
+  const w = window.open('', '_blank');
+  if (!w) return notify('المتصفح منع النافذة. اسمح بالنوافذ المنبثقة وجرب تاني');
+  w.document.write(`<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>${pdfEsc(t.name + ' - ' + title)}</title><style>
+    body{font-family:Cairo,Tahoma,Arial,sans-serif;color:#000;margin:24px}
+    h1{font-size:20px;margin:0 0 4px} .sub{color:#555;margin-bottom:14px;font-size:13px}
+    table{width:100%;border-collapse:collapse;margin-bottom:14px;font-size:12px}
+    td,th{border:1px solid #bbb;padding:5px 7px;text-align:right}
+    th{background:#eee} tr.sec td{background:#222;color:#fff;font-weight:bold;font-size:13px}
+    tr{page-break-inside:avoid}
+  </style></head><body><h1>${pdfEsc(t.name)} · ${pdfEsc(title)}</h1>
+  <div class="sub">${pdfEsc(t.season)} · تاريخ الطباعة ${pdfEsc(new Date().toLocaleDateString('ar-EG'))}</div>
+  <table>${body}</table></body></html>`);
+  w.document.close();
+  setTimeout(() => { w.focus(); w.print(); }, 400);
+}
+function exportBackup() {
+  const t = T();
+  if (!t) return;
+  const blob = new Blob([JSON.stringify(t)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'نسخة ' + t.name.replace(/[\\/:*?"<>|]/g, '') + '.json';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+function importBackup(input) {
+  const f = input.files && input.files[0];
+  input.value = '';
+  if (!f) return;
+  if (CLOUD_ON && !isAdmin()) return notify('ادخل كمشرف الأول عشان تستعيد نسخة');
+  if (!permOK('tournament')) return notify('صلاحيتك مش بتسمح بإنشاء بطولات');
+  const rd = new FileReader();
+  rd.onload = () => {
+    let data;
+    try { data = JSON.parse(rd.result); } catch (e) { return notify('الملف ده مش نسخة صحيحة'); }
+    if (!data || typeof data !== 'object' || !Array.isArray(data.teams) || !Array.isArray(data.matches) || !data.name)
+      return notify('الملف ده مش نسخة من Am Sport');
+    data.id = uid();
+    data.name = data.name + ' (نسخة مستعادة)';
+    data.owner = me();
+    data.managers = [];
+    data.ads = data.ads || [];
+    db.tournaments.push(data);
+    view = { name: 'home' };
+    notify('النسخة اتستعادت كبطولة جديدة ✅', 'ok');
+    save();
+  };
+  rd.readAsText(f);
 }
 
 /* ================= الأخبار ================= */
 const fmtAt = at => new Date(at).toLocaleDateString('ar-EG', { day: 'numeric', month: 'long', year: 'numeric' });
 function newsTab(t) {
   const E = can('media');
+  watchVotes(t.id);
   const manual = (t.posts || []).slice().sort((a, b) => b.at - a.at).map(p => `
     <article class="post">
       <div class="post-tag">📰 خبر</div>
@@ -2592,9 +2752,54 @@ function newsTab(t) {
       <div class="row" style="margin-top:8px"><button onclick="addPost()">نشر الخبر</button></div>
     </div>` : '';
 
-  const all = manual + scorer + results + next;
-  return form + (all || '<div class="empty"><span class="ico">📰</span>مفيش أخبار لسه.</div>');
+  const adsList = (t.ads || []).map(a => `
+    <article class="post ad">
+      <div class="post-tag">📢 إعلان${a.sponsor ? ' · ' + esc(a.sponsor) : ''}</div>
+      ${a.image ? `<img class="post-img" src="${esc(a.image)}" alt="">` : ''}
+      <h4 class="post-title">${esc(a.title)}</h4>
+      ${a.body ? `<p class="post-body">${esc(a.body)}</p>` : ''}
+      <div class="post-foot">${a.url ? `<a href="${esc(a.url)}" target="_blank" rel="noopener">زوره ←</a>` : '<span></span>'}${E ? `<button class="ghost" onclick="delAd('${a.id}')">حذف</button>` : ''}</div>
+    </article>`).join('');
+  const adForm = E ? `
+    <div class="card sub" style="margin-bottom:12px">
+      <h3 style="margin-top:0">📢 إعلان راعي</h3>
+      <div class="row">
+        <input id="adTitle" placeholder="عنوان الإعلان" style="flex:1;min-width:180px">
+        <input id="adSponsor" placeholder="اسم الراعي" style="min-width:150px">
+        <input id="adUrl" placeholder="الرابط (اختياري)" style="flex:1;min-width:180px">
+        <label class="filebtn">📷 صورة<input type="file" accept="image/*" onchange="pickFor(this,'ad',900)" style="display:none"></label>
+      </div>
+      <textarea id="adBody" rows="2" placeholder="نص الإعلان (اختياري)" style="width:100%;margin-top:8px"></textarea>
+      <div class="row" style="margin-top:8px"><button onclick="addAd()">نشر الإعلان</button></div>
+    </div>` : '';
+  const all = manual + adsList + scorer + voteWinNews(t) + results + next + staffNews(t);
+  return form + adForm + (all || '<div class="empty"><span class="ico">📰</span>مفيش أخبار لسه.</div>');
 }
+function staffNews(t) {
+  const list = t.staff || [];
+  if (!list.length) return '';
+  return `<article class="post auto">
+    <div class="post-tag">👥 المنظمين</div>
+    <div class="staff-grid">${list.map(s => `<div class="staff-card">
+      ${s.photo ? `<img class="avatar-img" src="${esc(s.photo)}" alt="">` : `<div class="avatar-ph">${esc((s.name || '?').charAt(0))}</div>`}
+      <div class="staff-info"><b>${esc(s.name)}</b><span class="tag">${esc(STAFF_ROLES[s.role] || s.role)}</span></div>
+    </div>`).join('')}</div>
+  </article>`;
+}
+function safeUrl(u) {
+  u = String(u || '').trim();
+  if (!u) return '';
+  return /^https?:\/\//i.test(u) ? u : 'https://' + u;
+}
+function addAd() {
+  const t = T(), title = $('#adTitle').value.trim();
+  if (!title) return notify('اكتب عنوان الإعلان');
+  t.ads = t.ads || [];
+  t.ads.push({ id: uid(), title, sponsor: $('#adSponsor').value.trim(), body: $('#adBody').value.trim(), url: safeUrl($('#adUrl').value), image: pend.ad || '' });
+  delete pend.ad;
+  notify('الإعلان اتنشر 📢', 'ok'); save();
+}
+function delAd(id) { const t = T(); t.ads = (t.ads || []).filter(a => a.id !== id); save(); }
 function addPost() {
   const t = T(), title = $('#pTitle').value.trim(), body = $('#pBody').value.trim();
   if (!title) return notify('اكتب عنوان الخبر');
