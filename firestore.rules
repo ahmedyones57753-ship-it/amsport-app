@@ -21,9 +21,16 @@ service cloud.firestore {
         && request.auth.token.email in adminDoc().emails;
     }
 
-    // صلاحيات المشرف. لو مفيش صلاحيات متسجلة ليه يبقى عنده الكل
+    // صلاحيات المشرف (على مستوى الموقع كله). لو مفيش صلاحيات متسجلة ليه يبقى عنده الكل
     function canDo(area) {
-      return area in adminDoc().get('perms', {}).get(request.auth.token.email, ['tournament', 'teams', 'matches', 'media']);
+      return area in adminDoc().get('perms', {}).get(request.auth.token.email, ['tournament', 'teams', 'matches', 'media', 'photos']);
+    }
+
+    // المشرف على البطولة دي: المشرف الرئيسي، أو صاحب البطولة، أو مشرف ضافه المشرف الرئيسي ليها
+    function isTourMgr() {
+      return superAdmin()
+        || request.auth.token.email.lower() == resource.data.get('owner', '')
+        || request.auth.token.email.lower() in resource.data.get('managers', []);
     }
 
     // الحقول اللي اتغيرت في الكتابة دي
@@ -34,20 +41,27 @@ service cloud.firestore {
     match /tournaments/{tid} {
       allow read: if true;
 
-      // المشرف الرئيسي يكتب أي حاجة
+      // المشرف الرئيسي يكتب أي حاجة في أي بطولة
       allow create, delete: if superAdmin();
       allow update: if superAdmin();
 
-      // باقي المشرفين: كل صلاحية تعدّل حقولها بس
-      allow create, delete: if isAdmin() && canDo('tournament');
-      allow update: if isAdmin() && canDo('tournament')
+      // المشرف العادي يعمل بطولة باسمه (هو صاحبها)
+      allow create: if isAdmin() && canDo('tournament')
+        && request.resource.data.owner == request.auth.token.email.lower();
+
+      // باقي المشرفين: بس على البطولات اللي هو مشرف عليها، وكل صلاحية تعدّل حقولها بس
+      allow delete: if isAdmin() && canDo('tournament') && isTourMgr();
+      allow update: if isAdmin() && isTourMgr() && canDo('tournament')
         && changed().hasOnly(['name', 'season', 'location', 'startDate', 'endDate', 'rules', 'settings', 'sponsors']);
-      allow update: if isAdmin() && canDo('teams')
+      allow update: if isAdmin() && isTourMgr() && canDo('teams')
         && changed().hasOnly(['teams', 'players']);
-      allow update: if isAdmin() && canDo('matches')
+      allow update: if isAdmin() && isTourMgr() && canDo('matches')
         && changed().hasOnly(['matches', 'referees']);
-      allow update: if isAdmin() && canDo('media')
+      allow update: if isAdmin() && isTourMgr() && canDo('media')
         && changed().hasOnly(['highlights', 'awards', 'sponsors', 'honors', 'staff', 'posts']);
+      // المشرف اللي صلاحيته الصور والفيديوهات بس: يعدّل صور الفرق (gallery داخل teams) والفيديوهات
+      allow update: if isAdmin() && isTourMgr() && canDo('photos')
+        && changed().hasOnly(['teams', 'highlights']);
     }
 
     // قائمة المشرفين: بيقراها أي حد داخل بحساب، والمشرف الرئيسي بس يعدّلها
@@ -59,12 +73,12 @@ service cloud.firestore {
     // طلبات الانضمام كمشرف: أي حساب مفعّل يقدر يكتب طلب باسم إيميله بس،
     // والمشرف الرئيسي يشوف الطلبات كلها ويقبل أو يرفض
     match /adminRequests/{em} {
-      allow read: if superAdmin() || (request.auth != null && request.auth.token.email == em);
+      allow read: if superAdmin() || (request.auth != null && request.auth.token.email.lower() == em);
       allow create, update: if request.auth != null
         && request.auth.token.email_verified == true
-        && request.auth.token.email == em
+        && request.auth.token.email.lower() == em
         && request.resource.data.keys().hasOnly(['email', 'at']);
-      allow delete: if superAdmin() || (request.auth != null && request.auth.token.email == em);
+      allow delete: if superAdmin() || (request.auth != null && request.auth.token.email.lower() == em);
     }
   }
 }

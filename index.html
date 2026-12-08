@@ -320,7 +320,7 @@ const synced = {};
 const clone = o => JSON.parse(JSON.stringify(o));
 const isSuper = () => !!cloudUser && cloudUser.emailVerified && cloudUser.email === SUPER_ADMIN;
 const isAdmin = () => !!cloudUser && cloudUser.emailVerified && (isSuper() || adminEmails.includes(cloudUser.email));
-const canWrite = () => !CLOUD_ON || isAdmin();
+const canWrite = () => !CLOUD_ON || (isAdmin() && (!T() || isMgr(T())));
 // ترتيب المفاتيح عشان المقارنة تبقى ثابتة (Firestore بيرتب المفاتيح)
 const canon = v => Array.isArray(v) ? v.map(canon)
   : (v && typeof v === 'object') ? Object.keys(v).sort().reduce((o, k) => (o[k] = canon(v[k]), o), {}) : v;
@@ -347,6 +347,7 @@ function pushCloud() {
   const col = fdb.collection('tournaments');
   const ids = new Set(db.tournaments.map(t => t.id));
   db.tournaments.forEach(t => {
+    if (!isMgr(t)) return;
     const s = sig(t);
     if (synced[t.id] === s) return;
     synced[t.id] = s;
@@ -652,6 +653,7 @@ function createT() {
   if (!name) return notify('اكتب اسم البطولة');
   db.tournaments.push({
     id: uid(), name, season: $('#ts').value.trim(), location: '', startDate: '', endDate: '', rules: '',
+    owner: me(), managers: [],
     settings: { groupsCount: +$('#tg').value, qualifiersPerGroup: +$('#tq').value,
                 bestGkMinMatches: (+$('#tb').value) || 1, hasThirdPlace: $('#t3').checked, halfMinutes: null },
     teams: [], players: [], matches: [], highlights: [], awards: [], sponsors: [], honors: [], staff: [], posts: []
@@ -836,19 +838,19 @@ function placeDrawn(teamId, g) {
   const label = teamName(t, teamId), color = teamColor(t, teamId);
   save();
   setTimeout(() => {
-    closeModal(); flyToSlot(g + s, label, color);
-    // العجلة ترجع تفتح لوحدها عشان تختار الفريق اللي بعده، لحد ما كل الفرق تتوزع
-    setTimeout(() => {
+    closeModal();
+    // العجلة ترجع تفتح بعد 5 ثواني من ما اسم الفريق يظهر في خانته، لحد ما كل الفرق تتوزع
+    flyToSlot(g + s, label, color, () => setTimeout(() => {
       const cur = T();
       if (!cur) return;
       if (teamsLeft(cur).length && groupsOpen(cur).length) openDraw();
       else notify('كل الفرق اتوزعت ✅', 'ok');
-    }, 2000);
+    }, 5000));
   }, 1300);
 }
-function flyToSlot(key, label, color) {
+function flyToSlot(key, label, color, onDone) {
   const target = document.querySelector(`[data-slot="${key}"]`);
-  if (!target) return;
+  if (!target) return onDone && onDone();
   target.scrollIntoView({ block: 'center', behavior: 'smooth' });
   setTimeout(() => {
     const r = target.getBoundingClientRect();
@@ -868,6 +870,7 @@ function flyToSlot(key, label, color) {
       target.classList.add('pop');
       puff(target);
       snd('goal');
+      if (onDone) onDone();
     };
   }, 450);
 }
@@ -981,6 +984,12 @@ function setField(mid, key, val) {
   const m = T().matches.find(x => x.id === mid);
   if (lockedM(m)) return render();
   m[key] = val;
+  save();
+}
+function setKickoff(mid, val) {
+  const m = T().matches.find(x => x.id === mid);
+  if (!m) return;
+  m.kickoff = val;
   save();
 }
 function setScore(mid, side, v) {
@@ -1334,8 +1343,9 @@ function delHonor(id) { const t = T(); t.honors = (t.honors || []).filter(h => h
 
 /* ---- المنظمين والمسؤولين ---- */
 function addStaff() {
-  const t = T(), name = $('#sfName').value.trim(), role = $('#sfRole').value;
+  const t = T(), name = $('#sfName').value.trim(), role = roleFromForm('#sfRole', '#sfRoleTxt');
   if (!name) return notify('اكتب اسم الشخص');
+  if (!role) return notify('اختار أو اكتب الدور');
   t.staff = t.staff || [];
   t.staff.push({ id: uid(), name, role, photo: pend.staff || '' });
   delete pend.staff;
@@ -1355,7 +1365,14 @@ const PERM = {
 const canPhotos = () => can('photos') || can('teams');
 const canVideos = () => can('media') || can('photos');
 // المشرف الرئيسي عنده كل حاجة. المشرف التاني بياخد الصلاحيات اللي اتحددت له
-const can = p => !CLOUD_ON || (isAdmin() && (isSuper() || !adminPerms[cloudUser.email] || adminPerms[cloudUser.email].includes(p)));
+const me = () => (cloudUser && cloudUser.email ? String(cloudUser.email).toLowerCase() : '');
+const permOK = p => isSuper() || !adminPerms[me()] || adminPerms[me()].includes(p);
+// المشرف على البطولة: صاحبها، أو مشرف المشرف الرئيسي ضافه ليها
+const isMgr = t => !!t && (isSuper() || (!!me() && (t.owner === me() || (t.managers || []).includes(me()))));
+// الصلاحية على البطولة الحالية (لو فيه بطولة مفتوحة) أو على الموقع كله (في الصفحة الرئيسية)
+const can = p => !CLOUD_ON || (isAdmin() && permOK(p) && (!T() || isMgr(T())));
+// الصلاحية على بطولة معينة (للقوائم)
+const canOn = (p, t) => !CLOUD_ON || (isAdmin() && permOK(p) && isMgr(t));
 function watchAdmins() {
   if (adminUnsub) return;
   adminUnsub = fdb.collection('config').doc('admins').onSnapshot(d => {
@@ -1433,6 +1450,21 @@ function savePerms(em) {
     .then(() => notify('الصلاحيات اتحفظت ✅', 'ok'))
     .catch(e => notify('فشل الحفظ: ' + e.message));
 }
+function tournamentChecks(em) {
+  return db.tournaments.map(t => {
+    const on = t.owner === em || (t.managers || []).includes(em);
+    return `<label class="perm"><input type="checkbox" data-te="${esc(em)}" data-tt="${esc(t.id)}" ${on ? 'checked' : ''} onchange="saveTournamentAccess(this.dataset.te,this.dataset.tt,this.checked)"> ${esc(t.name)}</label>`;
+  }).join('') || '<span class="muted">مفيش بطولات لسه</span>';
+}
+function saveTournamentAccess(em, tid, on) {
+  const t = db.tournaments.find(x => x.id === tid);
+  if (!t) return;
+  t.managers = (t.managers || []).filter(x => x !== em);
+  if (on) t.managers.push(em);
+  else if (t.owner === em) t.owner = '';
+  notify(on ? 'اتضاف المشرف على البطولة ✅' : 'اتشال المشرف من البطولة', 'ok');
+  save();
+}
 function adminsView() {
   if (!isSuper()) { view = { name: 'home' }; return homeView(); }
   const rowFor = em => {
@@ -1442,6 +1474,9 @@ function adminsView() {
         <b style="font-size:15px">${esc(em)}</b>
         <button class="ghost" data-e="${esc(em)}" onclick="rmAdmin(this.dataset.e)">حذف</button>
       </div>
+      <h4 style="margin:10px 0 4px">البطولات اللي يديرها</h4>
+      <div class="perm-grid">${tournamentChecks(em)}</div>
+      <h4 style="margin:10px 0 4px">الصلاحيات</h4>
       <div class="perm-grid">${Object.entries(PERM).map(([k, v]) => `<label class="perm"><input type="checkbox" data-pe="${esc(em)}" data-pp="${k}" ${cur.includes(k) ? 'checked' : ''} onchange="savePerms(this.dataset.pe)"> ${v}</label>`).join('')}</div>
     </div>`;
   };
@@ -1785,7 +1820,7 @@ function homeView() {
         <span class="tag" style="color:${col}">${st}</span>
       </div>
       <div class="bar"><i data-w="${pct}"></i></div>
-      ${can('tournament') ? `<div class="row" style="justify-content:flex-end;margin-top:10px"><button class="ghost" onclick="event.stopPropagation();delT('${t.id}')">حذف</button></div>` : ''}
+      ${canOn('tournament', t) ? `<div class="row" style="justify-content:flex-end;margin-top:10px"><button class="ghost" onclick="event.stopPropagation();delT('${t.id}')">حذف</button></div>` : ''}
     </div>`;
   };
   const activeT = db.tournaments.filter(t => tStatus(t)[0] !== 'انتهت');
@@ -2156,9 +2191,9 @@ function matchView() {
       <div><span class="muted">الحكم</span>${refBlock}</div>
       <div><span class="muted">لاعب الماتش</span><b>${mvp ? esc(mvp.name) : '—'}</b></div>
     </div>
+    ${A ? `<div class="row" style="margin-top:14px"><label>التاريخ والوقت<input type="datetime-local" value="${m.kickoff || ''}" onchange="setKickoff('${m.id}',this.value)"></label></div>` : ''}
     ${edit ? `
     <div class="row" style="margin-top:14px">
-      <label>التاريخ والوقت<input type="datetime-local" value="${m.kickoff || ''}" onchange="setField('${m.id}','kickoff',this.value)"></label>
       <label>الملعب<input value="${esc(m.venue || '')}" onchange="setField('${m.id}','venue',this.value)"></label>
       <label>الجولة<input type="number" min="1" style="width:80px" value="${m.round || ''}" onchange="setField('${m.id}','round',+this.value||null)"></label>
       <label>الحكم<select onchange="setMatchRef('${m.id}',this.value)"><option value="">— اختار حكم —</option>${(t.referees || []).map(r => `<option value="${r.id}" ${r.id === m.refId ? 'selected' : ''}>${esc(r.name)}</option>`).join('')}</select></label>
@@ -2571,26 +2606,64 @@ function addPost() {
 function delPost(id) { const t = T(); t.posts = (t.posts || []).filter(p => p.id !== id); save(); }
 
 /* ================= المنظمين والمسؤولين ================= */
+let staffEditId = null;
+function roleOptions(current) {
+  const known = Object.entries(STAFF_ROLES).map(([k, v]) => `<option value="${k}" ${k === current ? 'selected' : ''}>${v}</option>`).join('');
+  const isCustom = !!current && !STAFF_ROLES[current];
+  return known + `<option value="__custom" ${isCustom ? 'selected' : ''}>✏️ دور يدوي</option>`;
+}
+function roleFromForm(selId, txtId) {
+  const v = $(selId).value;
+  return v === '__custom' ? $(txtId).value.trim() : v;
+}
+function toggleRoleTxt(sel, txtId) { $(txtId).style.display = sel.value === '__custom' ? '' : 'none'; }
+function editStaff(id) { staffEditId = id; delete pend.staffEdit; render(); }
+function cancelStaffEdit() { staffEditId = null; delete pend.staffEdit; render(); }
+function saveStaff(id) {
+  const s = (T().staff || []).find(x => x.id === id);
+  if (!s) return;
+  const name = $('#seName').value.trim(), role = roleFromForm('#seRole', '#seRoleTxt');
+  if (!name) return notify('اكتب اسم الشخص');
+  if (!role) return notify('اختار أو اكتب الدور');
+  s.name = name; s.role = role;
+  if (pend.staffEdit) { s.photo = pend.staffEdit; delete pend.staffEdit; }
+  staffEditId = null;
+  notify('البيانات اتعدلت ✅', 'ok'); save();
+}
 function staffTab(t) {
   const E = can('media');
   const staff = t.staff || [];
-  const roleOpts = Object.entries(STAFF_ROLES).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
   const form = E ? `
     <div class="card sub" style="margin-bottom:12px">
       <h3 style="margin-top:0">👥 إضافة منظم أو مسؤول</h3>
       <div class="row">
         <input id="sfName" placeholder="اسم الشخص" style="flex:1;min-width:160px">
-        <select id="sfRole">${roleOpts}</select>
+        <select id="sfRole" onchange="toggleRoleTxt(this,'sfRoleTxt')">${roleOptions('')}</select>
+        <input id="sfRoleTxt" placeholder="اكتب الدور، مثلاً مدير المنظومة" style="display:none;min-width:200px">
         <label class="filebtn">📷 صورة<input type="file" accept="image/*" onchange="pickFor(this,'staff',300)" style="display:none"></label>
         <button onclick="addStaff()">إضافة</button>
       </div>
     </div>` : '';
-  const list = staff.map(s => `
-    <div class="staff-card">
+  const card = s => {
+    if (E && staffEditId === s.id) {
+      const isCustom = !STAFF_ROLES[s.role];
+      return `<div class="staff-card" style="flex-wrap:wrap">
+        <div class="row" style="flex:1">
+          <input id="seName" value="${esc(s.name)}" style="flex:1;min-width:140px">
+          <select id="seRole" onchange="toggleRoleTxt(this,'seRoleTxt')">${roleOptions(s.role)}</select>
+          <input id="seRoleTxt" value="${isCustom ? esc(s.role) : ''}" placeholder="الدور" style="${isCustom ? '' : 'display:none;'}min-width:180px">
+          <label class="filebtn">📷 تغيير الصورة<input type="file" accept="image/*" onchange="pickFor(this,'staffEdit',300)" style="display:none"></label>
+        </div>
+        <div class="row"><button onclick="saveStaff('${s.id}')">حفظ</button><button class="ghost" onclick="cancelStaffEdit()">إلغاء</button></div>
+      </div>`;
+    }
+    return `<div class="staff-card">
       ${s.photo ? `<img class="avatar-img" src="${esc(s.photo)}" alt="">` : `<div class="avatar-ph">${esc((s.name || '?').charAt(0))}</div>`}
       <div class="staff-info"><b>${esc(s.name)}</b><span class="tag">${esc(STAFF_ROLES[s.role] || s.role)}</span></div>
-      ${E ? `<button class="ghost" onclick="delStaff('${s.id}')">حذف</button>` : ''}
-    </div>`).join('');
+      ${E ? `<button class="ghost" onclick="editStaff('${s.id}')">تعديل</button> <button class="ghost" onclick="delStaff('${s.id}')">حذف</button>` : ''}
+    </div>`;
+  };
+  const list = staff.map(card).join('');
   return form + (list ? `<div class="staff-grid">${list}</div>` : '<div class="empty"><span class="ico">👥</span>مفيش منظمين لسه.</div>');
 }
 
