@@ -73,6 +73,14 @@ service cloud.firestore {
           && request.resource.data.at is number;
         allow update, delete: if false;
       }
+
+      // ملاحظات داخلية للمنظمين بس: المشرف اللي عنده صلاحية الميديا يقراها، ويكتبها مشرف البطولة أو المشرف الرئيسي
+      match /internal/{doc} {
+        allow read: if superAdmin() || (isAdmin() && canDo('media'));
+        allow write: if superAdmin() || (isAdmin() && canDo('media') && (
+          request.auth.token.email.lower() == get(/databases/$(database)/documents/tournaments/$(tid)).data.get('owner', '')
+          || request.auth.token.email.lower() in get(/databases/$(database)/documents/tournaments/$(tid)).data.get('managers', [])));
+      }
     }
 
     // قائمة المشرفين: بيقراها أي حد داخل بحساب، والمشرف الرئيسي بس يعدّلها

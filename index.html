@@ -253,6 +253,25 @@ img[data-zoom]{cursor:zoom-in}
 .post{background:linear-gradient(180deg,rgba(255,255,255,.04),rgba(255,255,255,.01)),var(--surface);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:12px;border-inline-start:3px solid var(--red)}
 .post.auto{border-inline-start-color:var(--gold)}
 .post.ad{border-inline-start-color:#22c55e}
+.match-tools{flex-wrap:wrap}
+.link-bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:6px 0 12px}
+.link-bar .qr{border-radius:8px;background:#fff;padding:4px}
+.soon{background:rgba(245,158,11,.15);border:1px solid #f59e0b;color:#fcd34d;border-radius:12px;padding:10px 14px;margin:8px 0;font-weight:800}
+.br-col{display:inline-block;vertical-align:top;min-width:200px;margin-inline-end:14px}
+.br-m{background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:10px;cursor:pointer}
+.bracket{overflow-x:auto;white-space:nowrap}
+.bar-row{display:flex;align-items:center;gap:10px;margin:6px 0}
+.bar-name{min-width:110px;font-weight:700}
+.display{text-align:center;padding:10px 0}
+.dsp-title{color:var(--gold);font-weight:800;font-size:clamp(14px,2vw,22px);margin:8px 0}
+.dsp-row{display:flex;justify-content:center;align-items:center;gap:24px;flex-wrap:wrap}
+.dsp-team{font-size:clamp(20px,4vw,48px);font-weight:900}
+.dsp-score{font-size:clamp(56px,14vw,180px);font-weight:900;color:var(--red);direction:ltr}
+.dsp-clock{font-size:clamp(20px,3vw,36px);font-weight:800;margin-top:12px;color:var(--gold)}
+.pw-row{display:flex;gap:6px;align-items:center}
+.pw-row input{flex:1}
+.pw-eye{padding:6px 12px}
+.chk{display:flex;gap:8px;align-items:center;margin-top:8px}
 .post.ad .post-tag{color:#22c55e}
 .vote-top{font-weight:800;margin:6px 0 10px}
 .post-tag{display:inline-block;font-size:12px;font-weight:800;color:var(--gold);margin-bottom:6px}
@@ -409,17 +428,47 @@ const AUTH_ERR = {
   'auth/too-many-requests': 'محاولات كتير، استنى شوية وحاول تاني'
 };
 const authErr = e => AUTH_ERR[e.code] || e.message;
+const DESK = () => (window.amsportDesktop && window.amsportDesktop.getCreds ? window.amsportDesktop : null);
+function togglePw() { const i = $('#lPass'); i.type = i.type === 'password' ? 'text' : 'password'; }
+async function prefillLogin() {
+  try { const em = localStorage.getItem('amsport_email'); if (em && $('#lEmail')) $('#lEmail').value = em; } catch (e) {}
+  const d = DESK();
+  if (!d) return;
+  try {
+    const c = await d.getCreds();
+    if (c && $('#lEmail')) {
+      $('#lEmail').value = c.email || '';
+      $('#lPass').value = c.pass || '';
+      if ($('#lSavePw')) $('#lSavePw').checked = true;
+    }
+  } catch (e) {}
+}
+function rememberLogin(em, pw) {
+  try {
+    if ($('#lRemember') && $('#lRemember').checked) localStorage.setItem('amsport_email', em);
+    else localStorage.removeItem('amsport_email');
+  } catch (e) {}
+  const d = DESK();
+  if (!d) return;
+  if ($('#lSavePw') && $('#lSavePw').checked) d.saveCreds(em, pw);
+  else d.clearCreds();
+}
 function openLogin() {
   $('#modal').innerHTML = `<div class="sheet">
     <h2>🔐 دخول المشرفين</h2>
     <p class="muted">العرض مفتوح للكل. التعديل والترتيب للمشرفين بس، كل مشرف بإيميله وباسوورده.</p>
     <label>الإيميل<input id="lEmail" type="email" autocomplete="username"></label>
-    <label style="margin-top:6px">الباسوورد<input id="lPass" type="password" autocomplete="current-password"></label>
+    <label style="margin-top:6px">الباسوورد
+      <span class="pw-row"><input id="lPass" type="password" autocomplete="current-password"><button type="button" class="ghost pw-eye" onclick="togglePw()" aria-label="إظهار الباسوورد">👁</button></span>
+    </label>
+    <label class="chk"><input type="checkbox" id="lRemember" checked> افتكر الإيميل على الجهاز</label>
+    ${DESK() ? '<label class="chk"><input type="checkbox" id="lSavePw"> احفظ الباسوورد على الجهاز (مشفّر، اختياري)</label>' : ''}
     <div class="row" style="margin-top:12px"><button onclick="authLogin()">دخول</button><button class="ghost" onclick="authRegister()">إنشاء حساب مشرف</button></div>
     <div class="row"><button class="ghost" onclick="authReset()">نسيت الباسوورد</button><button class="ghost" onclick="closeModal()">إغلاق</button></div>
     <p class="muted" id="lMsg" style="margin-top:10px"></p>
   </div>`;
   $('#modal').classList.add('show');
+  prefillLogin();
 }
 function closeModal() { $('#modal').classList.remove('show'); $('#modal').innerHTML = ''; }
 const setLoginMsg = m => { const el = $('#lMsg'); if (el) el.textContent = m; };
@@ -432,6 +481,7 @@ async function authLogin() {
       setLoginMsg('الإيميل لسه متفعلش. افتح الرسالة اللي وصلتك واضغط على رابط التفعيل، وبعدين سجّل دخول تاني.');
       await fauth.signOut(); return;
     }
+    rememberLogin(em, pw);
     closeModal(); notify('أهلاً بيك 👋', 'ok');
   } catch (e) { setLoginMsg(authErr(e)); }
 }
@@ -585,6 +635,14 @@ function resultOf(m) {
   }
   return homeWins ? { win: m.homeTeamId, lose: m.awayTeamId } : { win: m.awayTeamId, lose: m.homeTeamId };
 }
+const winPts = t => (t.settings && t.settings.winPts != null ? +t.settings.winPts : 3);
+const drawPts = t => (t.settings && t.settings.drawPts != null ? +t.settings.drawPts : 1);
+const cardsLimit = t => (t.settings && t.settings.cardsForSuspension ? +t.settings.cardsForSuspension : 2);
+function suspendedNow(t, pid) {
+  const p = playerStats(t).find(x => x.id === pid);
+  if (!p) return false;
+  return p.red > 0 || (p.yellow > 0 && p.yellow % cardsLimit(t) === 0);
+}
 function standings(t, g) {
   const rows = t.teams.filter(x => x.groupId === g).map(tm => ({ team: tm, p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0 }));
   const get = id => rows.find(r => r.team.id === id);
@@ -593,9 +651,9 @@ function standings(t, g) {
     if (!h || !a) return;
     const hs = scoreOf(m, 'home'), as = scoreOf(m, 'away');
     h.p++; a.p++; h.gf += hs; h.ga += as; a.gf += as; a.ga += hs;
-    if (hs > as) { h.w++; h.pts += 3; a.l++; }
-    else if (hs < as) { a.w++; a.pts += 3; h.l++; }
-    else { h.d++; a.d++; h.pts++; a.pts++; }
+    if (hs > as) { h.w++; h.pts += winPts(t); a.l++; }
+    else if (hs < as) { a.w++; a.pts += winPts(t); h.l++; }
+    else { h.d++; a.d++; h.pts += drawPts(t); a.pts += drawPts(t); }
   });
   rows.forEach(r => r.gd = r.gf - r.ga);
   return rows.sort((x, y) => y.pts - x.pts || y.gd - x.gd || y.gf - x.gf);
@@ -681,6 +739,9 @@ function saveInfo() {
   t.location = $('#iLoc').value.trim();
   t.startDate = $('#iStart').value; t.endDate = $('#iEnd').value;
   t.settings.halfMinutes = +$('#iMin').value || null;
+  t.settings.winPts = +$('#iWin').value || 0;
+  t.settings.drawPts = +$('#iDraw').value || 0;
+  t.settings.cardsForSuspension = +$('#iCards').value || 2;
   t.settings.qualifiersPerGroup = +$('#iQ').value;
   t.settings.groupsCount = newG;
   t.teams.forEach(x => { if (x.groupId && x.groupId.charCodeAt(0) - 65 >= newG) { x.groupId = null; x.slot = null; } });
@@ -999,6 +1060,7 @@ function setKickoff(mid, val) {
 }
 function setScore(mid, side, v) {
   const m = T().matches.find(x => x.id === mid);
+  if (+v > 12 && !confirm('النتيجة دي كبيرة جداً، متأكد منها؟')) return render();
   if (lockedM(m)) return render();
   const was = isPlayed(m);
   m[side + 'Score'] = v === '' ? null : Math.max(0, +v || 0);
@@ -1105,7 +1167,27 @@ function findMatchAny(mid) {
   }
   return null;
 }
+function soonMatch(t) {
+  const now = Date.now();
+  return t.matches.find(m => {
+    if (isPlayed(m) || !m.kickoff || !m.homeTeamId || !m.awayTeamId) return false;
+    const diff = new Date(m.kickoff).getTime() - now;
+    return diff <= 30 * 60000 && diff > -10 * 60000;
+  }) || null;
+}
+function soonBanner(t) {
+  const m = soonMatch(t);
+  return m ? `<div class="soon">⏰ ماتش قرب: ${esc(matchLabel(t, m.id))}${m.kickoff ? ' · ' + esc(fmtDate(m.kickoff)) : ''}</div>` : '';
+}
+let __soonKey = '';
+function checkSoon() {
+  const t = T();
+  if (!t || view.name !== 'tournament') { __soonKey = ''; return; }
+  const m = soonMatch(t), k = m ? m.id : '';
+  if (k !== __soonKey) { __soonKey = k; render(); }
+}
 function tickClocks() {
+  checkSoon();
   document.querySelectorAll('[data-clock]').forEach(el => {
     const f = findMatchAny(el.dataset.clock);
     if (f) el.textContent = clockLabel(f.t, f.m);
@@ -1784,10 +1866,15 @@ function formationLines(f, n) {
   return lines;
 }
 function render() {
+  if (!window.__deepLinkDone && location.hash.indexOf('#t=') === 0 && db.tournaments.length) {
+    const tid = location.hash.slice(3);
+    if (db.tournaments.some(x => x.id === tid)) view = { name: 'tournament', tid, tab: 'news' };
+    window.__deepLinkDone = true;
+  }
   const key = [view.name, view.tab, view.tid, view.mid, view.teamId].map(x => x || '').join('|');
   const animate = key !== lastKey;
   lastKey = key;
-  const f = { home: homeView, tournament: tournamentView, match: matchView, team: teamView, admins: adminsView }[view.name] || homeView;
+  const f = { home: homeView, tournament: tournamentView, match: matchView, team: teamView, admins: adminsView, display: displayView }[view.name] || homeView;
   const app = $('#app');
   document.body.classList.toggle('ro', !ADMIN());
   app.classList.toggle('anim', animate);
@@ -1857,6 +1944,20 @@ function homeView() {
   ${cards}${finishedBlock}`;
 }
 
+function linkBar(t) {
+  if (location.protocol === 'file:') return '';
+  const url = location.origin + location.pathname + '#t=' + t.id;
+  const qr = 'https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=' + encodeURIComponent(url);
+  return `<div class="link-bar">
+    <img class="qr" src="${esc(qr)}" alt="QR" width="80" height="80">
+    <input readonly value="${esc(url)}" onclick="this.select()" style="flex:1;min-width:160px">
+    <button class="ghost" onclick="copyLink('${esc(url)}')">📋 انسخ الرابط</button>
+  </div>`;
+}
+function copyLink(u) {
+  const ok = navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject(new Error('no clipboard'));
+  ok.then(() => notify('الرابط اتنسخ ✅', 'ok')).catch(() => notify('انسخ الرابط يدوي من الخانة'));
+}
 function ticker(t) {
   const ms = t.matches.filter(isPlayed).slice(-8);
   if (!ms.length) return '';
@@ -1868,17 +1969,19 @@ function tournamentView() {
   const t = T();
   if (!t) { view = { name: 'home' }; return homeView(); }
   if (!view.tab) view.tab = 'news';
-  const tabs = [['news', 'أخبار البطولة'], ['info', 'المعلومات'], ['teams', 'الفرق'], ['matches', 'المباريات'], ['standings', 'الترتيب'],
+  const tabs = [['news', 'أخبار البطولة'], ['info', 'المعلومات'], ['teams', 'الفرق'], ['matches', 'المباريات'], ['standings', 'الترتيب'], ['bracket', 'الأدوار الإقصائية'],
                 ['stats', 'الإحصائيات'], ['referees', 'الحكام'], ['videos', 'الفيديوهات'], ['awards', 'الجوائز'], ['staff', 'المنظمين']];
-  const body = { news: newsTab, info: infoTab, teams: teamsTab, matches: matchesTab, standings: standingsTab,
+  const body = { news: newsTab, info: infoTab, teams: teamsTab, matches: matchesTab, standings: standingsTab, bracket: bracketTab,
                  stats: statsTab, referees: refereesTab, videos: videosTab, awards: awardsTab, staff: staffTab }[view.tab](t);
   return `
   <div class="row" style="justify-content:space-between;margin-bottom:6px">
     <button class="ghost nav" onclick="back()">→ البطولات</button>
   </div>
   ${exportBar()}
+  ${linkBar(t)}
   <div style="margin-bottom:10px"><b style="font-size:17px">${esc(t.name)} <span class="muted">${esc(t.season)}</span></b></div>
   ${ticker(t)}
+  ${soonBanner(t)}
   <div class="tabs">${tabs.map(([k, l]) => `<button class="tabbtn ${view.tab === k ? 'on' : ''}" onclick="goTab('${k}')">${l}</button>`).join('')}</div>
   <div class="card tab-body">${body}</div>`;
 }
@@ -1927,6 +2030,9 @@ function infoTab(t) {
     <label>بداية البطولة<input id="iStart" type="date" value="${t.startDate || ''}"></label>
     <label>نهاية البطولة<input id="iEnd" type="date" value="${t.endDate || ''}"></label>
     <label>مدة الشوط (دقيقة)<input id="iMin" type="number" min="1" value="${s.halfMinutes || ''}" style="width:110px"></label>
+    <label>نقاط الفوز<input id="iWin" type="number" min="0" value="${winPts(t)}" style="width:90px"></label>
+    <label>نقاط التعادل<input id="iDraw" type="number" min="0" value="${drawPts(t)}" style="width:90px"></label>
+    <label>كروت الإيقاف<input id="iCards" type="number" min="1" value="${cardsLimit(t)}" style="width:90px"></label>
     <label>عدد المجموعات<select id="iG" ${t.matches.length ? 'disabled' : ''}>${[1,2,3,4,5,6,7,8].map(n => `<option value="${n}" ${s.groupsCount === n ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
     <label>المتأهلين من كل مجموعة<select id="iQ">${[1,2,3,4].map(n => `<option value="${n}" ${s.qualifiersPerGroup === n ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
   </div>
@@ -2268,6 +2374,7 @@ function matchView() {
     </div>` : `
     <div class="center-res">${hs} - ${as}${m.ended ? ' <span class="tag done">انتهت</span>' : ''}</div>
     ${A ? `<div class="row" style="justify-content:center"><button class="ghost" onclick="toggleEnded('${m.id}')">🔓 افتح المباراة تاني</button></div>` : ''}`}
+    ${matchToolsRow(t, m, A)}
     <div class="info-row">
       <div><span class="muted">التاريخ والوقت</span><b>${m.kickoff ? esc(fmtDate(m.kickoff)) : '—'}</b></div>
       <div><span class="muted">الملعب</span><b>${esc(m.venue || '—')}</b></div>
@@ -2347,7 +2454,7 @@ function lineupCard(t, m) {
     const roster = t.players.filter(p => p.teamId === tid);
     const chips = E ? roster.map(p => {
       const st = L.starters.includes(p.id) ? 'st' : L.subs.includes(p.id) ? 'sb' : '';
-      return `<button class="chip ${st}" onclick="cycleLineup('${m.id}','${p.id}')">${p.shirt ? '<b>' + esc(p.shirt) + '</b> ' : ''}${esc(p.name)}</button>`;
+      return `<button class="chip ${st}" onclick="cycleLineup('${m.id}','${p.id}')">${p.shirt ? '<b>' + esc(p.shirt) + '</b> ' : ''}${esc(p.name)}${suspendedNow(t, p.id) ? ' ⛔' : ''}</button>`;
     }).join('') || '<span class="muted">مفيش لاعبين للفريق ده</span>' : '';
     const fmt = E
       ? `<select onchange="setFormation('${m.id}','${tid}',this.value)">${FORMATIONS.map(f => `<option ${f === cur ? 'selected' : ''}>${f}</option>`).join('')}</select>`
@@ -2403,6 +2510,20 @@ function refereesTab(t) {
   return `${form}<h3>الحكام وإحصائياتهم</h3><p class="muted">الإحصائيات بتتحسب من المباريات اللي اتلعبت وكان فيها الحكم.</p><div class="ref-grid">${cards}</div>`;
 }
 
+function bracketTab(t) {
+  const order = ['r16', 'qf', 'sf', 'third', 'final'];
+  const ko = t.matches.filter(m => m.stage !== 'group');
+  if (!ko.length) return '<div class="empty"><span class="ico">🏆</span>الأدوار الإقصائية لسه متعملتش.</div>';
+  const cols = order.filter(s => ko.some(m => m.stage === s)).map(s => `
+    <div class="br-col"><h4>${esc(STAGE[s])}</h4>
+      ${ko.filter(m => m.stage === s).map(m => `<div class="br-m" onclick="view={name:'match',tid:'${t.id}',mid:'${m.id}'};render()">
+        <div>${esc(teamName(t, m.homeTeamId))} <b>${isPlayed(m) ? scoreOf(m, 'home') : '—'}</b></div>
+        <div>${esc(teamName(t, m.awayTeamId))} <b>${isPlayed(m) ? scoreOf(m, 'away') : '—'}</b></div>
+        <small class="muted">${m.kickoff ? esc(fmtDate(m.kickoff)) : ''}</small>
+      </div>`).join('')}
+    </div>`).join('');
+  return `<div class="bracket">${cols}</div>`;
+}
 function standingsTab(t) {
   const out = groupLetters(t).map(g => {
     const rows = standings(t, g);
@@ -2415,7 +2536,21 @@ function standingsTab(t) {
   return out || '<div class="empty"><span class="ico">📊</span>مفيش مجموعات بعد.</div>';
 }
 
-function statsTab(t) {
+function goalBars(t) {
+  const rows = teamStats(t).filter(r => r.gf > 0).sort((a, b) => b.gf - a.gf);
+  if (!rows.length) return '';
+  const max = rows[0].gf;
+  return `<div class="card sub" style="margin-bottom:12px"><h3 style="margin-top:0">⚽ الأهداف المسجلة</h3>${rows.map(r => `<div class="bar-row"><span class="bar-name">${esc(r.team.name)}</span><div class="bar"><i data-w="${Math.round(r.gf / max * 100)}"></i></div><b>${r.gf}</b></div>`).join('')}</div>`;
+}
+function suspendedBlock(t) {
+  const list = playerStats(t).filter(p => suspendedNow(t, p.id)).map(p => {
+    const pl = t.players.find(x => x.id === p.id) || {};
+    return `<span class="chip">${esc(playerName(t, p.id))} <span class="muted">(${esc(teamName(t, pl.teamId))})</span></span>`;
+  });
+  return list.length ? `<div class="card sub" style="margin-bottom:12px"><h3 style="margin-top:0">⛔ موقوفين بالكروت</h3><div class="chips">${list.join('')}</div><p class="muted" style="font-size:12px">الإيقاف بيتحسب كل ${cardsLimit(t)} كروت صفراء، أو عند أي كارت أحمر.</p></div>` : '';
+}
+function statsTab(t) { return goalBars(t) + suspendedBlock(t) + statsTabBase(t); }
+function statsTabBase(t) {
   const ps = playerStats(t);
   const top = key => ps.filter(x => x[key] > 0).sort((a, b) => b[key] - a[key]).slice(0, 10)
     .map((x, i) => `<tr><td>${i + 1}</td><td class="name">${esc(playerName(t, x.id))}</td><td><span class="stat-cnt" data-count="${x[key]}">0</span></td></tr>`).join('')
@@ -2611,11 +2746,11 @@ function exportData(kind) {
 }
 function exportBar() {
   return `<div class="export-bar">
-    <span class="muted" style="font-size:12px">📄 PDF:</span>
-    <button class="ghost" onclick="exportPdf('matches')">الماتشات</button>
-    <button class="ghost" onclick="exportPdf('standings')">الترتيب</button>
-    <button class="ghost" onclick="exportPdf('players')">الهدافين وصناع الألعاب</button>
-    <button class="ghost" onclick="exportPdf('all')">كل الإحصائيات</button>
+    <span class="muted" style="font-size:12px">🖼️ صورة:</span>
+    <button class="ghost" onclick="exportImage('matches')">الماتشات</button>
+    <button class="ghost" onclick="exportImage('standings')">الترتيب</button>
+    <button class="ghost" onclick="exportImage('players')">الهدافين وصناع الألعاب</button>
+    <button class="ghost" onclick="exportImage('all')">كل الإحصائيات</button>
     <span class="muted" style="font-size:12px">⬇ Excel:</span>
     <button class="ghost" onclick="exportData('matches')">📅 الماتشات</button>
     <button class="ghost" onclick="exportData('standings')">📊 الترتيب</button>
@@ -2627,47 +2762,158 @@ function exportBar() {
 
 /* ================= PDF والنسخ الاحتياطية ================= */
 const pdfEsc = v => String(v ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-function exportPdf(kind) {
+const UI_FONT = 'Cairo, Tahoma, Arial, sans-serif';
+function saveCanvas(cv, fileName) {
+  const name = fileName.replace(/[\\/:*?"<>|]/g, '') + '.png';
+  const done = url => { const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); };
+  if (cv.toBlob) cv.toBlob(b => { if (!b) return notify('الصورة متعملتش، جرب تاني'); const u = URL.createObjectURL(b); done(u); setTimeout(() => URL.revokeObjectURL(u), 1000); });
+  else done(cv.toDataURL('image/png'));
+}
+function tableToPng(title, rows, fileName) {
+  const pad = 28, rowH = 34, secH = 40, headH = 60;
+  const probe = document.createElement('canvas').getContext('2d');
+  probe.font = '16px ' + UI_FONT;
+  const cols = Math.max(1, ...rows.map(r => (r.length > 1 ? r.length : 0)));
+  const colW = Array(cols).fill(120);
+  rows.forEach(r => { if (r.length > 1) r.forEach((c, i) => { colW[i] = Math.max(colW[i], Math.ceil(probe.measureText(String(c ?? '')).width) + 28); }); });
+  const tableW = colW.reduce((x, y) => x + y, 0);
+  const W = Math.max(900, tableW + pad * 2);
+  let H = pad * 2 + headH;
+  rows.forEach(r => { H += r.length === 0 ? 14 : r.length === 1 ? secH : rowH; });
+  const cv = document.createElement('canvas');
+  cv.width = W; cv.height = H;
+  const ctx = cv.getContext('2d');
+  ctx.fillStyle = '#0b0d12'; ctx.fillRect(0, 0, W, H);
+  ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#ffffff'; ctx.font = 'bold 26px ' + UI_FONT;
+  ctx.fillText(String(title), W - pad, pad + headH / 2);
+  let y = pad + headH, headNext = true;
+  rows.forEach(r => {
+    if (r.length === 0) { y += 14; headNext = false; return; }
+    if (r.length === 1) {
+      ctx.fillStyle = '#e11d1d'; ctx.fillRect(pad, y + 4, W - pad * 2, secH - 8);
+      ctx.fillStyle = '#ffffff'; ctx.font = 'bold 18px ' + UI_FONT;
+      ctx.fillText(String(r[0] ?? ''), W - pad - 12, y + secH / 2);
+      y += secH; headNext = true; return;
+    }
+    const head = headNext; headNext = false;
+    ctx.fillStyle = head ? '#262a35' : 'rgba(255,255,255,0.04)';
+    ctx.fillRect(pad, y, W - pad * 2, rowH);
+    ctx.fillStyle = head ? '#ffd166' : '#e6e6e6';
+    ctx.font = (head ? 'bold 16px ' : '16px ') + UI_FONT;
+    let x = W - pad;
+    r.forEach((c, i) => { ctx.fillText(String(c ?? ''), x - 12, y + rowH / 2); x -= colW[i]; });
+    y += rowH;
+  });
+  saveCanvas(cv, fileName);
+}
+function exportImage(kind) {
   const t = T();
   if (!t) return;
   const map = { matches: ['جدول المباريات', matchesRows], standings: ['ترتيب المجموعات', standingsRows],
                 players: ['الهدافين وصناع الألعاب', playersRows], all: ['كل الإحصائيات', allStatsRows] };
   const [title, build] = map[kind] || map.all;
-  const rows = build(t);
-  const width = Math.max(1, ...rows.map(r => r.length));
-  // صف عنوان القسم (خلية واحدة)، والصف اللي بعده هو الهيدر
-  let afterSection = false;
-  const body = rows.map(r => {
-    if (!r.length) return '';
-    if (r.length === 1) { afterSection = true; return `<tr class="sec"><td colspan="${width}">${pdfEsc(r[0])}</td></tr>`; }
-    const tag = (afterSection || r === rows[0]) ? 'th' : 'td';
-    afterSection = false;
-    return `<tr>${r.map(c => `<${tag}>${pdfEsc(c)}</${tag}>`).join('')}</tr>`;
-  }).join('');
-  // بنطبع من إطار مخفي جوه نفس الصفحة، عشان المتصفح ما يمنعش نافذة جديدة
-  const frame = document.createElement('iframe');
-  frame.setAttribute('aria-hidden', 'true');
-  frame.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden';
-  document.body.appendChild(frame);
-  const doc = frame.contentDocument || frame.contentWindow.document;
-  doc.open();
-  doc.write(`<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>${pdfEsc(t.name + ' - ' + title)}</title><style>
-    body{font-family:Cairo,Tahoma,Arial,sans-serif;color:#000;margin:24px}
-    h1{font-size:20px;margin:0 0 4px} .sub{color:#555;margin-bottom:14px;font-size:13px}
-    table{width:100%;border-collapse:collapse;margin-bottom:14px;font-size:12px}
-    td,th{border:1px solid #bbb;padding:5px 7px;text-align:right}
-    th{background:#eee} tr.sec td{background:#222;color:#fff;font-weight:bold;font-size:13px}
-    tr{page-break-inside:avoid}
-  </style></head><body><h1>${pdfEsc(t.name)} · ${pdfEsc(title)}</h1>
-  <div class="sub">${pdfEsc(t.season)} · تاريخ الطباعة ${pdfEsc(new Date().toLocaleDateString('ar-EG'))}</div>
-  <table>${body}</table></body></html>`);
-  doc.close();
-  const cleanup = () => { try { frame.remove(); } catch (e) {} };
-  setTimeout(() => {
-    try { frame.contentWindow.focus(); frame.contentWindow.print(); }
-    catch (e) { notify('الطباعة مش شغالة في المتصفح ده. جرب متصفح تاني'); }
-    setTimeout(cleanup, 60000);
-  }, 300);
+  tableToPng(t.name + ' · ' + title, build(t), t.name + ' - ' + title);
+}
+function matchSheetRows(t, m) {
+  const hn = teamName(t, m.homeTeamId), an = teamName(t, m.awayTeamId);
+  const ref = (t.referees || []).find(r => r.id === m.refId);
+  const rows = [
+    ['ورقة الماتش'],
+    ['الفريق', 'النتيجة', 'الفريق'],
+    [hn, isPlayed(m) ? scoreOf(m, 'home') + ' - ' + scoreOf(m, 'away') : '—', an],
+    ['التاريخ', m.kickoff ? fmtDate(m.kickoff) : '—', 'الملعب', m.venue || '—'],
+    ['الحكم', ref ? ref.name : '—', 'الجولة', m.round ? String(m.round) : '—'],
+    ['الحضور', m.attendance ? String(m.attendance) : '—', 'المرحلة', STAGE[m.stage] || '—'],
+    [],
+    ['الأحداث'],
+    ['الدقيقة', 'الحدث', 'اللاعب', 'الفريق', 'الصناعة']
+  ];
+  [...m.events].sort((x, y) => x.minute - y.minute).forEach(e => rows.push([e.minute + "'", EV[e.type] || e.type, playerName(t, e.playerId), teamName(t, e.teamId), e.assistPlayerId ? playerName(t, e.assistPlayerId) : '']));
+  if (!m.events.length) rows.push(['—', 'لسه مفيش أحداث']);
+  rows.push([]);
+  rows.push(['التشكيلة الأساسية']);
+  [m.homeTeamId, m.awayTeamId].forEach(tid => { const L = lineupOf(m, tid); rows.push([teamName(t, tid), L.starters.map(id => playerName(t, id)).join('، ') || '—']); });
+  return rows;
+}
+function exportMatchSheet(mid) {
+  const t = T(), m = t && t.matches.find(x => x.id === mid);
+  if (!m) return;
+  tableToPng(t.name + ' · ورقة الماتش', matchSheetRows(t, m), 'ورقة ' + matchLabel(t, mid));
+}
+function exportCard(mid) {
+  const t = T(), m = t && t.matches.find(x => x.id === mid);
+  if (!m) return;
+  const cv = document.createElement('canvas');
+  cv.width = 1080; cv.height = 1080;
+  const ctx = cv.getContext('2d');
+  const g = ctx.createLinearGradient(0, 0, 0, 1080);
+  g.addColorStop(0, '#1a0606'); g.addColorStop(1, '#050508');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, 1080, 1080);
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#ffd166'; ctx.font = 'bold 40px ' + UI_FONT; ctx.fillText(t.name, 540, 110);
+  ctx.fillStyle = '#ffffff'; ctx.font = 'bold 46px ' + UI_FONT;
+  ctx.fillText(teamName(t, m.homeTeamId), 270, 380);
+  ctx.fillText(teamName(t, m.awayTeamId), 810, 380);
+  ctx.fillStyle = '#e11d1d'; ctx.font = 'bold 170px ' + UI_FONT;
+  ctx.fillText(isPlayed(m) ? scoreOf(m, 'home') + ' - ' + scoreOf(m, 'away') : 'VS', 540, 560);
+  ctx.fillStyle = '#cfcfcf'; ctx.font = '30px ' + UI_FONT;
+  ctx.fillText([m.kickoff ? fmtDate(m.kickoff) : '', m.venue || ''].filter(Boolean).join(' · '), 540, 760);
+  ctx.fillText(STAGE[m.stage] || '', 540, 810);
+  ctx.fillStyle = '#888'; ctx.font = 'bold 26px ' + UI_FONT; ctx.fillText('Am Sport', 540, 1000);
+  saveCanvas(cv, 'كارت ' + matchLabel(t, mid));
+}
+function addToCalendar(mid) {
+  const t = T(), m = t && t.matches.find(x => x.id === mid);
+  if (!m || !m.kickoff) return notify('حدد موعد الماتش الأول');
+  const d = new Date(m.kickoff);
+  const p2 = n => String(n).padStart(2, '0');
+  const stamp = x => `${x.getFullYear()}${p2(x.getMonth() + 1)}${p2(x.getDate())}T${p2(x.getHours())}${p2(x.getMinutes())}00`;
+  const end = new Date(d.getTime() + 2 * 60 * 60 * 1000);
+  const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Am Sport//AR', 'BEGIN:VEVENT',
+    'UID:' + m.id + '@amsport', 'DTSTAMP:' + stamp(new Date()), 'DTSTART:' + stamp(d), 'DTEND:' + stamp(end),
+    'SUMMARY:' + matchLabel(t, mid), 'LOCATION:' + (m.venue || ''), 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+  const url = URL.createObjectURL(new Blob([ics], { type: 'text/calendar;charset=utf-8' }));
+  const a = document.createElement('a');
+  a.href = url; a.download = 'ماتش ' + mid + '.ics';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+function setAttendance(mid, v) {
+  const m = T().matches.find(x => x.id === mid);
+  if (!m) return;
+  m.attendance = +v || 0;
+  save();
+}
+function matchToolsRow(t, m, A) {
+  const btn = (fn, label) => `<button class="ghost" onclick="${fn}">${label}</button>`;
+  return `<div class="row match-tools" style="justify-content:center;margin:10px 0">
+    ${btn(`exportMatchSheet('${m.id}')`, '🖼️ ورقة الماتش')}
+    ${btn(`exportCard('${m.id}')`, '🖼️ كارت النتيجة')}
+    ${m.kickoff ? btn(`addToCalendar('${m.id}')`, '📅 أضف للتقويم') : ''}
+    ${btn(`openDisplay('${t.id}','${m.id}')`, '📺 شاشة الاستاد')}
+    ${A ? `<label>الحضور<input type="number" min="0" value="${m.attendance || ''}" style="width:100px" onchange="setAttendance('${m.id}',this.value)"></label>` : (m.attendance ? `<span class="tag">👥 ${m.attendance}</span>` : '')}
+  </div>`;
+}
+function openDisplay(tid, mid) { view = { name: 'display', tid, mid }; render(); }
+function toggleFull() {
+  if (document.fullscreenElement) document.exitFullscreen();
+  else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen();
+}
+function displayView() {
+  const t = T();
+  if (!t) { view = { name: 'home' }; return homeView(); }
+  const m = t.matches.find(x => x.id === view.mid) || t.matches.find(x => x.startedAt && !x.ended) || t.matches.filter(isPlayed).slice(-1)[0];
+  if (!m) return '<div class="empty"><span class="ico">📺</span>مفيش ماتش دلوقتي.</div>';
+  return `<div class="display">
+    <div class="row" style="justify-content:space-between">
+      <button class="ghost nav" onclick="view={name:'tournament',tid:'${t.id}',tab:'matches'};render()">→ رجوع</button>
+      <button class="ghost" onclick="toggleFull()">⛶ ملء الشاشة</button>
+    </div>
+    <div class="dsp-title">${esc(t.name)} · ${esc(STAGE[m.stage] || '')}</div>
+    <div class="dsp-row"><span class="dsp-team">${esc(teamName(t, m.homeTeamId))}</span><span class="dsp-score">${scoreOf(m, 'home')} - ${scoreOf(m, 'away')}</span><span class="dsp-team">${esc(teamName(t, m.awayTeamId))}</span></div>
+    <div class="dsp-clock" data-clock="${m.id}">${esc(clockLabel(t, m))}</div>
+  </div>`;
 }
 function exportBackup() {
   const t = T();
@@ -2847,7 +3093,37 @@ function saveStaff(id) {
   staffEditId = null;
   notify('البيانات اتعدلت ✅', 'ok'); save();
 }
-function staffTab(t) {
+let INTERNAL = { tid: null, text: '', unsub: null };
+function watchInternal(tid) {
+  if (!CLOUD_ON || !fdb || !isAdmin() || INTERNAL.tid === tid) return;
+  if (INTERNAL.unsub) { try { INTERNAL.unsub(); } catch (e) {} }
+  INTERNAL = { tid, text: '', unsub: null };
+  try {
+    INTERNAL.unsub = fdb.collection('tournaments').doc(tid).collection('internal').doc('notes').onSnapshot(d => {
+      INTERNAL.text = d.exists ? ((d.data() || {}).text || '') : '';
+      if (view.name === 'tournament' && view.tab === 'staff') render();
+    }, () => {});
+  } catch (e) { INTERNAL.unsub = null; }
+}
+function internalNotesBlock(t) {
+  if (!CLOUD_ON || !isAdmin() || !can('media')) return '';
+  watchInternal(t.id);
+  return `<div class="card sub" style="margin-bottom:12px">
+    <h3 style="margin-top:0">🔒 ملاحظات داخلية (للمنظمين بس)</h3>
+    <textarea id="inText" rows="3" style="width:100%">${esc(INTERNAL.tid === t.id ? INTERNAL.text : '')}</textarea>
+    <div class="row" style="margin-top:8px"><button onclick="saveInternal('${t.id}')">حفظ الملاحظات</button></div>
+  </div>`;
+}
+function saveInternal(tid) {
+  if (!fdb) return;
+  const text = $('#inText').value.trim();
+  fdb.collection('tournaments').doc(tid).collection('internal').doc('notes')
+    .set({ text, at: Date.now(), by: me() })
+    .then(() => notify('الملاحظات اتحفظت ✅', 'ok'))
+    .catch(() => notify('مش قادر أحفظ الملاحظات. اتأكد إنك مشرف على البطولة'));
+}
+function staffTab(t) { return internalNotesBlock(t) + staffTabBase(t); }
+function staffTabBase(t) {
   const E = can('media');
   const staff = t.staff || [];
   const form = E ? `
