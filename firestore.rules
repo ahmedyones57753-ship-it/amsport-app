@@ -56,7 +56,7 @@ service cloud.firestore {
       allow update: if isAdmin() && isTourMgr() && canDo('teams')
         && changed().hasOnly(['teams', 'players']);
       allow update: if isAdmin() && isTourMgr() && canDo('matches')
-        && changed().hasOnly(['matches', 'referees']);
+        && changed().hasOnly(['matches', 'referees', 'suspensions']);
       allow update: if isAdmin() && isTourMgr() && canDo('media')
         && changed().hasOnly(['highlights', 'awards', 'sponsors', 'honors', 'staff', 'posts', 'ads']);
       // المشرف اللي صلاحيته الصور والفيديوهات بس: يعدّل صور الفرق (gallery داخل teams) والفيديوهات

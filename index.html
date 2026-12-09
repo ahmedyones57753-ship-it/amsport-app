@@ -638,10 +638,38 @@ function resultOf(m) {
 const winPts = t => (t.settings && t.settings.winPts != null ? +t.settings.winPts : 3);
 const drawPts = t => (t.settings && t.settings.drawPts != null ? +t.settings.drawPts : 1);
 const cardsLimit = t => (t.settings && t.settings.cardsForSuspension ? +t.settings.cardsForSuspension : 2);
-function suspendedNow(t, pid) {
-  const p = playerStats(t).find(x => x.id === pid);
-  if (!p) return false;
-  return p.red > 0 || (p.yellow > 0 && p.yellow % cardsLimit(t) === 0);
+// ---- الإيقاف: كل إيقاف سجل مستقل في t.suspensions ----
+// ref = موقع مباراة الإيقاف في مباريات الفريق، والإيقاف بيتعد على المباريات اللي بعدها
+const SUS_REASON = { cards: 'تراكم إنذارات', conduct: 'سوء سلوك', chaos: 'أحداث فوضى', other: 'أخرى' };
+const playerTeam = (t, pid) => (t.players.find(p => p.id === pid) || {}).teamId;
+const teamSeq = (t, tid) => t.matches.filter(m => m.homeTeamId === tid || m.awayTeamId === tid);
+const lastPlayedRef = (t, tid) => teamSeq(t, tid).map(m => isPlayed(m)).lastIndexOf(true);
+// نافذة الإيقاف = أول N مباراة للفريق بعد مباراة الإيقاف (سواء اتلعبت ولا لأ)
+const susWindow = (t, s) => teamSeq(t, playerTeam(t, s.pid)).slice(s.ref + 1, s.ref + 1 + s.matches);
+function susBlocks(t, s, m) {
+  return !s.lifted && susWindow(t, s).includes(m);
+}
+// الباقي = مباريات النافذة اللي لسه ماتلعبتش
+function susLeft(t, s) {
+  if (s.lifted) return 0;
+  return susWindow(t, s).filter(x => !isPlayed(x)).length;
+}
+const isBlockedIn = (t, pid, m) => (t.suspensions || []).some(s => s.pid === pid && susBlocks(t, s, m));
+const activeSus = t => (t.suspensions || []).filter(s => susLeft(t, s) > 0);
+function addSusRecord(t, pid, reason, matches, note, ref) {
+  (t.suspensions = t.suspensions || []).push({ id: uid(), pid, reason, matches, note: note || '', ref, at: Date.now(), by: me(), lifted: null });
+}
+// يشيل الموقوف من تشكيلات المباريات اللي لسه ماتلعبتش ومش مقفولة
+function dropBlocked(t) {
+  t.matches.forEach(m => {
+    if (isPlayed(m) || m.ended || !m.lineups) return;
+    Object.values(m.lineups).forEach(L => {
+      if (!L) return;
+      const keep = pid => !isBlockedIn(t, pid, m);
+      L.starters = (L.starters || []).filter(keep);
+      L.subs = (L.subs || []).filter(keep);
+    });
+  });
 }
 function standings(t, g) {
   const rows = t.teams.filter(x => x.groupId === g).map(tm => ({ team: tm, p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0 }));
@@ -1083,6 +1111,11 @@ function addEv(mid) {
   const p = t.players.find(x => x.id === pid);
   m.events.push({ id: uid(), type, playerId: pid, teamId: p.teamId, minute: min,
     assistPlayerId: type === 'goal' ? ($('#eAssist').value || null) : null });
+  // الكروت بتعمل إيقاف تلقائي: كل N صفرا أو أي أحمر (مباراة واحدة)
+  if (type === 'red' || (type === 'yellow' && playerStats(t).find(x => x.id === pid).yellow % cardsLimit(t) === 0)) {
+    addSusRecord(t, pid, 'cards', 1, '', teamSeq(t, p.teamId).indexOf(m));
+    dropBlocked(t);
+  }
   if (type === 'goal' || type === 'own_goal') { flash = true; setTimeout(() => flash = false, 900); confetti(160); snd('goal'); }
   else if (type === 'yellow' || type === 'red') snd('card');
   save();
@@ -2418,6 +2451,8 @@ function cycleLineup(mid, pid) {
   if (lockedM(m)) return render();
   const L = (m.lineups = m.lineups || {});
   const cur = L[p.teamId] = L[p.teamId] || { starters: [], subs: [] };
+  // الموقوف ماينفعش يترجع للتشكيلة (المسموح بس إنه يتشال)
+  if (!cur.starters.includes(pid) && !cur.subs.includes(pid) && isBlockedIn(t, pid, m)) return notify('اللاعب ده موقوف في المباراة دي');
   // أساسي ← بديل ← يتشال
   if (cur.starters.includes(pid)) { cur.starters = cur.starters.filter(x => x !== pid); cur.subs.push(pid); }
   else if (cur.subs.includes(pid)) cur.subs = cur.subs.filter(x => x !== pid);
@@ -2454,7 +2489,7 @@ function lineupCard(t, m) {
     const roster = t.players.filter(p => p.teamId === tid);
     const chips = E ? roster.map(p => {
       const st = L.starters.includes(p.id) ? 'st' : L.subs.includes(p.id) ? 'sb' : '';
-      return `<button class="chip ${st}" onclick="cycleLineup('${m.id}','${p.id}')">${p.shirt ? '<b>' + esc(p.shirt) + '</b> ' : ''}${esc(p.name)}${suspendedNow(t, p.id) ? ' ⛔' : ''}</button>`;
+      return `<button class="chip ${st}" onclick="cycleLineup('${m.id}','${p.id}')">${p.shirt ? '<b>' + esc(p.shirt) + '</b> ' : ''}${esc(p.name)}${isBlockedIn(t, p.id, m) ? ' ⛔' : ''}</button>`;
     }).join('') || '<span class="muted">مفيش لاعبين للفريق ده</span>' : '';
     const fmt = E
       ? `<select onchange="setFormation('${m.id}','${tid}',this.value)">${FORMATIONS.map(f => `<option ${f === cur ? 'selected' : ''}>${f}</option>`).join('')}</select>`
@@ -2543,11 +2578,45 @@ function goalBars(t) {
   return `<div class="card sub" style="margin-bottom:12px"><h3 style="margin-top:0">⚽ الأهداف المسجلة</h3>${rows.map(r => `<div class="bar-row"><span class="bar-name">${esc(r.team.name)}</span><div class="bar"><i data-w="${Math.round(r.gf / max * 100)}"></i></div><b>${r.gf}</b></div>`).join('')}</div>`;
 }
 function suspendedBlock(t) {
-  const list = playerStats(t).filter(p => suspendedNow(t, p.id)).map(p => {
-    const pl = t.players.find(x => x.id === p.id) || {};
-    return `<span class="chip">${esc(playerName(t, p.id))} <span class="muted">(${esc(teamName(t, pl.teamId))})</span></span>`;
-  });
-  return list.length ? `<div class="card sub" style="margin-bottom:12px"><h3 style="margin-top:0">⛔ موقوفين بالكروت</h3><div class="chips">${list.join('')}</div><p class="muted" style="font-size:12px">الإيقاف بيتحسب كل ${cardsLimit(t)} كروت صفراء، أو عند أي كارت أحمر.</p></div>` : '';
+  const act = activeSus(t);
+  const row = s => {
+    const pl = t.players.find(x => x.id === s.pid) || {};
+    const lift = can('matches') ? `<div class="row" style="gap:6px;margin-top:6px"><input id="lift-${s.id}" placeholder="سبب التظلم أو رفع الإيقاف" style="flex:1"><button class="ghost" onclick="liftSus('${s.id}')">رفع الإيقاف</button></div>` : '';
+    return `<div style="padding:8px 0;border-bottom:1px solid var(--line)"><b>${esc(playerName(t, s.pid))}</b> <span class="muted">(${esc(teamName(t, pl.teamId))})</span> · ${esc(SUS_REASON[s.reason] || '')} · باقي <b>${susLeft(t, s)}</b> مباراة${s.note ? ` · <span class="muted">${esc(s.note)}</span>` : ''}${lift}</div>`;
+  };
+  const cards = act.filter(s => s.reason === 'cards'), manual = act.filter(s => s.reason !== 'cards');
+  const sec = (title, list) => list.length ? `<h4 style="margin:12px 0 2px">${title}</h4>${list.map(row).join('')}` : '';
+  const body = sec('⛔ موقوفين لتراكم الإنذارات', cards) + sec('🚫 موقوفين يدوياً (سوء سلوك / أحداث فوضى / أخرى)', manual);
+  const form = can('matches') ? susForm(t) : '';
+  if (!body && !form) return '';
+  return `<div class="card sub" style="margin-bottom:12px"><h3 style="margin-top:0">⛔ الموقوفين</h3>${body || '<p class="muted">مفيش موقوفين دلوقتي</p>'}<p class="muted" style="font-size:12px">الإيقاف بيتحسب كل ${cardsLimit(t)} كروت صفراء، أو عند أي كارت أحمر (مباراة واحدة). الموقوف ممنوع يدخل التشكيلة طول مدة إيقافه.</p>${form}</div>`;
+}
+function susForm(t) {
+  const opts = t.teams.map(tm => `<optgroup label="${esc(tm.name || '—')}">${t.players.filter(p => p.teamId === tm.id).map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join('')}</optgroup>`).join('');
+  return `<div style="margin-top:12px;border-top:1px solid var(--line);padding-top:10px"><b>➕ إيقاف لاعب يدوياً</b>
+    <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:6px">
+      <select id="sPlayer" style="flex:1;min-width:160px"><option value="">— اللاعب —</option>${opts}</select>
+      <select id="sReason"><option value="conduct">سوء سلوك</option><option value="chaos">أحداث فوضى</option><option value="other">أخرى</option></select>
+      <label>عدد المباريات<input id="sMatches" type="number" min="1" value="1" style="width:80px"></label>
+    </div>
+    <div class="row" style="gap:6px;margin-top:6px"><input id="sNote" placeholder="ملاحظة (اختياري)" style="flex:1"><button class="ghost" onclick="addSuspension()">أوقفه</button></div></div>`;
+}
+function addSuspension() {
+  const t = T(), pid = $('#sPlayer').value, reason = $('#sReason').value, n = Math.floor(+$('#sMatches').value);
+  if (!pid) return notify('اختار اللاعب');
+  if (!(n >= 1)) return notify('حدد عدد المباريات (1 أو أكتر)');
+  addSusRecord(t, pid, reason, n, ($('#sNote').value || '').trim(), lastPlayedRef(t, playerTeam(t, pid)));
+  dropBlocked(t);
+  save();
+}
+// التظلم: رفع الإيقاف بسبب مكتوب، والسبب بيتحفظ مع الإيقاف
+function liftSus(sid) {
+  const t = T(), s = (t.suspensions || []).find(x => x.id === sid);
+  if (!s || s.lifted) return;
+  const why = (($('#lift-' + sid) || {}).value || '').trim();
+  if (!why) return notify('اكتب سبب التظلم أو رفع الإيقاف');
+  s.lifted = { at: Date.now(), by: me(), reason: why };
+  save();
 }
 function statsTab(t) { return goalBars(t) + suspendedBlock(t) + statsTabBase(t); }
 function statsTabBase(t) {
