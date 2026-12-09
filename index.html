@@ -2160,16 +2160,6 @@ function homeView() {
   ${cards}${finishedBlock}`;
 }
 
-function linkBar(t) {
-  if (location.protocol === 'file:') return '';
-  const url = location.origin + location.pathname + '#t=' + t.id;
-  const qr = 'https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=' + encodeURIComponent(url);
-  return `<div class="link-bar">
-    <img class="qr" src="${esc(qr)}" alt="QR" width="80" height="80">
-    <input readonly value="${esc(url)}" onclick="this.select()" style="flex:1;min-width:160px">
-    <button class="ghost" onclick="copyLink('${esc(url)}')">📋 انسخ الرابط</button>
-  </div>`;
-}
 function copyLink(u) {
   const ok = navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject(new Error('no clipboard'));
   ok.then(() => notify('الرابط اتنسخ ✅', 'ok')).catch(() => notify('انسخ الرابط يدوي من الخانة'));
@@ -2194,7 +2184,6 @@ function tournamentView() {
     <button class="ghost nav" onclick="back()">→ البطولات</button>
   </div>
   ${exportBar()}
-  ${linkBar(t)}
   ${waBtn(t)}
   <div style="margin-bottom:10px"><b style="font-size:17px">${esc(t.name)} <span class="muted">${esc(t.season)}</span></b></div>
   ${ticker(t)}
@@ -2437,6 +2426,7 @@ function matchRow(t, m) {
 
 function matchesTab(t) {
   const E = can('matches');
+  const susTop = E ? suspendedBlock(t) : '';
   const hasGroup = t.matches.some(m => m.stage === 'group');
   const tf = view.teamF || '';
   const keep = m => !tf || m.homeTeamId === tf || m.awayTeamId === tf;
@@ -2463,7 +2453,7 @@ function matchesTab(t) {
       <button onclick="nextKO()">🔥 توليد المرحلة التالية</button>
     </div>
   </div>` : '';
-  return `${tasksBlock(t)}${logBlock(t)}${blackoutBlock(t)}${admin}${filt}${grp}${ko}
+  return `${susTop}${tasksBlock(t)}${logBlock(t)}${blackoutBlock(t)}${admin}${filt}${grp}${ko}
   ${hasGroup ? '' : `<div class="empty"><span class="ico">📋</span>${E ? 'وزّع الفرق وأنشئ مباريات المجموعات الأول.' : 'المباريات هتظهر هنا بعد توزيع المجموعات.'}</div>`}`;
 }
 
@@ -2906,7 +2896,7 @@ function waBtn(t) {
   const c = ((t.settings && t.settings.contact) || '').replace(/\D/g, '');
   if (!c) return '';
   const num = c.startsWith('0') ? '20' + c.slice(1) : c;
-  return `<a class="ghost" href="https://wa.me/${num}" target="_blank" rel="noopener" style="text-decoration:none;display:inline-block;margin-bottom:8px">💬 تواصل مع المنظم</a>`;
+  return `<a class="ghost" href="https://wa.me/${num}" target="_blank" rel="noopener" style="text-decoration:none;display:inline-block;margin-bottom:8px"><svg width="18" height="18" viewBox="0 0 24 24" fill="#25D366" aria-hidden="true" style="vertical-align:middle;margin-left:4px"><path d="M20.5 3.5A11.8 11.8 0 0 0 12 0C5.5 0 .2 5.3.2 11.8c0 2.1.5 4.1 1.6 5.9L0 24l6.5-1.7a11.8 11.8 0 0 0 5.5 1.4c6.5 0 11.8-5.3 11.8-11.8 0-3.2-1.2-6.1-3.3-8.4zM12 21.7c-1.8 0-3.5-.5-5-1.4l-.4-.2-3.9 1 1-3.8-.2-.4a9.8 9.8 0 0 1-1.5-5.2C2 6.4 6.5 2 12 2s10 4.5 10 10-4.5 9.7-10 9.7zm5.5-7.4c-.3-.2-1.8-.9-2-1-.3-.1-.5-.1-.7.1-.2.3-.8 1-.9 1.2-.2.2-.3.2-.6.1-.3-.2-1.3-.5-2.4-1.5-.9-.8-1.5-1.8-1.7-2.1-.2-.3 0-.5.1-.6l.4-.5c.1-.2.2-.3.3-.5.1-.2 0-.4 0-.5l-.9-2.2c-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.5s1.1 2.9 1.2 3.1c.1.2 2.1 3.2 5.1 4.5.7.3 1.3.5 1.7.6.7.2 1.4.2 1.9.1.6-.1 1.8-.7 2-1.4.3-.7.3-1.3.2-1.4-.1-.2-.3-.3-.6-.4z"/></svg> تواصل مع المنظم</a>`;
 }
 function guideCard() {
   return `<div class="card sub" style="margin-bottom:12px"><h3 style="margin-top:0">🚀 أول مرة هنا؟</h3><ol style="line-height:2;padding-right:18px;margin:0"><li>ضيف الفرق من تبويب <b>الفرق</b>.</li><li>ضيف اللاعبين لكل فريق.</li><li>وزّع الفرق على المجموعات واعمل القرعة.</li><li>من تبويب <b>المباريات</b> أنشئ مباريات المجموعات.</li><li>سجل النتايج والأحداث من صفحة كل ماتش، والترتيب بيتحدث لوحده.</li></ol></div>`;
