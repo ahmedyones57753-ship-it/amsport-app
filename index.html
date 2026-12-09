@@ -365,26 +365,31 @@ const synced = {};
 // ===== الرسوم: مخزنة في مكان مقفول للمنظمين (tournaments/{id}/finance/fees) مش في الوثيقة العامة =====
 const FEES = {};
 const feesMapOf = t => { const o = {}; (t.teams || []).forEach(tm => { if (tm.fees) o[tm.id] = tm.fees; }); return o; };
+const finPayloadOf = t => ({ teams: feesMapOf(t), fin: t.fin || {} });
 const feesSig = m => JSON.stringify(canon(m));
-const stripFees = t => ({ ...t, teams: t.teams.map(tm => { const c = { ...tm }; delete c.fees; return c; }) });
+const emptyFees = () => feesSig({ teams: {}, fin: {} });
+const stripFin = t => { const c = { ...t }; delete c.fin; return c; };
+const stripFees = t => ({ ...stripFin(t), teams: t.teams.map(tm => { const c = { ...tm }; delete c.fees; return c; }) });
 function applyFees(t) {
   const rec = FEES[t.id];
   if (!rec || !rec.ready) return;
   t.teams.forEach(tm => { if (rec.teams[tm.id]) tm.fees = rec.teams[tm.id]; else delete tm.fees; });
+  t.fin = rec.fin || {};
 }
 // الوثيقة العامة بتتنضف من الرسوم بس لما الرسوم تكون محفوظة في المكان المقفول (وإلا نضيعها)
 function feesSafe(t) {
   const rec = FEES[t.id];
   if (!rec || !rec.ready) return false;
-  return rec.docExists || feesSig(feesMapOf(t)) === '{}';
+  return rec.docExists || feesSig(finPayloadOf(t)) === emptyFees();
 }
 function pushFees(t) {
   const rec = FEES[t.id];
   if (!rec || !rec.ready || !fdb) return;
-  const s = feesSig(feesMapOf(t));
+  const s = feesSig(finPayloadOf(t));
   if (s === rec.sig) return;
-  rec.sig = s; rec.teams = JSON.parse(s);
-  fdb.collection('tournaments').doc(t.id).collection('finance').doc('fees').set({ teams: JSON.parse(s) })
+  const data = JSON.parse(s);
+  rec.sig = s; rec.teams = data.teams; rec.fin = data.fin;
+  fdb.collection('tournaments').doc(t.id).collection('finance').doc('fees').set(data)
     .then(() => { rec.docExists = true; pushCloud(); })
     .catch(err => { if (rec.sig === s) rec.sig = ''; notify('الرسوم ما اتحفظتش: ' + err.message); });
 }
@@ -393,7 +398,7 @@ function watchAllFees() {
   db.tournaments.forEach(t => {
     if (FEES[t.id] || !canOn('teams', t)) return;
     const tid = t.id;
-    const rec = FEES[tid] = { ready: false, docExists: false, teams: {}, sig: '', unsub: null };
+    const rec = FEES[tid] = { ready: false, docExists: false, teams: {}, fin: {}, sig: '', unsub: null };
     try {
       rec.unsub = fdb.collection('tournaments').doc(tid).collection('finance').doc('fees').onSnapshot(d => {
         const cur = db.tournaments.find(x => x.id === tid);
@@ -402,11 +407,14 @@ function watchAllFees() {
         rec.ready = true;
         if (d.exists) {
           rec.docExists = true;
-          rec.teams = clone((d.data() || {}).teams || {});
-          rec.sig = feesSig(rec.teams);
+          const data = d.data() || {};
+          rec.teams = clone(data.teams || {});
+          rec.fin = clone(data.fin || {});
+          rec.sig = feesSig({ teams: rec.teams, fin: rec.fin });
         } else {
           rec.teams = clone(legacy);
-          rec.sig = hasLegacy ? '' : '{}';
+          rec.fin = {};
+          rec.sig = hasLegacy ? '' : emptyFees();
         }
         applyFees(cur);
         if (!d.exists && hasLegacy) pushFees(cur);
@@ -451,7 +459,7 @@ function pushCloud() {
   db.tournaments.forEach(t => {
     if (!isMgr(t)) return;
     pushFees(t);
-    const pub = feesSafe(t) ? stripFees(t) : t;
+    const pub = feesSafe(t) ? stripFees(t) : stripFin(t);
     const s = sig(pub);
     if (synced[t.id] === s) return;
     synced[t.id] = s;
@@ -878,6 +886,7 @@ function copyT(tid) {
   copy.owner = me(); copy.managers = []; copy.startDate = ''; copy.endDate = '';
   ['matches', 'awards', 'honors', 'suspensions', 'posts', 'highlights', 'log', 'notices', 'blackout'].forEach(k => { copy[k] = []; });
   copy.teams = copy.teams.map(tm => { const c = { ...tm }; delete c.fees; delete c.fans; delete c.news; return c; });
+  delete copy.fin;
   if (JSON.stringify(copy).length > 900000) return notify('البطولة كبيرة قوي، امسح صور زيادة الأول وبعدين انسخها');
   closeModal();
   db.tournaments.push(copy);
@@ -2194,8 +2203,10 @@ function tournamentView() {
   if (!view.tab) view.tab = 'news';
   const tabs = [['news', 'أخبار البطولة'], ['info', 'المعلومات'], ['teams', 'الفرق'], ['fans', 'الجماهير'], ['matches', 'المباريات'], ['standings', 'الترتيب'], ['bracket', 'الأدوار الإقصائية'],
                 ['stats', 'الإحصائيات'], ['referees', 'الحكام'], ['videos', 'الفيديوهات'], ['awards', 'الجوائز'], ['staff', 'المنظمين']];
-  const body = { news: newsTab, info: infoTab, teams: teamsTab, fans: fansTab, matches: matchesTab, standings: standingsTab, bracket: bracketTab,
-                 stats: statsTab, referees: refereesTab, videos: videosTab, awards: awardsTab, staff: staffTab }[view.tab](t);
+  if (can('teams')) tabs.splice(tabs.findIndex(x => x[0] === 'teams') + 1, 0, ['finance', '💰 الرسوم']);
+  const bodyFns = { news: newsTab, info: infoTab, teams: teamsTab, finance: financeTab, fans: fansTab, matches: matchesTab, standings: standingsTab, bracket: bracketTab,
+                 stats: statsTab, referees: refereesTab, videos: videosTab, awards: awardsTab, staff: staffTab };
+  const body = (bodyFns[view.tab] || newsTab)(t);
   return `
   <div class="row" style="justify-content:space-between;margin-bottom:6px">
     <button class="ghost nav" onclick="back()">→ البطولات</button>
@@ -2400,7 +2411,6 @@ function teamView() {
       <button class="ghost" onclick="editTeam('${tm.id}')">✏️ تعديل بيانات الفريق</button>
     </div>` : ''}
   </div>
-  ${feesBlock(t, tm)}
   <div class="card"><h3>الأهداف (${goals.length})</h3>${goalRows}</div>
   ${fansBlock(t, tm)}
   <div class="card">
@@ -2962,46 +2972,158 @@ function blackoutBlock(t) {
   return `<div class="card sub" style="margin-bottom:12px"><h3 style="margin-top:0">🚫 أيام مستبعدة من الجدولة</h3><p class="muted" style="font-size:12px">الجدولة التلقائية بتتخطى الأيام دي (زي الامتحانات أو الأعياد).</p><div class="row" style="gap:6px;flex-wrap:wrap"><input type="date" id="bDay"><button class="ghost" onclick="addBlackout()">استبعد اليوم</button></div><div class="chips" style="margin-top:8px">${chips || '<span class="muted">مفيش أيام مستبعدة</span>'}</div></div>`;
 }
 // الرسوم: كل فريق عليه إجمالي ودفعات (المدفوع والمتبقي بيتحسبوا)
-const paidOf = tm => ((tm.fees && tm.fees.payments) || []).reduce((s, p) => s + (+p.amount || 0), 0);
-const totalOf = tm => (tm.fees && +tm.fees.total) || 0;
+// ===== الرسوم: تبويب مستقل في البطولة (إجمالي الاشتراك، الدفعات، المصاريف، فلوس الرعاية، وإيصالات واتساب) =====
+const feeRec = tm => ({ total: 0, payments: [], ...(tm.fees || {}) });
+const totalOf = tm => +feeRec(tm).total || 0;
+const paidOf = tm => feeRec(tm).payments.reduce((s, p) => s + (+p.amount || 0), 0);
 const leftOf = tm => Math.max(0, totalOf(tm) - paidOf(tm));
+const patchFees = (tm, patch) => { tm.fees = { ...feeRec(tm), ...patch }; };
+const finOf = t => t.fin || {};
+const finList = (t, k) => finOf(t)[k] || [];
+const finSum = list => list.reduce((s, x) => s + (+x.amount || 0), 0);
+const finReady = t => !CLOUD_ON || !!(FEES[t.id] && FEES[t.id].ready);
+const waNum = v => { let d = String(v || '').replace(/\D/g, ''); if (d.startsWith('00')) d = d.slice(2); if (d.startsWith('0')) d = '20' + d.slice(1); return d.length >= 8 ? d : ''; };
+const FIN_KINDS = { exp: 'expenses', sp: 'sponsorship' };
+
 function setFeesTotal(tid, v) {
-  const tm = teamOf(T(), tid);
-  if (!tm.id) return;
-  tm.fees = { total: Math.max(0, +v || 0), payments: (tm.fees && tm.fees.payments) || [] };
+  const t = T(), tm = teamOf(t, tid);
+  if (!tm.id || !finReady(t)) return;
+  patchFees(tm, { total: Math.max(0, +v || 0) });
+  save();
+}
+function setCaptainPhone(tid, v) {
+  const t = T(), tm = teamOf(t, tid);
+  if (!tm.id || !finReady(t)) return;
+  const n = waNum(v);
+  if (String(v || '').trim() && !n) return notify('رقم الواتساب مش مظبوط');
+  patchFees(tm, { captainPhone: n });
   save();
 }
 function addPayment(tid) {
-  const tm = teamOf(T(), tid);
-  if (!tm.id) return;
+  const t = T(), tm = teamOf(t, tid);
+  if (!tm.id || !finReady(t)) return;
   const amt = +($('#pAmt-' + tid).value || 0), note = ($('#pNote-' + tid).value || '').trim();
   const received = ($('#pBy-' + tid).value || '').trim();
   if (!(amt > 0)) return notify('اكتب مبلغ الدفعة');
   if (!received) return notify('اكتب اسم اللي استلم الفلوس من الفريق');
-  tm.fees = { total: totalOf(tm), payments: [...((tm.fees && tm.fees.payments) || []), { id: uid(), amount: amt, note, received, at: Date.now(), by: me() }] };
+  patchFees(tm, { payments: [...feeRec(tm).payments, { id: uid(), amount: amt, note, received, at: Date.now(), by: me() }] });
   save();
 }
 function delPayment(tid, pid) {
-  const tm = teamOf(T(), tid);
-  if (!tm.id || !tm.fees) return;
-  tm.fees = { total: totalOf(tm), payments: (tm.fees.payments || []).filter(p => p.id !== pid) };
+  const t = T(), tm = teamOf(t, tid);
+  if (!tm.id || !finReady(t)) return;
+  patchFees(tm, { payments: feeRec(tm).payments.filter(p => p.id !== pid) });
   save();
 }
-function feesBlock(t, tm) {
-  if (!can('teams')) return '';
-  const total = totalOf(tm), paid = paidOf(tm), left = leftOf(tm);
-  const pays = ((tm.fees && tm.fees.payments) || []).map(p => `<div style="display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)"><span>${esc(String(p.amount))} ج · استلمه: <b>${esc(p.received || '—')}</b> · ${esc(p.note || '')} <span class="muted">${esc(new Date(p.at).toLocaleDateString('ar-EG'))}</span></span><button class="ghost" onclick="delPayment('${tm.id}','${p.id}')">حذف</button></div>`).join('');
-  return `<div class="card"><h3>💰 الرسوم</h3>
-    <div class="row" style="gap:8px;flex-wrap:wrap"><label>إجمالي الرسوم<input type="number" min="0" value="${total}" style="width:110px" onchange="setFeesTotal('${tm.id}',this.value)"></label><span class="tag">اتدفع ${paid} ج</span><span class="tag ${left ? 'live' : 'done'}">${left ? 'فاضل ' + left + ' ج' : 'خالص ✅'}</span></div>
-    <div class="row" style="gap:6px;margin-top:10px;flex-wrap:wrap"><input type="number" min="1" id="pAmt-${tm.id}" placeholder="المبلغ" style="width:110px"><input id="pBy-${tm.id}" list="pByList" placeholder="اسم اللي استلم الفلوس *" style="width:180px"><datalist id="pByList">${[SUPER_ADMIN, me(), ...adminEmails].filter((v, i, a) => v && a.indexOf(v) === i).map(v => `<option value="${esc(v)}">`).join('')}</datalist><input id="pNote-${tm.id}" placeholder="ملاحظة (إيصال، طريقة الدفع...)" style="flex:1;min-width:160px"><button onclick="addPayment('${tm.id}')">سجّل الدفعة</button></div>
-    <div style="margin-top:8px">${pays || '<span class="muted">مفيش دفعات لسه</span>'}</div></div>`;
+function addFinRow(kind) {
+  const t = T(), key = FIN_KINDS[kind];
+  if (!finReady(t)) return notify('استنى ثواني والرسوم تتحمل');
+  const who = ($('#' + kind + 'Who').value || '').trim(), amt = +($('#' + kind + 'Amt').value || 0), note = ($('#' + kind + 'Note').value || '').trim();
+  if (!who) return notify(kind === 'exp' ? 'اكتب اسم اللي اتصرف له المبلغ' : 'اكتب اسم الراعي');
+  if (!(amt > 0)) return notify('اكتب المبلغ');
+  t.fin = { ...finOf(t), [key]: [...finList(t, key), { id: uid(), who, amount: amt, note, at: Date.now(), by: me() }] };
+  save();
 }
-// المتأخرين في الدفع + نص رسالة التذكير (بينسخها المنظم ويبعتها بنفسه)
+function delFinRow(key, id) {
+  const t = T();
+  if (!finReady(t)) return;
+  t.fin = { ...finOf(t), [key]: finList(t, key).filter(x => x.id !== id) };
+  save();
+}
+function toggleFinTeam(tid) { view.finTeam = view.finTeam === tid ? '' : tid; render(); }
+function byOptions() {
+  return [SUPER_ADMIN, me(), ...adminEmails].filter((v, i, a) => v && a.indexOf(v) === i).map(v => `<option value="${esc(v)}">`).join('');
+}
+function finTeamCard(t, tm) {
+  const total = totalOf(tm), paid = paidOf(tm), left = leftOf(tm);
+  const head = `<div class="match" style="cursor:pointer" onclick="toggleFinTeam('${tm.id}')">${teamCrest(tm)}<div class="t"><b>${esc(tm.name)}</b> <span class="muted">· اشتراك ${total} ج · اتدفع ${paid} ج</span></div><span class="tag ${left ? 'live' : 'done'}">${left ? 'فاضل ' + left + ' ج' : 'خالص ✅'}</span></div>`;
+  if (view.finTeam !== tm.id) return head;
+  const phone = feeRec(tm).captainPhone || '';
+  const pays = feeRec(tm).payments.map(p => `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 0;border-bottom:1px solid var(--line)"><span>${esc(String(p.amount))} ج · استلمه: <b>${esc(p.received || '—')}</b> · ${esc(p.note || '')} <span class="muted">${esc(new Date(p.at).toLocaleDateString('ar-EG'))}</span></span><span class="row" style="gap:4px"><button onclick="sendReceipt('${tm.id}','${p.id}')">📲 إيصال واتساب</button><button class="ghost" onclick="delPayment('${tm.id}','${p.id}')">🗑</button></span></div>`).join('') || '<span class="muted">مفيش دفعات لسه</span>';
+  return `${head}<div class="card sub" style="margin:6px 0 12px">
+    <div class="row" style="gap:8px;flex-wrap:wrap"><label>إجمالي الاشتراك<input type="number" min="0" value="${total}" style="width:110px" onchange="setFeesTotal('${tm.id}',this.value)"></label><label>واتساب قائد الفريق<input type="tel" value="${esc(phone)}" placeholder="01xxxxxxxxx" style="width:160px" onchange="setCaptainPhone('${tm.id}',this.value)"></label><button class="ghost" onclick="copyReminder('${tm.id}')">📋 رسالة تذكير</button></div>
+    <div class="row" style="gap:6px;margin-top:10px;flex-wrap:wrap"><input type="number" min="1" id="pAmt-${tm.id}" placeholder="المبلغ" style="width:110px"><input id="pBy-${tm.id}" list="pByList" placeholder="اسم اللي استلم الفلوس *" style="width:180px"><input id="pNote-${tm.id}" placeholder="ملاحظة" style="width:140px"><button onclick="addPayment('${tm.id}')">إضافة دفعة</button></div>
+    <datalist id="pByList">${byOptions()}</datalist>
+    <div style="margin-top:8px">${pays}</div></div>`;
+}
+function finRowsHtml(t, key) {
+  const rows = finList(t, key).map(x => `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 0;border-bottom:1px solid var(--line)"><span><b>${esc(x.who)}</b> · ${esc(String(x.amount))} ج ${x.note ? '· ' + esc(x.note) : ''} <span class="muted">${esc(new Date(x.at).toLocaleDateString('ar-EG'))}</span></span><button class="ghost" onclick="delFinRow('${key}','${x.id}')">🗑</button></div>`).join('');
+  return rows || '<p class="muted">مفيش حاجة لسه.</p>';
+}
+function financeTab(t) {
+  if (!can('teams')) return '<p class="muted">الرسوم للمنظمين بس.</p>';
+  if (!finReady(t)) return '<p class="muted">جاري تحميل الرسوم…</p>';
+  const tot = t.teams.reduce((s, tm) => s + totalOf(tm), 0), paid = t.teams.reduce((s, tm) => s + paidOf(tm), 0), left = t.teams.reduce((s, tm) => s + leftOf(tm), 0);
+  const exp = finSum(finList(t, 'expenses')), spon = finSum(finList(t, 'sponsorship'));
+  const tile = (label, val) => `<div class="card sub" style="flex:1 1 130px;margin:0;text-align:center"><div class="muted" style="font-size:12px">${label}</div><div style="font-size:20px;font-weight:900">${val} ج</div></div>`;
+  return `<h3>💰 الرسوم</h3>
+    <div class="row" style="gap:8px;margin-bottom:12px">${tile('إجمالي الاشتراكات', tot)}${tile('اتحصّل من الفرق', paid)}${tile('فاضل على الفرق', left)}${tile('فلوس الرعاية', spon)}${tile('المصاريف', exp)}${tile('الرصيد الحالي', paid + spon - exp)}</div>
+    ${lateBlock(t)}
+    <h3>الفرق</h3>${t.teams.map(tm => finTeamCard(t, tm)).join('') || '<p class="muted">مفيش فرق لسه.</p>'}
+    <h3>💸 المصاريف (مين اتصرف له)</h3>${finRowsHtml(t, 'expenses')}
+    <div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap"><input id="expWho" placeholder="اتصرف لمين *" style="width:180px"><input id="expAmt" type="number" min="1" placeholder="المبلغ" style="width:110px"><input id="expNote" placeholder="البيان" style="width:160px"><button onclick="addFinRow('exp')">إضافة مصروف</button></div>
+    <h3>🤝 فلوس الرعاية</h3>${finRowsHtml(t, 'sponsorship')}
+    <div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap"><input id="spWho" list="spList" placeholder="اسم الراعي *" style="width:180px"><datalist id="spList">${(t.sponsors || []).map(s => `<option value="${esc(s.name)}">`).join('')}</datalist><input id="spAmt" type="number" min="1" placeholder="المبلغ" style="width:110px"><input id="spNote" placeholder="البيان" style="width:160px"><button onclick="addFinRow('sp')">إضافة رعاية</button></div>`;
+}
+
+// إيصال على شكل صورة (زي إيصال إنستا باي): اسم البطولة والمبلغ ومستلم الفلوس
+function roundPath(x, a, b, w, h, r) { x.beginPath(); if (x.roundRect) x.roundRect(a, b, w, h, r); else x.rect(a, b, w, h); }
+async function receiptBlob(t, tm, p) {
+  try { await document.fonts.load('900 56px Cairo'); await document.fonts.load('600 30px Cairo'); } catch (e) {}
+  const W = 1080, H = 1350, R = 980;
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const x = c.getContext('2d');
+  const bg = x.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#1a070b'); bg.addColorStop(1, '#070709');
+  x.fillStyle = bg; x.fillRect(0, 0, W, H);
+  x.fillStyle = '#e11d1d'; x.fillRect(0, 0, W, 14);
+  x.textAlign = 'right'; x.textBaseline = 'alphabetic';
+  const put = (txt, y, size, color, weight = 600) => { x.font = `${weight} ${size}px Cairo, Tahoma, Arial, sans-serif`; x.fillStyle = color; x.fillText(String(txt), R, y); };
+  put(t.name, 150, 58, '#ffffff', 900);
+  put(`${t.season || ''}  ·  إيصال استلام رسوم`.trim(), 215, 34, '#ffb3b3');
+  x.fillStyle = 'rgba(255,255,255,.06)'; roundPath(x, 60, 270, 960, 290, 36); x.fill();
+  x.fillStyle = '#22c55e'; x.beginPath(); x.arc(150, 415, 52, 0, Math.PI * 2); x.fill();
+  x.fillStyle = '#ffffff'; x.font = '900 60px Cairo, Tahoma, Arial, sans-serif'; x.textAlign = 'center'; x.fillText('✓', 150, 435); x.textAlign = 'right';
+  put('المبلغ المستلم', 345, 34, '#aaaaaa');
+  put(`${p.amount} ج.م`, 490, 120, '#ffffff', 900);
+  const rows = [['الفريق', tm.name], ['استلمه', p.received || '—'], ['التاريخ', new Date(p.at).toLocaleDateString('ar-EG')], ['البيان', p.note || '—'], ['المتبقي على الفريق', `${leftOf(tm)} ج.م`]];
+  let y = 640;
+  rows.forEach(([label, val]) => {
+    put(label, y, 30, '#aaaaaa');
+    put(val, y + 60, 46, '#ffffff', 800);
+    x.fillStyle = 'rgba(255,255,255,.1)'; x.fillRect(60, y + 92, 960, 2);
+    y += 130;
+  });
+  x.textAlign = 'left'; x.font = '900 30px Cairo, Tahoma, Arial, sans-serif'; x.fillStyle = '#e11d1d'; x.fillText('Am Sport', 60, 1290);
+  put(`رقم العملية: ${p.id.toUpperCase()}`, 1290, 26, '#888888');
+  return new Promise(res => c.toBlob(res, 'image/png'));
+}
+async function sendReceipt(tid, pid) {
+  const t = T(), tm = teamOf(t, tid);
+  const p = feeRec(tm).payments.find(x => x.id === pid);
+  if (!tm.id || !p) return;
+  const phone = feeRec(tm).captainPhone || '';
+  if (!phone) return notify('اكتب رقم واتساب قائد الفريق الأول');
+  const text = [`إيصال استلام رسوم بطولة ${t.name}`, `الفريق: ${tm.name}`, `المبلغ: ${p.amount} ج.م`, `استلمه: ${p.received || '—'}`, `المتبقي على الفريق: ${leftOf(tm)} ج.م`, `رقم العملية: ${p.id.toUpperCase()}`].join('\n');
+  const win = window.open('', '_blank');
+  notify('بنجهز الإيصال...', 'ok');
+  const blob = await receiptBlob(t, tm, p);
+  const file = new File([blob], `receipt-${p.id}.png`, { type: 'image/png' });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    try { await navigator.share({ files: [file], text }); if (win) win.close(); return; }
+    catch (e) { if (e && e.name === 'AbortError') { if (win) win.close(); return; } }
+  }
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download = file.name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+  const link = `https://wa.me/${phone}?text=${encodeURIComponent(text)}`;
+  if (win) { win.location.href = link; notify('الإيصال اتنزل: ابعته في شات الواتساب اللي فتح', 'ok'); }
+  else notify('افتح الواتساب من هنا ثم ابعت الصورة اللي اتنزلت');
+}
+// الفرق اللي عليها متأخرات (بتظهر في تبويب الرسوم)
 function lateBlock(t) {
-  if (!can('teams')) return '';
   const late = t.teams.filter(tm => totalOf(tm) > 0 && leftOf(tm) > 0);
   if (!late.length) return '';
-  return `<div class="card sub" style="margin-bottom:12px"><h3 style="margin-top:0">⏰ فرق عليها متأخرات</h3>${late.map(tm => `<div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:6px 0;border-bottom:1px solid var(--line)"><span><b>${esc(tm.name)}</b> · فاضل ${leftOf(tm)} ج</span><button class="ghost" onclick="copyReminder('${tm.id}')">📋 انسخ رسالة التذكير</button></div>`).join('')}</div>`;
+  return `<div class="card sub" style="margin-bottom:12px"><h3 style="margin-top:0">⏰ فرق عليها متأخرات</h3>${late.map(tm => `<div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:6px 0;border-bottom:1px solid var(--line)"><span><b>${esc(tm.name)}</b> · فاضل ${leftOf(tm)} ج</span><button class="ghost" onclick="copyReminder('${tm.id}')">📋 رسالة تذكير</button></div>`).join('')}</div>`;
 }
 function reminderText(t, tm) {
   return `السلام عليكم${tm.manager ? ' ' + tm.manager : ''}، فاضل على ${tm.name} ${leftOf(tm)} جنيه رسوم بطولة ${t.name}. ممكن تسددها في أقرب وقت؟ شكراً.`;
@@ -3014,7 +3136,7 @@ function copyReminder(tid) {
   if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(() => notify('اتنسخت رسالة التذكير ✅', 'ok'), fallback);
   else fallback();
 }
-function teamsTab(t) { return lateBlock(t) + teamsTabBase(t); }
+function teamsTab(t) { return teamsTabBase(t); }
 // حراس: الماتشات اللي اتلعبت وكان فيها الحارس محدد، والشباك النضيفة والأهداف المتلقاة
 function gkStats(t) {
   const map = {};
