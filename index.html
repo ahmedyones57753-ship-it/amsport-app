@@ -2860,8 +2860,10 @@ function addPayment(tid) {
   const tm = teamOf(T(), tid);
   if (!tm.id) return;
   const amt = +($('#pAmt-' + tid).value || 0), note = ($('#pNote-' + tid).value || '').trim();
+  const received = ($('#pBy-' + tid).value || '').trim();
   if (!(amt > 0)) return notify('اكتب مبلغ الدفعة');
-  tm.fees = { total: totalOf(tm), payments: [...((tm.fees && tm.fees.payments) || []), { id: uid(), amount: amt, note, at: Date.now(), by: me() }] };
+  if (!received) return notify('اكتب اسم اللي استلم الفلوس من الفريق');
+  tm.fees = { total: totalOf(tm), payments: [...((tm.fees && tm.fees.payments) || []), { id: uid(), amount: amt, note, received, at: Date.now(), by: me() }] };
   save();
 }
 function delPayment(tid, pid) {
@@ -2873,10 +2875,10 @@ function delPayment(tid, pid) {
 function feesBlock(t, tm) {
   if (!can('teams')) return '';
   const total = totalOf(tm), paid = paidOf(tm), left = leftOf(tm);
-  const pays = ((tm.fees && tm.fees.payments) || []).map(p => `<div style="display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)"><span>${esc(String(p.amount))} ج · ${esc(p.note || '')} <span class="muted">${esc(new Date(p.at).toLocaleDateString('ar-EG'))}</span></span><button class="ghost" onclick="delPayment('${tm.id}','${p.id}')">حذف</button></div>`).join('');
+  const pays = ((tm.fees && tm.fees.payments) || []).map(p => `<div style="display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)"><span>${esc(String(p.amount))} ج · استلمه: <b>${esc(p.received || '—')}</b> · ${esc(p.note || '')} <span class="muted">${esc(new Date(p.at).toLocaleDateString('ar-EG'))}</span></span><button class="ghost" onclick="delPayment('${tm.id}','${p.id}')">حذف</button></div>`).join('');
   return `<div class="card"><h3>💰 الرسوم</h3>
     <div class="row" style="gap:8px;flex-wrap:wrap"><label>إجمالي الرسوم<input type="number" min="0" value="${total}" style="width:110px" onchange="setFeesTotal('${tm.id}',this.value)"></label><span class="tag">اتدفع ${paid} ج</span><span class="tag ${left ? 'live' : 'done'}">${left ? 'فاضل ' + left + ' ج' : 'خالص ✅'}</span></div>
-    <div class="row" style="gap:6px;margin-top:10px;flex-wrap:wrap"><input type="number" min="1" id="pAmt-${tm.id}" placeholder="المبلغ" style="width:110px"><input id="pNote-${tm.id}" placeholder="ملاحظة (إيصال، طريقة الدفع...)" style="flex:1;min-width:160px"><button onclick="addPayment('${tm.id}')">سجّل الدفعة</button></div>
+    <div class="row" style="gap:6px;margin-top:10px;flex-wrap:wrap"><input type="number" min="1" id="pAmt-${tm.id}" placeholder="المبلغ" style="width:110px"><input id="pBy-${tm.id}" list="pByList" placeholder="اسم اللي استلم الفلوس *" style="width:180px"><datalist id="pByList">${[SUPER_ADMIN, me(), ...adminEmails].filter((v, i, a) => v && a.indexOf(v) === i).map(v => `<option value="${esc(v)}">`).join('')}</datalist><input id="pNote-${tm.id}" placeholder="ملاحظة (إيصال، طريقة الدفع...)" style="flex:1;min-width:160px"><button onclick="addPayment('${tm.id}')">سجّل الدفعة</button></div>
     <div style="margin-top:8px">${pays || '<span class="muted">مفيش دفعات لسه</span>'}</div></div>`;
 }
 // المتأخرين في الدفع + نص رسالة التذكير (بينسخها المنظم ويبعتها بنفسه)
