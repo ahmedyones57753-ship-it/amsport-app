@@ -1917,11 +1917,11 @@ function render() {
     if (db.tournaments.some(x => x.id === tid)) view = { name: 'tournament', tid, tab: 'news' };
     window.__deepLinkDone = true;
   }
-  const key = [view.name, view.tab, view.tid, view.mid, view.teamId, view.pid].map(x => x || '').join('|');
+  const key = [view.name, view.tab, view.tid, view.mid, view.teamId, view.pid, view.fanId].map(x => x || '').join('|');
   applyAccent(view.tid && view.name !== 'home' && view.name !== 'admins' ? db.tournaments.find(x => x.id === view.tid) : null);
   const animate = key !== lastKey;
   lastKey = key;
-  const f = { home: homeView, tournament: tournamentView, match: matchView, team: teamView, player: playerView, admins: adminsView, display: displayView }[view.name] || homeView;
+  const f = { home: homeView, tournament: tournamentView, match: matchView, team: teamView, player: playerView, fan: fanView, admins: adminsView, display: displayView }[view.name] || homeView;
   const app = $('#app');
   document.body.classList.toggle('ro', !ADMIN());
   app.classList.toggle('anim', animate);
@@ -2017,9 +2017,9 @@ function tournamentView() {
   const t = T();
   if (!t) { view = { name: 'home' }; return homeView(); }
   if (!view.tab) view.tab = 'news';
-  const tabs = [['news', 'أخبار البطولة'], ['info', 'المعلومات'], ['teams', 'الفرق'], ['matches', 'المباريات'], ['standings', 'الترتيب'], ['bracket', 'الأدوار الإقصائية'],
+  const tabs = [['news', 'أخبار البطولة'], ['info', 'المعلومات'], ['teams', 'الفرق'], ['fans', 'الجماهير'], ['matches', 'المباريات'], ['standings', 'الترتيب'], ['bracket', 'الأدوار الإقصائية'],
                 ['stats', 'الإحصائيات'], ['referees', 'الحكام'], ['videos', 'الفيديوهات'], ['awards', 'الجوائز'], ['staff', 'المنظمين']];
-  const body = { news: newsTab, info: infoTab, teams: teamsTab, matches: matchesTab, standings: standingsTab, bracket: bracketTab,
+  const body = { news: newsTab, info: infoTab, teams: teamsTab, fans: fansTab, matches: matchesTab, standings: standingsTab, bracket: bracketTab,
                  stats: statsTab, referees: refereesTab, videos: videosTab, awards: awardsTab, staff: staffTab }[view.tab](t);
   return `
   <div class="row" style="justify-content:space-between;margin-bottom:6px">
@@ -2227,6 +2227,7 @@ function teamView() {
   </div>
   ${feesBlock(t, tm)}
   <div class="card"><h3>الأهداف (${goals.length})</h3>${goalRows}</div>
+  ${fansBlock(t, tm)}
   <div class="card">
     <h3>صور الفريق (${(tm.gallery || []).length})</h3>
     ${canPhotos() ? `<div class="row"><label class="filebtn">📷 ارفع صور (تقدر تختار كذا صورة مرة واحدة)<input type="file" accept="image/*" multiple onchange="addGallery('${tm.id}',this)" style="display:none"></label></div>` : ''}
@@ -2907,6 +2908,111 @@ function printSchedule() {
     d.open(); d.write(html); d.close();
     setTimeout(() => { try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) { notify('الطباعة مش متاحة هنا'); } setTimeout(() => f.remove(), 2000); }, 300);
   } catch (e) { f.remove(); notify('الطباعة مش متاحة هنا'); }
+}
+/* ===== جماهير الفرق: كل جمهور تابع لفريق، بغلاف وصور، واختيار أفضل جمهور للبطولة ===== */
+const FAN_GRID = 'display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px';
+const fansOf = tm => tm.fans || [];
+const fanOf = (teamId, fid) => fansOf(teamOf(T(), teamId)).find(f => f.id === fid);
+const allFans = t => t.teams.flatMap(tm => fansOf(tm).map(f => ({ f, tm })));
+function addFan(teamId, inputId) {
+  const t = T(), tm = teamOf(t, teamId);
+  if (!tm.id) return notify('اختار الفريق اللي الجمهور ده تابع له');
+  const name = (($('#' + inputId) || {}).value || '').trim();
+  if (!name) return notify('اكتب اسم الجمهور');
+  tm.fans = [...fansOf(tm), { id: uid(), name, cover: pend.fan_cover || '', photos: [], best: false, at: Date.now() }];
+  delete pend.fan_cover;
+  notify('اتضاف الجمهور ✅', 'ok');
+  save();
+}
+function delFan(teamId, fid) {
+  const tm = teamOf(T(), teamId);
+  if (!tm.id || !confirm('تحذف الجمهور ده وكل صوره؟')) return;
+  tm.fans = fansOf(tm).filter(f => f.id !== fid);
+  save();
+  view = { name: 'team', tid: view.tid, teamId };
+  render();
+}
+async function addFanPhotos(teamId, fid, input) {
+  const f = fanOf(teamId, fid);
+  if (!f) return;
+  const files = [...input.files];
+  input.value = '';
+  for (const file of files) {
+    const u = await imgFrom(file, 480);
+    if (!u) break;
+    f.photos = [...(f.photos || []), { id: uid(), url: u }];
+  }
+  notify('الصور اتضافت 📷', 'ok');
+  save();
+}
+async function setFanCover(teamId, fid, input) {
+  const f = fanOf(teamId, fid);
+  if (!f) return;
+  const u = await pickImage(input, 640);
+  input.value = '';
+  if (!u) return;
+  f.cover = u;
+  save();
+}
+function delFanPhoto(teamId, fid, pid) {
+  const f = fanOf(teamId, fid);
+  if (!f) return;
+  f.photos = (f.photos || []).filter(p => p.id !== pid);
+  save();
+}
+// أفضل جمهور واحد في البطولة: اختيار واحد بيشيل الباقي (fid فاضي = مفيش)
+function setBestFan(fid) {
+  const t = T();
+  t.teams.forEach(tm => fansOf(tm).forEach(f => { f.best = !!fid && f.id === fid; }));
+  save();
+}
+function openFan(teamId, fid) { view = { name: 'fan', tid: view.tid, teamId, fanId: fid }; snd('click'); render(); }
+function fanCard(tm, f) {
+  const cover = f.cover
+    ? `<img src="${esc(f.cover)}" alt="" style="width:100%;height:110px;object-fit:cover;border-radius:10px">`
+    : `<div style="height:110px;border-radius:10px;background:${esc(tm.color || '#e11d1d')}"></div>`;
+  return `<div class="tm-card" style="cursor:pointer" onclick="openFan('${tm.id}','${f.id}')">${cover}<div style="margin-top:6px"><b>${esc(f.name)}</b>${f.best ? ' ⭐' : ''}</div><div class="muted" style="font-size:12px">${(f.photos || []).length} صورة · ${esc(tm.name)}</div></div>`;
+}
+// قسم الجماهير داخل صفحة الفريق
+function fansBlock(t, tm) {
+  const cards = fansOf(tm).map(f => fanCard(tm, f)).join('');
+  const form = can('teams') ? `<div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:10px"><input id="fn-${tm.id}" placeholder="اسم الجمهور" style="flex:1;min-width:160px"><label class="filebtn">🖼️ غلاف<input type="file" accept="image/*" onchange="pickFor(this,'fan_cover',640)" style="display:none"></label><button onclick="addFan('${tm.id}','fn-${tm.id}')">أضف جمهور</button></div>` : '';
+  return `<div class="card"><h3>👥 جمهور الفريق (${fansOf(tm).length})</h3>${form}${cards ? `<div style="${FAN_GRID}">${cards}</div>` : '<p class="muted">مفيش جمهور لسه.</p>'}</div>`;
+}
+// تبويب الجماهير في البطولة: كل الفرق، واختيار أفضل جمهور
+function fansTab(t) {
+  const all = allFans(t), best = all.find(x => x.f.best);
+  const E = can('teams');
+  const pick = E ? `<div class="card sub" style="margin-bottom:12px"><h3 style="margin-top:0">⭐ أفضل جمهور في البطولة</h3><select onchange="setBestFan(this.value)" style="width:100%"><option value="">— مفيش —</option>${all.map(x => `<option value="${x.f.id}" ${x.f.best ? 'selected' : ''}>${esc(x.f.name)} (${esc(x.tm.name)})</option>`).join('')}</select></div>` : '';
+  const banner = best ? `<div class="card" style="margin-bottom:12px;cursor:pointer" onclick="openFan('${best.tm.id}','${best.f.id}')"><b>⭐ أفضل جمهور:</b> ${esc(best.f.name)} <span class="muted">(${esc(best.tm.name)})</span></div>` : '';
+  const form = E ? `<div class="card sub" style="margin-bottom:12px"><h3 style="margin-top:0">➕ أضف جمهور لفريق</h3><div class="row" style="gap:6px;flex-wrap:wrap"><select id="fTeam" style="flex:1;min-width:160px"><option value="">— اختار الفريق —</option>${t.teams.map(tm => `<option value="${tm.id}">${esc(tm.name)}</option>`).join('')}</select><input id="fNameT" placeholder="اسم الجمهور" style="flex:1;min-width:160px"><label class="filebtn">🖼️ غلاف<input type="file" accept="image/*" onchange="pickFor(this,'fan_cover',640)" style="display:none"></label><button onclick="addFan($('#fTeam').value,'fNameT')">أضف</button></div></div>` : '';
+  const groups = t.teams.map(tm => fansOf(tm).length ? `<h3>${esc(tm.name)}</h3><div style="${FAN_GRID}">${fansOf(tm).map(f => fanCard(tm, f)).join('')}</div>` : '').join('');
+  return `${pick}${banner}${form}${groups || '<div class="empty"><span class="ico">📣</span>مفيش جماهير لسه.</div>'}`;
+}
+// صفحة الجمهور: الغلاف والصور
+function fanView() {
+  const t = T();
+  if (!t) { view = { name: 'home' }; return homeView(); }
+  const tm = teamOf(t, view.teamId), f = fanOf(view.teamId, view.fanId);
+  if (!f || !tm.id) { view = { name: 'tournament', tid: t.id, tab: 'fans' }; return tournamentView(); }
+  const E = can('teams'), P = canPhotos();
+  const photos = (f.photos || []).map(p => `<div class="gal-item"><img src="${esc(p.url)}" alt="" loading="lazy" data-zoom>${P ? `<button class="gal-x" onclick="delFanPhoto('${tm.id}','${f.id}','${p.id}')">×</button>` : ''}</div>`).join('');
+  return `
+  <div class="row" style="justify-content:space-between;margin-bottom:10px">
+    <button class="ghost nav" onclick="openTeam('${tm.id}')">→ ${esc(tm.name)}</button>
+    ${f.best ? '<span class="tag done">⭐ أفضل جمهور في البطولة</span>' : ''}
+  </div>
+  <div class="card" style="padding:0;overflow:hidden">
+    ${f.cover ? `<img src="${esc(f.cover)}" alt="" style="width:100%;max-height:260px;object-fit:cover" data-zoom>` : `<div style="height:160px;background:${esc(tm.color || '#e11d1d')}"></div>`}
+    <div style="padding:12px"><h2 style="margin:0">${esc(f.name)}</h2><div class="muted">جمهور ${esc(tm.name)}</div></div>
+  </div>
+  ${E ? `<div class="card"><div class="row" style="gap:8px;flex-wrap:wrap">
+    <label class="filebtn">🖼️ غيّر الغلاف<input type="file" accept="image/*" onchange="setFanCover('${tm.id}','${f.id}',this)" style="display:none"></label>
+    <button class="ghost" onclick="setBestFan('${f.best ? '' : f.id}')">${f.best ? 'شيل لقب أفضل جمهور' : '⭐ اختاره أفضل جمهور في البطولة'}</button>
+    <button class="ghost" onclick="delFan('${tm.id}','${f.id}')">حذف الجمهور</button></div></div>` : ''}
+  <div class="card"><h3>صور الجمهور (${(f.photos || []).length})</h3>
+    ${P ? `<div class="row"><label class="filebtn">📷 ارفع صور (تقدر تختار كذا صورة مرة واحدة)<input type="file" accept="image/*" multiple onchange="addFanPhotos('${tm.id}','${f.id}',this)" style="display:none"></label></div>` : ''}
+    <div class="gal-grid" style="margin-top:10px">${photos || '<p class="muted">مفيش صور لسه.</p>'}</div></div>`;
 }
 function setTeamFilter(v) { view.teamF = v || ''; render(); }
 
