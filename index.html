@@ -551,6 +551,7 @@ const SFX = {
   save() { this.tone(660, 0.12, 'triangle', 0.12); this.tone(990, 0.16, 'triangle', 0.1, 0.09); },
   card() { this.tone(220, 0.25, 'sawtooth', 0.09); },
   goal() { this.tone(1100, 0.25, 'triangle', 0.2); this.tone(1400, 0.35, 'triangle', 0.16, 0.25); this.noise(1.3, 0.22, 0.2); },
+  whistle() { this.tone(2600, 0.14, 'sine', 0.22); this.tone(2600, 0.5, 'sine', 0.22, 0.2); },
   win() { [523, 659, 784, 1047].forEach((f, i) => this.tone(f, 0.35, 'sine', 0.18, i * 0.13)); this.noise(1.0, 0.12, 0.5); },
   err() { this.tone(180, 0.2, 'square', 0.08); }
 };
@@ -684,7 +685,7 @@ function standings(t, g) {
     else { h.d++; a.d++; h.pts += drawPts(t); a.pts += drawPts(t); }
   });
   rows.forEach(r => r.gd = r.gf - r.ga);
-  return rows.sort((x, y) => y.pts - x.pts || y.gd - x.gd || y.gf - x.gf);
+  return h2hOrder(t, g, rows.sort((x, y) => y.pts - x.pts));
 }
 function playerStats(t) {
   const map = {};
@@ -1018,13 +1019,15 @@ function genGroupFixtures() {
     }
   });
   list.sort((x, y) => x.round - y.round || x.gi - y.gi);
-  const days = daysBetween(start, end), needDays = Math.ceil(list.length / per);
-  if (needDays > days) return notify('المباريات محتاجة ' + needDays + ' يوم، والمدة اللي حددتها ' + days + ' يوم بس');
+  const allDays = daysBetween(start, end), avail = [];
+  for (let k = 0; k < allDays; k++) { const d = addDaysISO(start, k); if (!blackoutOf(t).includes(d)) avail.push(d); }
+  const needDays = Math.ceil(list.length / per);
+  if (needDays > avail.length) return notify('المباريات محتاجة ' + needDays + ' يوم، والأيام المتاحة ' + avail.length + ' بس (بعد استبعاد الأيام المحددة)');
   list.forEach((x, i) => {
     const day = Math.floor(i / per), mins = firstMin + (i % per) * step;
     const hh = String(Math.floor(mins / 60)).padStart(2, '0'), mm = String(mins % 60).padStart(2, '0');
     t.matches.push(newMatch({ stage: 'group', groupId: x.g, homeTeamId: x.home, awayTeamId: x.away, round: x.round,
-      kickoff: addDaysISO(start, day) + 'T' + hh + ':' + mm }));
+      kickoff: avail[day] + 'T' + hh + ':' + mm }));
   });
   t.startDate = start; t.endDate = end;
   t.settings.matchesPerDay = per; t.settings.firstKickoff = first;
@@ -1297,6 +1300,7 @@ function startMatch(mid) {
   if (!f) return notify('اختار مباراة الأول');
   f.m.homeScore = 0; f.m.awayScore = 0;
   f.m.startedAt = Date.now(); f.m.pausedAt = null; f.m.pausedMs = 0; f.m.endedAt = null;
+  snd('whistle');
   LB.mid = mid; LB.open = true;
   notify('المباراة بدأت ▶️', 'ok'); save();
 }
@@ -1802,7 +1806,7 @@ function toggleEnded(mid) {
   const m = T().matches.find(x => x.id === mid);
   if (!m.ended) {
     if (!isPlayed(m)) return notify('اكتب النتيجة الأول قبل ما تنهي المباراة');
-    m.ended = true; if (m.startedAt) m.endedAt = Date.now(); confetti(100); snd('win'); notify('المباراة اتنهت 🏁', 'ok');
+    m.ended = true; if (m.startedAt) m.endedAt = Date.now(); confetti(100); snd('whistle'); setTimeout(() => snd('win'), 700); notify('المباراة اتنهت 🏁', 'ok');
   } else if (m.forfeit) {
     m.forfeit = null; m.homeScore = null; m.awayScore = null; m.ended = false; reopenClock(m);
     notify('الانسحاب اتلغى، اكتب النتيجة من جديد', 'ok');
@@ -1913,11 +1917,11 @@ function render() {
     if (db.tournaments.some(x => x.id === tid)) view = { name: 'tournament', tid, tab: 'news' };
     window.__deepLinkDone = true;
   }
-  const key = [view.name, view.tab, view.tid, view.mid, view.teamId].map(x => x || '').join('|');
+  const key = [view.name, view.tab, view.tid, view.mid, view.teamId, view.pid].map(x => x || '').join('|');
   applyAccent(view.tid && view.name !== 'home' && view.name !== 'admins' ? db.tournaments.find(x => x.id === view.tid) : null);
   const animate = key !== lastKey;
   lastKey = key;
-  const f = { home: homeView, tournament: tournamentView, match: matchView, team: teamView, admins: adminsView, display: displayView }[view.name] || homeView;
+  const f = { home: homeView, tournament: tournamentView, match: matchView, team: teamView, player: playerView, admins: adminsView, display: displayView }[view.name] || homeView;
   const app = $('#app');
   document.body.classList.toggle('ro', !ADMIN());
   app.classList.toggle('anim', animate);
@@ -2095,7 +2099,7 @@ function teamCrest(tm, size) {
     : `<div class="crest" style="background:${esc(tm.color || '#e11d1d')};width:${px}px;height:${px}px;font-size:${size === 'lg' ? 28 : 16}px">${esc(tm.short || (tm.name || '??').slice(0, 2))}</div>`;
 }
 
-function teamsTab(t) {
+function teamsTabBase(t) {
   const E = can('teams'), lock = t.matches.length > 0;
   const cards = t.teams.map(tm => `
     <div class="tm-card" onclick="openTeam('${tm.id}')">
@@ -2176,7 +2180,7 @@ function teamView() {
       : (POS[p.position] || '—');
     return `<tr>
       <td><b>${esc(p.shirt || '—')}</b></td>
-      <td class="name">${p.photo ? `<img src="${esc(p.photo)}" alt="" class="av" data-zoom>` : ''}${esc(p.name)}</td>
+      <td class="name" style="cursor:pointer" onclick="openPlayer('${p.id}')">${p.photo ? `<img src="${esc(p.photo)}" alt="" class="av" data-zoom>` : ''}${esc(p.name)}</td>
       <td>${posCell}</td><td>${s.goals}</td><td>${s.assists}</td><td>${s.yellow} / ${s.red}</td>
       ${E ? `<td><button class="ghost" onclick="editPlayer('${p.id}')">✏️</button><button class="ghost" onclick="delPlayer('${p.id}')">×</button></td>` : ''}</tr>`;
   }).join('') || `<tr><td colspan="7" class="muted">مفيش لاعبين لسه.</td></tr>`;
@@ -2221,6 +2225,7 @@ function teamView() {
       <button class="ghost" onclick="editTeam('${tm.id}')">✏️ تعديل بيانات الفريق</button>
     </div>` : ''}
   </div>
+  ${feesBlock(t, tm)}
   <div class="card"><h3>الأهداف (${goals.length})</h3>${goalRows}</div>
   <div class="card">
     <h3>صور الفريق (${(tm.gallery || []).length})</h3>
@@ -2264,7 +2269,7 @@ function matchesTab(t) {
   const hasGroup = t.matches.some(m => m.stage === 'group');
   const tf = view.teamF || '';
   const keep = m => !tf || m.homeTeamId === tf || m.awayTeamId === tf;
-  const filt = `<div class="row" style="margin-bottom:8px"><label>عرض فريق<select onchange="setTeamFilter(this.value)"><option value="">كل الفرق</option>${t.teams.map(tm => `<option value="${tm.id}" ${tf === tm.id ? 'selected' : ''}>${esc(tm.name)}</option>`).join('')}</select></label></div>`;
+  const filt = `<div class="row" style="margin-bottom:8px"><label>عرض فريق<select onchange="setTeamFilter(this.value)"><option value="">كل الفرق</option>${t.teams.map(tm => `<option value="${tm.id}" ${tf === tm.id ? 'selected' : ''}>${esc(tm.name)}</option>`).join('')}</select></label><button class="ghost" onclick="printSchedule()">🖨️ اطبع الجدول</button></div>`;
   const grp = groupLetters(t).map(g => {
     const ms = t.matches.filter(m => m.stage === 'group' && m.groupId === g && keep(m));
     return ms.length ? `<h3>المجموعة ${g}</h3>` + ms.map(m => matchRow(t, m)).join('') : '';
@@ -2287,7 +2292,7 @@ function matchesTab(t) {
       <button onclick="nextKO()">🔥 توليد المرحلة التالية</button>
     </div>
   </div>` : '';
-  return `${tasksBlock(t)}${logBlock(t)}${admin}${filt}${grp}${ko}
+  return `${tasksBlock(t)}${logBlock(t)}${blackoutBlock(t)}${admin}${filt}${grp}${ko}
   ${hasGroup ? '' : `<div class="empty"><span class="ico">📋</span>${E ? 'وزّع الفرق وأنشئ مباريات المجموعات الأول.' : 'المباريات هتظهر هنا بعد توزيع المجموعات.'}</div>`}`;
 }
 
@@ -2733,6 +2738,176 @@ function waBtn(t) {
 function guideCard() {
   return `<div class="card sub" style="margin-bottom:12px"><h3 style="margin-top:0">🚀 أول مرة هنا؟</h3><ol style="line-height:2;padding-right:18px;margin:0"><li>ضيف الفرق من تبويب <b>الفرق</b>.</li><li>ضيف اللاعبين لكل فريق.</li><li>وزّع الفرق على المجموعات واعمل القرعة.</li><li>من تبويب <b>المباريات</b> أنشئ مباريات المجموعات.</li><li>سجل النتايج والأحداث من صفحة كل ماتش، والترتيب بيتحدث لوحده.</li></ol></div>`;
 }
+/* ===== دفعة ٤: التعادل المتقدم، الأيام المستبعدة، الرسوم، صفحة اللاعب، الحراس، الطباعة، الصافرة ===== */
+// التعادل في النقاط: المواجهة المباشرة بين الفرق المتساوية أولاً، وبعدين الفرق العام
+function h2hOrder(t, g, rows) {
+  const out = [];
+  let i = 0;
+  while (i < rows.length) {
+    let j = i;
+    while (j + 1 < rows.length && rows[j + 1].pts === rows[i].pts) j++;
+    const run = rows.slice(i, j + 1);
+    if (run.length > 1) {
+      const ids = run.map(r => r.team.id), mini = {};
+      ids.forEach(id => { mini[id] = { pts: 0, gf: 0, ga: 0 }; });
+      t.matches.filter(m => m.stage === 'group' && m.groupId === g && isPlayed(m) && ids.includes(m.homeTeamId) && ids.includes(m.awayTeamId)).forEach(m => {
+        const hs = scoreOf(m, 'home'), as = scoreOf(m, 'away'), h = mini[m.homeTeamId], a = mini[m.awayTeamId];
+        h.gf += hs; h.ga += as; a.gf += as; a.ga += hs;
+        if (hs > as) h.pts += winPts(t);
+        else if (hs < as) a.pts += winPts(t);
+        else { h.pts += drawPts(t); a.pts += drawPts(t); }
+      });
+      run.sort((x, y) => {
+        const p = mini[x.team.id], q = mini[y.team.id];
+        return (q.pts - p.pts) || ((q.gf - q.ga) - (p.gf - p.ga)) || (q.gf - p.gf) || (y.gd - x.gd) || (y.gf - x.gf);
+      });
+    }
+    out.push(...run);
+    i = j + 1;
+  }
+  return out;
+}
+// الأيام المستبعدة من الجدولة التلقائية
+const blackoutOf = t => t.blackout || [];
+function addBlackout() {
+  const t = T(), d = $('#bDay').value;
+  if (!d) return notify('اختار اليوم');
+  if (!blackoutOf(t).includes(d)) t.blackout = [...blackoutOf(t), d].sort();
+  save();
+}
+function delBlackout(d) { const t = T(); t.blackout = blackoutOf(t).filter(x => x !== d); save(); }
+function blackoutBlock(t) {
+  if (!can('matches')) return '';
+  const chips = blackoutOf(t).map(d => `<span class="chip">${esc(d)} <button class="ghost" onclick="delBlackout('${d}')">×</button></span>`).join('');
+  return `<div class="card sub" style="margin-bottom:12px"><h3 style="margin-top:0">🚫 أيام مستبعدة من الجدولة</h3><p class="muted" style="font-size:12px">الجدولة التلقائية بتتخطى الأيام دي (زي الامتحانات أو الأعياد).</p><div class="row" style="gap:6px;flex-wrap:wrap"><input type="date" id="bDay"><button class="ghost" onclick="addBlackout()">استبعد اليوم</button></div><div class="chips" style="margin-top:8px">${chips || '<span class="muted">مفيش أيام مستبعدة</span>'}</div></div>`;
+}
+// الرسوم: كل فريق عليه إجمالي ودفعات (المدفوع والمتبقي بيتحسبوا)
+const paidOf = tm => ((tm.fees && tm.fees.payments) || []).reduce((s, p) => s + (+p.amount || 0), 0);
+const totalOf = tm => (tm.fees && +tm.fees.total) || 0;
+const leftOf = tm => Math.max(0, totalOf(tm) - paidOf(tm));
+function setFeesTotal(tid, v) {
+  const tm = teamOf(T(), tid);
+  if (!tm.id) return;
+  tm.fees = { total: Math.max(0, +v || 0), payments: (tm.fees && tm.fees.payments) || [] };
+  save();
+}
+function addPayment(tid) {
+  const tm = teamOf(T(), tid);
+  if (!tm.id) return;
+  const amt = +($('#pAmt-' + tid).value || 0), note = ($('#pNote-' + tid).value || '').trim();
+  if (!(amt > 0)) return notify('اكتب مبلغ الدفعة');
+  tm.fees = { total: totalOf(tm), payments: [...((tm.fees && tm.fees.payments) || []), { id: uid(), amount: amt, note, at: Date.now(), by: me() }] };
+  save();
+}
+function delPayment(tid, pid) {
+  const tm = teamOf(T(), tid);
+  if (!tm.id || !tm.fees) return;
+  tm.fees = { total: totalOf(tm), payments: (tm.fees.payments || []).filter(p => p.id !== pid) };
+  save();
+}
+function feesBlock(t, tm) {
+  if (!can('teams')) return '';
+  const total = totalOf(tm), paid = paidOf(tm), left = leftOf(tm);
+  const pays = ((tm.fees && tm.fees.payments) || []).map(p => `<div style="display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)"><span>${esc(String(p.amount))} ج · ${esc(p.note || '')} <span class="muted">${esc(new Date(p.at).toLocaleDateString('ar-EG'))}</span></span><button class="ghost" onclick="delPayment('${tm.id}','${p.id}')">حذف</button></div>`).join('');
+  return `<div class="card"><h3>💰 الرسوم</h3>
+    <div class="row" style="gap:8px;flex-wrap:wrap"><label>إجمالي الرسوم<input type="number" min="0" value="${total}" style="width:110px" onchange="setFeesTotal('${tm.id}',this.value)"></label><span class="tag">اتدفع ${paid} ج</span><span class="tag ${left ? 'live' : 'done'}">${left ? 'فاضل ' + left + ' ج' : 'خالص ✅'}</span></div>
+    <div class="row" style="gap:6px;margin-top:10px;flex-wrap:wrap"><input type="number" min="1" id="pAmt-${tm.id}" placeholder="المبلغ" style="width:110px"><input id="pNote-${tm.id}" placeholder="ملاحظة (إيصال، طريقة الدفع...)" style="flex:1;min-width:160px"><button onclick="addPayment('${tm.id}')">سجّل الدفعة</button></div>
+    <div style="margin-top:8px">${pays || '<span class="muted">مفيش دفعات لسه</span>'}</div></div>`;
+}
+// المتأخرين في الدفع + نص رسالة التذكير (بينسخها المنظم ويبعتها بنفسه)
+function lateBlock(t) {
+  if (!can('teams')) return '';
+  const late = t.teams.filter(tm => totalOf(tm) > 0 && leftOf(tm) > 0);
+  if (!late.length) return '';
+  return `<div class="card sub" style="margin-bottom:12px"><h3 style="margin-top:0">⏰ فرق عليها متأخرات</h3>${late.map(tm => `<div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:6px 0;border-bottom:1px solid var(--line)"><span><b>${esc(tm.name)}</b> · فاضل ${leftOf(tm)} ج</span><button class="ghost" onclick="copyReminder('${tm.id}')">📋 انسخ رسالة التذكير</button></div>`).join('')}</div>`;
+}
+function reminderText(t, tm) {
+  return `السلام عليكم${tm.manager ? ' ' + tm.manager : ''}، فاضل على ${tm.name} ${leftOf(tm)} جنيه رسوم بطولة ${t.name}. ممكن تسددها في أقرب وقت؟ شكراً.`;
+}
+function copyReminder(tid) {
+  const t = T(), tm = teamOf(t, tid);
+  if (!tm.id) return;
+  const text = reminderText(t, tm);
+  const fallback = () => notify('انسخ الرسالة دي بإيدك: ' + text);
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(() => notify('اتنسخت رسالة التذكير ✅', 'ok'), fallback);
+  else fallback();
+}
+function teamsTab(t) { return lateBlock(t) + teamsTabBase(t); }
+// حراس: الماتشات اللي اتلعبت وكان فيها الحارس محدد، والشباك النضيفة والأهداف المتلقاة
+function gkStats(t) {
+  const map = {};
+  t.matches.filter(m => isPlayed(m)).forEach(m => {
+    [['home', m.homeGkId], ['away', m.awayGkId]].forEach(([side, gk]) => {
+      if (!gk) return;
+      const conceded = scoreOf(m, side === 'home' ? 'away' : 'home');
+      const s = map[gk] || (map[gk] = { pid: gk, matches: 0, conceded: 0, clean: 0 });
+      s.matches++; s.conceded += conceded; if (conceded === 0) s.clean++;
+    });
+  });
+  return Object.values(map).sort((a, b) => b.clean - a.clean || a.conceded - b.conceded);
+}
+function gkBlock(t) {
+  const rows = gkStats(t).filter(x => x.matches > 0);
+  if (!rows.length) return '';
+  return `<div class="card sub" style="margin-bottom:12px"><h3 style="margin-top:0">🧤 الحراس</h3>${rows.map((g, i) => { const p = t.players.find(x => x.id === g.pid) || {}; return `<div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:6px 0;border-bottom:1px solid var(--line)"><span>${i + 1}. <b>${esc(p.name || '—')}</b> <span class="muted">(${esc(teamName(t, p.teamId))})</span></span><span>شباك نضيفة ${g.clean} · متلقي ${g.conceded} في ${g.matches} ماتش</span></div>`; }).join('')}</div>`;
+}
+// صفحة اللاعب
+function openPlayer(pid) { view = { name: 'player', tid: view.tid, pid }; snd('click'); render(); }
+function playerView() {
+  const t = T();
+  if (!t) { view = { name: 'home' }; return homeView(); }
+  const p = t.players.find(x => x.id === view.pid);
+  if (!p) { view = { name: 'tournament', tid: t.id, tab: 'teams' }; return tournamentView(); }
+  const tm = teamOf(t, p.teamId);
+  const st = playerStats(t).find(x => x.id === p.id) || { goals: 0, assists: 0, yellow: 0, red: 0 };
+  const apps = t.matches.filter(m => isPlayed(m) && m.lineups && Object.values(m.lineups).some(L => L && ((L.starters || []).includes(p.id) || (L.subs || []).includes(p.id)))).length;
+  const mvps = t.matches.filter(m => m.mvpId === p.id).length;
+  const goals = [];
+  t.matches.forEach(m => m.events.forEach(e => { if (e.type === 'goal' && e.playerId === p.id) goals.push({ m, minute: e.minute }); }));
+  const gk = gkStats(t).find(x => x.pid === p.id);
+  const susRows = (t.suspensions || []).filter(s => s.pid === p.id).map(s => `<div style="padding:6px 0;border-bottom:1px solid var(--line)">${esc(SUS_REASON[s.reason] || '')} · ${s.lifted ? 'اترفع' : susLeft(t, s) > 0 ? 'باقي ' + susLeft(t, s) + ' مباراة' : 'اتخدم'}</div>`).join('');
+  const notices = can('matches') ? (t.notices || []).filter(n => n.pid === p.id).map(n => `<div style="padding:6px 0;border-bottom:1px solid var(--line)">${esc(n.text)}</div>`).join('') : '';
+  const stat = (k, v) => `<div style="text-align:center"><b style="font-size:20px">${v}</b><div class="muted" style="font-size:12px">${k}</div></div>`;
+  return `
+  <div class="row" style="justify-content:space-between;margin-bottom:10px">
+    <button class="ghost nav" onclick="openTeam('${tm.id}')">→ ${esc(tm.name || 'الفريق')}</button>
+    <span class="tag">${esc(POS[p.position] || '—')}</span>
+  </div>
+  <div class="card" style="text-align:center">
+    ${p.photo ? `<img src="${esc(p.photo)}" alt="" style="width:110px;height:110px;border-radius:50%;object-fit:cover" data-zoom>` : '<div style="font-size:60px">👤</div>'}
+    <h2 style="margin:8px 0 2px">${p.shirt ? '#' + esc(p.shirt) + ' ' : ''}${esc(p.name)}</h2>
+    <div class="muted">${esc(tm.name || '—')}</div>
+  </div>
+  <div class="card"><h3>الإحصائيات</h3>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:10px">
+      ${stat('مشاركات', apps)}${stat('أهداف', st.goals)}${stat('صناعات', st.assists)}${stat('🟨 أصفر', st.yellow)}${stat('🟥 أحمر', st.red)}${stat('رجل الماتش', mvps)}
+    </div>
+    ${gk ? `<h3 style="margin-top:14px">🧤 إحصائيات الحارس</h3><p class="muted">ماتشات: ${gk.matches} · شباك نضيفة: ${gk.clean} · أهداف متلقاة: ${gk.conceded}</p>` : ''}
+  </div>
+  <div class="card"><h3>الأهداف</h3>${goals.map(g => `<div class="match" style="cursor:pointer" onclick="openM('${g.m.id}')"><span class="tag">${g.minute}'</span><div class="t">⚽ ${esc(matchLabel(t, g.m.id))}</div></div>`).join('') || '<p class="muted">مفيش أهداف لسه.</p>'}</div>
+  ${susRows ? `<div class="card"><h3>الإيقافات</h3>${susRows}</div>` : ''}
+  ${notices ? `<div class="card"><h3>📋 إنذارات إدارية (للمنظمين)</h3>${notices}</div>` : ''}`;
+}
+// طباعة الجدول: نفس فكرة الـ PDF القديم، iframe مخفي بدل نافذة جديدة
+function scheduleHTML(t) {
+  const sorted = ms => ms.slice().sort((a, b) => (a.kickoff || '').localeCompare(b.kickoff || ''));
+  const rows = ms => sorted(ms).map(m => `<tr><td>${esc(fmtDate(m.kickoff) || '—')}</td><td>${esc(teamName(t, m.homeTeamId))}</td><td class="c">${isPlayed(m) ? scoreOf(m, 'home') + ' - ' + scoreOf(m, 'away') : 'ضد'}</td><td>${esc(teamName(t, m.awayTeamId))}</td><td>${esc(m.venue || '')}</td></tr>`).join('');
+  const table = ms => `<table><tr><th>الميعاد</th><th>الفريق</th><th>النتيجة</th><th>الفريق</th><th>الملعب</th></tr>${rows(ms)}</table>`;
+  const groups = groupLetters(t).map(g => { const ms = t.matches.filter(m => m.stage === 'group' && m.groupId === g); return ms.length ? `<h2>المجموعة ${g}</h2>${table(ms)}` : ''; }).join('');
+  const ko = ['r16', 'qf', 'sf', 'third', 'final'].map(s => { const ms = t.matches.filter(m => m.stage === s); return ms.length ? `<h2>${STAGE[s]}</h2>${table(ms)}` : ''; }).join('');
+  return `<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>${esc(t.name)}</title><style>body{font-family:Tahoma,Arial,sans-serif;margin:24px;color:#000}h1{font-size:20px}h2{font-size:16px;margin:16px 0 6px}table{width:100%;border-collapse:collapse;font-size:13px}td,th{border:1px solid #999;padding:5px;text-align:right}td.c{text-align:center;white-space:nowrap}</style></head><body><h1>${esc(t.name)} · الجدول</h1>${groups}${ko}</body></html>`;
+}
+function printSchedule() {
+  const html = scheduleHTML(T());
+  const f = document.createElement('iframe');
+  f.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0';
+  document.body.appendChild(f);
+  try {
+    const d = f.contentDocument || f.contentWindow.document;
+    d.open(); d.write(html); d.close();
+    setTimeout(() => { try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) { notify('الطباعة مش متاحة هنا'); } setTimeout(() => f.remove(), 2000); }, 300);
+  } catch (e) { f.remove(); notify('الطباعة مش متاحة هنا'); }
+}
 function setTeamFilter(v) { view.teamF = v || ''; render(); }
 
 function suspendedBlock(t) {
@@ -2778,7 +2953,7 @@ function liftSus(sid) {
   logAct(t, `رفع إيقاف ${playerName(t, s.pid)}: ${why}`, { type: 'lift' });
   save();
 }
-function statsTab(t) { return dailyReport(t) + goalBars(t) + suspendedBlock(t) + noticesBlock(t) + fairPlayBlock(t) + statsTabBase(t); }
+function statsTab(t) { return dailyReport(t) + goalBars(t) + suspendedBlock(t) + noticesBlock(t) + fairPlayBlock(t) + gkBlock(t) + statsTabBase(t); }
 function statsTabBase(t) {
   const ps = playerStats(t);
   const top = key => ps.filter(x => x[key] > 0).sort((a, b) => b[key] - a[key]).slice(0, 10)
