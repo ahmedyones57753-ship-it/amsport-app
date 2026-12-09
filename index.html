@@ -341,6 +341,63 @@ let adminEmails = [], adminUnsub = null, remoteTs = null, lastSnapEmpty = false;
 let adminPerms = {};
 const SUPER_ADMIN = 'ahmedyones57753@gmail.com';
 const synced = {};
+// ===== الرسوم: مخزنة في مكان مقفول للمنظمين (tournaments/{id}/finance/fees) مش في الوثيقة العامة =====
+const FEES = {};
+const feesMapOf = t => { const o = {}; (t.teams || []).forEach(tm => { if (tm.fees) o[tm.id] = tm.fees; }); return o; };
+const feesSig = m => JSON.stringify(canon(m));
+const stripFees = t => ({ ...t, teams: t.teams.map(tm => { const c = { ...tm }; delete c.fees; return c; }) });
+function applyFees(t) {
+  const rec = FEES[t.id];
+  if (!rec || !rec.ready) return;
+  t.teams.forEach(tm => { if (rec.teams[tm.id]) tm.fees = rec.teams[tm.id]; else delete tm.fees; });
+}
+// الوثيقة العامة بتتنضف من الرسوم بس لما الرسوم تكون محفوظة في المكان المقفول (وإلا نضيعها)
+function feesSafe(t) {
+  const rec = FEES[t.id];
+  if (!rec || !rec.ready) return false;
+  return rec.docExists || feesSig(feesMapOf(t)) === '{}';
+}
+function pushFees(t) {
+  const rec = FEES[t.id];
+  if (!rec || !rec.ready || !fdb) return;
+  const s = feesSig(feesMapOf(t));
+  if (s === rec.sig) return;
+  rec.sig = s; rec.teams = JSON.parse(s);
+  fdb.collection('tournaments').doc(t.id).collection('finance').doc('fees').set({ teams: JSON.parse(s) })
+    .then(() => { rec.docExists = true; pushCloud(); })
+    .catch(err => { if (rec.sig === s) rec.sig = ''; notify('الرسوم ما اتحفظتش: ' + err.message); });
+}
+function watchAllFees() {
+  if (!CLOUD_ON || !fdb || !isAdmin()) return;
+  db.tournaments.forEach(t => {
+    if (FEES[t.id] || !canOn('teams', t)) return;
+    const tid = t.id;
+    const rec = FEES[tid] = { ready: false, docExists: false, teams: {}, sig: '', unsub: null };
+    try {
+      rec.unsub = fdb.collection('tournaments').doc(tid).collection('finance').doc('fees').onSnapshot(d => {
+        const cur = db.tournaments.find(x => x.id === tid);
+        if (!cur) return;
+        const legacy = feesMapOf(cur), hasLegacy = Object.keys(legacy).length > 0;
+        rec.ready = true;
+        if (d.exists) {
+          rec.docExists = true;
+          rec.teams = clone((d.data() || {}).teams || {});
+          rec.sig = feesSig(rec.teams);
+        } else {
+          rec.teams = clone(legacy);
+          rec.sig = hasLegacy ? '' : '{}';
+        }
+        applyFees(cur);
+        if (!d.exists && hasLegacy) pushFees(cur);
+        pushCloud();
+        render();
+      }, () => { rec.ready = false; });
+    } catch (e) { rec.unsub = null; }
+  });
+}
+function dropFees() {
+  Object.keys(FEES).forEach(id => { try { if (FEES[id].unsub) FEES[id].unsub(); } catch (e) {} delete FEES[id]; });
+}
 const clone = o => JSON.parse(JSON.stringify(o));
 const isSuper = () => !!cloudUser && cloudUser.emailVerified && cloudUser.email === SUPER_ADMIN;
 const isAdmin = () => !!cloudUser && cloudUser.emailVerified && (isSuper() || adminEmails.includes(cloudUser.email));
@@ -372,7 +429,9 @@ function pushCloud() {
   const ids = new Set(db.tournaments.map(t => t.id));
   db.tournaments.forEach(t => {
     if (!isMgr(t)) return;
-    const s = sig(t);
+    pushFees(t);
+    const pub = feesSafe(t) ? stripFees(t) : t;
+    const s = sig(pub);
     if (synced[t.id] === s) return;
     synced[t.id] = s;
     col.doc(t.id).set(JSON.parse(s)).catch(err => {
@@ -383,6 +442,8 @@ function pushCloud() {
   Object.keys(synced).forEach(id => {
     if (!ids.has(id)) {
       delete synced[id];
+      if (FEES[id]) { try { if (FEES[id].unsub) FEES[id].unsub(); } catch (e) {} delete FEES[id]; }
+      col.doc(id).collection('finance').doc('fees').delete().catch(() => {});
       col.doc(id).delete().catch(() => notify('فشل حذف البطولة من السحاب'));
     }
   });
@@ -414,6 +475,7 @@ function initCloud() {
     snap.forEach(d => { const data = d.data(); list.push(data); synced[d.id] = sig(data); });
     db.tournaments = list;
     remoteTs = clone(list);
+    db.tournaments.forEach(applyFees);
     localStorage.setItem(KEY, JSON.stringify(db));
     el.textContent = snap.metadata.fromCache ? '📴 مؤقت' : '☁️ متصل';
     render();
@@ -1519,6 +1581,7 @@ function watchAdmins() {
 function unwatchAdmins() {
   if (adminUnsub) adminUnsub();
   adminUnsub = null; adminEmails = []; adminPerms = {};
+  dropFees();
 }
 /* ---- طلبات الانضمام كمشرف: الحساب الجديد يطلب، والمشرف الرئيسي يقبل أو يرفض ---- */
 let adminReqs = [], reqUnsub = null;
@@ -1917,6 +1980,7 @@ function render() {
     if (db.tournaments.some(x => x.id === tid)) view = { name: 'tournament', tid, tab: 'news' };
     window.__deepLinkDone = true;
   }
+  if (CLOUD_ON) watchAllFees();
   const key = [view.name, view.tab, view.tid, view.mid, view.teamId, view.pid, view.fanId].map(x => x || '').join('|');
   applyAccent(view.tid && view.name !== 'home' && view.name !== 'admins' ? db.tournaments.find(x => x.id === view.tid) : null);
   const animate = key !== lastKey;

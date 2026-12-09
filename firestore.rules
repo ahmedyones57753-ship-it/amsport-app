@@ -63,6 +63,13 @@ service cloud.firestore {
       allow update: if isAdmin() && isTourMgr() && canDo('photos')
         && changed().hasOnly(['teams', 'highlights']);
 
+      // الرسوم المالية للفرق: مشرف البطولة (أو المشرف الرئيسي) اللي عنده صلاحية الفرق بس، ومحدش من الزوار يقراها
+      match /finance/{doc} {
+        allow read, write: if superAdmin() || (isAdmin() && canDo('teams') && (
+          request.auth.token.email.lower() == get(/databases/$(database)/documents/tournaments/$(tid)).data.get('owner', '')
+          || request.auth.token.email.lower() in get(/databases/$(database)/documents/tournaments/$(tid)).data.get('managers', [])));
+      }
+
       // أصوات رجل المباراة: أي حد يقدر يسجل صوته مرة واحدة (الـ id = جهاز + ماتش)، ومحدش يعدّل أو يمسح
       match /votes/{vid} {
         allow read: if true;
