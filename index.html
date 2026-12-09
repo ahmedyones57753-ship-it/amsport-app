@@ -119,12 +119,12 @@ table tr:nth-child(2) td:first-child{color:var(--gold)}
 /* animations */
 .anim .card,.anim .match,.anim .tab-body>*{animation:fadeUp .5s cubic-bezier(.2,.8,.2,1) both}
 .hero{position:relative;overflow:hidden;border-radius:22px;padding:22px;margin-bottom:16px;background:linear-gradient(135deg,#1a0606,#0b0b0d 60%),var(--surface);border:1px solid rgba(225,29,29,.3)}
-.hero::after{content:"";position:absolute;width:260px;height:260px;border-radius:50%;background:radial-gradient(circle,rgba(225,29,29,.45),transparent 70%);top:-120px;left:-60px;animation:float 6s ease-in-out infinite}
+.hero::after{content:"";position:absolute;width:260px;height:260px;border-radius:50%;background:radial-gradient(circle,rgba(225,29,29,.45),transparent 70%);top:-120px;left:-60px}
 .hero h1{margin:0 0 6px;font-size:26px;font-weight:900;position:relative;z-index:1}
 .hero p{margin:0;color:var(--muted);position:relative;z-index:1}
 .stat-cnt{font-variant-numeric:tabular-nums;font-weight:900;color:#fff}
 .empty{text-align:center;padding:30px 10px;color:var(--muted)}
-.empty .ico{font-size:40px;display:block;margin-bottom:8px;animation:float 3s ease-in-out infinite}
+.empty .ico{font-size:40px;display:block;margin-bottom:8px}
 .crest{width:76px;height:76px;margin:auto;border-radius:20px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:22px;color:#fff;box-shadow:0 12px 30px -10px rgba(0,0,0,.8)}
 
 /* modal */
@@ -216,7 +216,7 @@ body.ro #app td button{display:none}
 .av{width:30px;height:30px;border-radius:50%;object-fit:cover;vertical-align:middle;margin-left:8px}
 .forfeit-note{text-align:center;color:var(--gold);font-weight:900;margin-top:6px}
 .fm-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-@keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes fadeUp{from{opacity:0}to{opacity:1}}
 .fb-card{padding:0 0 16px;overflow:hidden}
 .fb-cover{height:200px;background:linear-gradient(135deg,var(--tc,#e11d1d),#111);position:relative;overflow:hidden}
 .fb-cover img{width:100%;height:100%;object-fit:cover;display:block;cursor:zoom-in}
@@ -305,6 +305,21 @@ img[data-zoom]{cursor:zoom-in}
 .clock{font-variant-numeric:tabular-nums;font-weight:900;direction:ltr;unicode-bidi:isolate;color:var(--gold)}
 .clock-card{display:grid;gap:10px}
 .clock-top{font-size:22px;text-align:center}
+/* الموبايل: الصفحة تتظبط على عرض التلفون، والجداول بتتسحب جواها بس */
+img,video,canvas{max-width:100%;height:auto}
+@media (max-width:640px){
+  html,body{overflow-x:hidden}
+  main{padding:10px}
+  h1{font-size:22px}h2{font-size:19px}h3{font-size:16px}
+  .card{padding:12px}
+  .row{gap:6px}
+  .row>input,.row>select,.row>label{flex:1 1 140px;min-width:0;max-width:100%}
+  input,select,textarea{max-width:100%;box-sizing:border-box}
+  button{padding:9px 12px;font-size:14px}
+  table{font-size:12px;display:block;overflow-x:auto;white-space:nowrap}
+  .dsp-row{flex-wrap:wrap;gap:6px}
+  .dsp-score{font-size:clamp(34px,11vw,64px)}
+}
 </style>
 </head>
 <body>
