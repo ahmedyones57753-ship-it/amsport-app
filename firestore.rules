@@ -41,6 +41,13 @@ service cloud.firestore {
     match /tournaments/{tid} {
       allow read: if true;
 
+      // صلاحيات المشرف داخل البطولة دي: المالك ليه كل حاجة، ولو المشرف ليه صلاحيات محددة بتتطبق عليه
+      function tourCan(area) {
+        return request.auth.token.email.lower() == resource.data.get('owner', '')
+          || !(request.auth.token.email.lower() in resource.data.get('mgrPerms', {}))
+          || area in resource.data.get('mgrPerms', {})[request.auth.token.email.lower()];
+      }
+
       // المشرف الرئيسي يكتب أي حاجة في أي بطولة
       allow create, delete: if superAdmin();
       allow update: if superAdmin();
@@ -50,22 +57,26 @@ service cloud.firestore {
         && request.resource.data.owner == request.auth.token.email.lower();
 
       // باقي المشرفين: بس على البطولات اللي هو مشرف عليها، وكل صلاحية تعدّل حقولها بس
-      allow delete: if isAdmin() && canDo('tournament') && isTourMgr();
-      allow update: if isAdmin() && isTourMgr() && canDo('tournament')
+      allow delete: if isAdmin() && canDo('tournament') && tourCan('tournament') && isTourMgr();
+      allow update: if isAdmin() && isTourMgr() && canDo('tournament') && tourCan('tournament')
         && changed().hasOnly(['name', 'season', 'location', 'startDate', 'endDate', 'rules', 'settings', 'sponsors']);
-      allow update: if isAdmin() && isTourMgr() && canDo('teams')
+      allow update: if isAdmin() && isTourMgr() && canDo('teams') && tourCan('teams')
         && changed().hasOnly(['teams', 'players']);
-      allow update: if isAdmin() && isTourMgr() && canDo('matches')
+      allow update: if isAdmin() && isTourMgr() && canDo('matches') && tourCan('matches')
         && changed().hasOnly(['matches', 'referees', 'suspensions', 'log', 'notices', 'blackout']);
-      allow update: if isAdmin() && isTourMgr() && canDo('media')
+      allow update: if isAdmin() && isTourMgr() && canDo('media') && tourCan('media')
         && changed().hasOnly(['highlights', 'awards', 'sponsors', 'honors', 'staff', 'posts', 'ads']);
       // المشرف اللي صلاحيته الصور والفيديوهات بس: يعدّل صور الفرق (gallery داخل teams) والفيديوهات
-      allow update: if isAdmin() && isTourMgr() && canDo('photos')
+      allow update: if isAdmin() && isTourMgr() && canDo('photos') && tourCan('photos')
         && changed().hasOnly(['teams', 'highlights']);
+
+      // المشرف اللي عنده صلاحية "إضافة مشرفين": يضيف ويشيل مشرفين تحته (الصلاحيات نفسها بتتقفل في التطبيق على اللي هو معاه)
+      allow update: if isAdmin() && isTourMgr() && tourCan('managers')
+        && changed().hasOnly(['managers', 'mgrPerms']);
 
       // الرسوم المالية للفرق: مشرف البطولة (أو المشرف الرئيسي) اللي عنده صلاحية الفرق بس، ومحدش من الزوار يقراها
       match /finance/{doc} {
-        allow read, write: if superAdmin() || (isAdmin() && canDo('teams') && (
+        allow read, write: if superAdmin() || (isAdmin() && canDo('teams') && tourCan('teams') && (
           request.auth.token.email.lower() == get(/databases/$(database)/documents/tournaments/$(tid)).data.get('owner', '')
           || request.auth.token.email.lower() in get(/databases/$(database)/documents/tournaments/$(tid)).data.get('managers', [])));
       }

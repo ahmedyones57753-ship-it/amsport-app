@@ -266,6 +266,12 @@ img[data-zoom]{cursor:zoom-in}
 .dsp-title{color:var(--gold);font-weight:800;font-size:clamp(14px,2vw,22px);margin:8px 0}
 .dsp-row{display:flex;justify-content:center;align-items:center;gap:24px;flex-wrap:wrap}
 .dsp-team{font-size:clamp(20px,4vw,48px);font-weight:900;display:flex;flex-direction:column;align-items:center;gap:8px}
+.dsp-anim{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:rgba(5,8,20,.86);z-index:5;animation:dspIn 4.2s ease both;pointer-events:none;text-align:center}
+.dsp-anim-title{font-size:clamp(34px,8vw,96px);font-weight:900;color:var(--c);text-shadow:0 0 30px var(--c)}
+.dsp-anim-sub{font-size:clamp(18px,3vw,36px);font-weight:800}
+.dsp-ball{font-size:clamp(40px,8vw,90px);animation:dspBall 1.2s ease-in-out infinite alternate}
+@keyframes dspIn{0%{opacity:0;transform:scale(.6)}12%{opacity:1;transform:scale(1.04)}18%{transform:scale(1)}85%{opacity:1}100%{opacity:0;transform:scale(1.02)}}
+@keyframes dspBall{from{transform:translateX(-40px) rotate(0)}to{transform:translateX(40px) rotate(360deg)}}
 .dsp-score{font-size:clamp(56px,14vw,180px);font-weight:900;color:var(--red);direction:ltr}
 .dsp-clock{font-size:clamp(20px,3vw,36px);font-weight:800;margin-top:12px;color:var(--gold)}
 .pw-row{display:flex;gap:6px;align-items:center}
@@ -804,9 +810,11 @@ function tStatus(t) {
 const statusTag = m => m.ended ? '<span class="tag done">انتهت</span>' : isPlayed(m) ? '<span class="tag live">جارية</span>' : '<span class="tag">لم تبدأ</span>';
 
 /* ================= Actions: tournaments ================= */
+const tNameTaken = (name, exceptId) => db.tournaments.some(x => x.id !== exceptId && normName(x.name) === normName(name));
 function createT() {
   const name = $('#tn').value.trim();
   if (!name) return notify('اكتب اسم البطولة');
+  if (tNameTaken(name)) return notify('فيه بطولة بنفس الاسم ده، اختار اسم تاني');
   db.tournaments.push({
     id: uid(), name, season: $('#ts').value.trim(), location: '', startDate: '', endDate: '', rules: '',
     owner: me(), managers: [],
@@ -824,10 +832,97 @@ function openTeam(id) { view = { name: 'team', tid: view.tid, teamId: id }; snd(
 function goTab(x) { view = { name: 'tournament', tid: view.tid, tab: x }; snd('click'); render(); }
 function back() { view = { name: 'home' }; snd('click'); render(); }
 
+// نسخ البطولة لموسم جديد: الفرق واللاعبين والإعدادات والشروط بتفضل، والمباريات والنتايج والجوايز بتتمسح
+function suggestCopyName(name) {
+  const base = String(name || '').replace(/\s*\(\d+\)$/, '').trim();
+  let n = 2, cand;
+  do { cand = base + ' (' + n++ + ')'; } while (tNameTaken(cand));
+  return cand;
+}
+function copyTModal(tid) {
+  const t = db.tournaments.find(x => x.id === tid);
+  if (!t) return;
+  $('#modal').innerHTML = `<div class="sheet">
+    <h2>📋 نسخ البطولة</h2>
+    <p class="muted">هتتنسخ الفرق واللاعبين والإعدادات والشروط. المباريات والنتايج والجوايز والإيقافات والأخبار بتتمسح عشان تبدأ موسم جديد.</p>
+    <label>اسم البطولة الجديدة (لازم يكون مختلف)<input id="cpName" value="${esc(suggestCopyName(t.name))}"></label>
+    <label style="margin-top:6px">الموسم<input id="cpSeason" value="${esc(t.season || '')}"></label>
+    <div class="row" style="margin-top:12px"><button onclick="copyT('${t.id}')">انسخ البطولة</button><button class="ghost" onclick="closeModal()">إلغاء</button></div>
+  </div>`;
+  $('#modal').classList.add('show');
+}
+function copyT(tid) {
+  const src = db.tournaments.find(x => x.id === tid);
+  if (!src) return;
+  if (!can('tournament')) return notify('مش مسموحلك تنسخ البطولات');
+  const name = ($('#cpName').value || '').trim();
+  if (!name) return notify('اكتب اسم البطولة الجديدة');
+  if (tNameTaken(name)) return notify('فيه بطولة بنفس الاسم ده، اختار اسم تاني');
+  const copy = clone(src);
+  copy.id = uid(); copy.name = name; copy.season = ($('#cpSeason').value || '').trim();
+  copy.owner = me(); copy.managers = []; copy.startDate = ''; copy.endDate = '';
+  ['matches', 'awards', 'honors', 'suspensions', 'posts', 'highlights', 'log', 'notices', 'blackout'].forEach(k => { copy[k] = []; });
+  copy.teams = copy.teams.map(tm => { const c = { ...tm }; delete c.fees; delete c.fans; delete c.news; return c; });
+  if (JSON.stringify(copy).length > 900000) return notify('البطولة كبيرة قوي، امسح صور زيادة الأول وبعدين انسخها');
+  closeModal();
+  db.tournaments.push(copy);
+  notify('البطولة اتنسخت ✅ — ابدأ بالمباريات الجديدة', 'ok');
+  view = { name: 'tournament', tid: copy.id, tab: 'info' };
+  save();
+}
+// مشرفين البطولة: المشرف يضيف مشرفين تحته بصلاحيات هو معاها بس
+function managersBlock(t) {
+  if (!canOn('managers', t)) return '';
+  const mine = tourAreasOf(t) || TOUR_AREAS.map(x => x[0]);
+  const subs = (t.managers || []).filter(em => em !== t.owner);
+  const rows = subs.map(em => {
+    const areas = (t.mgrPerms || {})[em];
+    const label = areas ? areas.map(a => (TOUR_AREAS.find(x => x[0] === a) || [a, a])[1]).join(' · ') : 'كل الصلاحيات (قديم)';
+    return `<div class="row" style="justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line)"><span><b>${esc(em)}</b> <span class="muted">${esc(label)}</span></span><button class="ghost" onclick="removeSubManager('${t.id}','${esc(em)}')">إزالة</button></div>`;
+  }).join('') || '<span class="muted">مفيش مشرفين تحتك لسه</span>';
+  const boxes = TOUR_AREAS.filter(([k]) => mine.includes(k)).map(([k, v]) => `<label class="perm"><input type="checkbox" data-sm="${k}" checked> ${v}</label>`).join('');
+  return `<div class="card sub" style="margin-bottom:12px"><h3 style="margin-top:0">👥 مشرفين البطولة</h3>
+    <p class="muted">المشرف اللي تضيفه هياخد الصلاحيات اللي تختارها بس، ومتقدرش تديه صلاحية انت مش معاها. لازم يكون مسجل كمشرف عند المشرف الرئيسي الأول.</p>
+    ${rows}
+    <div style="margin-top:10px"><label>إيميل المشرف<input id="smEmail" type="email" placeholder="name@gmail.com"></label></div>
+    <div class="row" style="flex-wrap:wrap;margin-top:6px">${boxes}</div>
+    <div class="row" style="margin-top:8px"><button onclick="addSubManager('${t.id}')">أضف المشرف</button></div></div>`;
+}
+function addSubManager(tid) {
+  const em = ($('#smEmail').value || '').trim().toLowerCase();
+  const areas = [...document.querySelectorAll('input[data-sm]')].filter(i => i.checked).map(i => i.dataset.sm);
+  grantSubManager(tid, em, areas);
+}
+// المشرف بيدي صلاحيات هو معاها بس، ولازم الإيميل يكون مشرف مسجل
+function grantSubManager(tid, em, areas) {
+  const t = db.tournaments.find(x => x.id === tid);
+  if (!t || !canOn('managers', t)) return notify('مش مسموحلك تضيف مشرفين في البطولة دي');
+  if (!em || !em.includes('@')) return notify('اكتب إيميل المشرف');
+  if (!adminEmails.includes(em) && em !== SUPER_ADMIN) return notify('الإيميل ده لازم يكون مشرف مسجل عند المشرف الرئيسي الأول');
+  if (em === t.owner) return notify('ده مدير البطولة نفسه');
+  if (!areas.length) return notify('اختار صلاحية واحدة على الأقل');
+  const mine = tourAreasOf(t) || [];
+  if (areas.some(a => !mine.includes(a))) return notify('مش ممكن تدي صلاحية انت مش معاها');
+  t.managers = [...new Set([...(t.managers || []), em])];
+  t.mgrPerms = { ...(t.mgrPerms || {}), [em]: areas };
+  notify('المشرف اتضاف ✅', 'ok');
+  save();
+}
+function removeSubManager(tid, em) {
+  const t = db.tournaments.find(x => x.id === tid);
+  if (!t || !canOn('managers', t)) return notify('مش مسموحلك');
+  if (em === t.owner) return notify('مدير البطولة مينفعش يتشال من هنا');
+  t.managers = (t.managers || []).filter(x => x !== em);
+  if (t.mgrPerms) delete t.mgrPerms[em];
+  notify('المشرف اتشال', 'ok');
+  save();
+}
 function saveInfo() {
   const t = T(), newG = +$('#iG').value;
   if (newG !== t.settings.groupsCount && t.matches.length) return notify('المباريات اتعملت، مش هينفع تغير عدد المجموعات');
-  t.name = $('#iName').value.trim() || t.name;
+  const newName = $('#iName').value.trim() || t.name;
+  if (newName !== t.name && tNameTaken(newName, t.id)) return notify('فيه بطولة بنفس الاسم ده، اختار اسم تاني');
+  t.name = newName;
   t.season = $('#iSeason').value.trim();
   t.location = $('#iLoc').value.trim();
   t.startDate = $('#iStart').value; t.endDate = $('#iEnd').value;
@@ -1564,9 +1659,18 @@ const permOK = p => isSuper() || !adminPerms[me()] || adminPerms[me()].includes(
 // المشرف على البطولة: صاحبها، أو مشرف المشرف الرئيسي ضافه ليها
 const isMgr = t => !!t && (isSuper() || (!!me() && (t.owner === me() || (t.managers || []).includes(me()))));
 // الصلاحية على البطولة الحالية (لو فيه بطولة مفتوحة) أو على الموقع كله (في الصفحة الرئيسية)
-const can = p => !CLOUD_ON || (isAdmin() && permOK(p) && (!T() || isMgr(T())));
+// صلاحيات المشرف داخل البطولة: المالك والمشرف الرئيسي ليهم كل حاجة. اللي ليه صلاحيات محددة بياخد بس اللي اتدّاله
+const TOUR_AREAS = [['tournament', 'بيانات البطولة والإعدادات'], ['teams', 'الفرق واللاعبين'], ['matches', 'المباريات والتسجيل'], ['media', 'الأخبار والجوايز'], ['photos', 'الصور والفيديو'], ['managers', 'إضافة مشرفين تحتك']];
+function tourAreasOf(t) {
+  if (!t) return null;
+  if (isSuper() || t.owner === me()) return TOUR_AREAS.map(x => x[0]);
+  const mp = (t.mgrPerms || {})[me()];
+  return mp || null;
+}
+const tourOK = (t, p) => { const a = tourAreasOf(t); return !a || a.includes(p); };
+const can = p => !CLOUD_ON || (isAdmin() && permOK(p) && (!T() || isMgr(T())) && tourOK(T(), p));
 // الصلاحية على بطولة معينة (للقوائم)
-const canOn = (p, t) => !CLOUD_ON || (isAdmin() && permOK(p) && isMgr(t));
+const canOn = (p, t) => !CLOUD_ON || (isAdmin() && permOK(p) && isMgr(t) && tourOK(t, p));
 function watchAdmins() {
   if (adminUnsub) return;
   adminUnsub = fdb.collection('config').doc('admins').onSnapshot(d => {
@@ -2023,7 +2127,7 @@ function homeView() {
         <span class="tag" style="color:${col}">${st}</span>
       </div>
       <div class="bar"><i data-w="${pct}"></i></div>
-      ${canOn('tournament', t) ? `<div class="row" style="justify-content:flex-end;margin-top:10px"><button class="ghost" onclick="event.stopPropagation();delT('${t.id}')">حذف</button></div>` : ''}
+      ${canOn('tournament', t) ? `<div class="row" style="justify-content:flex-end;margin-top:10px">${can('tournament') ? `<button class="ghost" onclick="event.stopPropagation();copyTModal('${t.id}')">📋 نسخ</button>` : ''}<button class="ghost" onclick="event.stopPropagation();delT('${t.id}')">حذف</button></div>` : ''}
     </div>`;
   };
   const activeT = db.tournaments.filter(t => tStatus(t)[0] !== 'انتهت');
@@ -2133,6 +2237,7 @@ function infoTab(t) {
     <p style="white-space:pre-line;line-height:1.9">${esc(t.rules || 'مفيش لائحة لسه.')}</p>
     ${sponsorsBlock(t)}`;
   return `${t.teams.length ? '' : guideCard()}
+  ${managersBlock(t)}
   <h3>معلومات البطولة</h3>
   <div class="row">
     <label style="flex:1;min-width:180px">الاسم<input id="iName" value="${esc(t.name)}"></label>
@@ -3627,18 +3732,43 @@ function toggleFull() {
   if (document.fullscreenElement) document.exitFullscreen();
   else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen();
 }
+const DSP_EV = { goal: { t: 'جـــووول!', c: '#22c55e' }, own_goal: { t: 'هدف عكسي', c: '#f97316' }, yellow: { t: 'كارت أصفر', c: '#facc15' }, red: { t: 'كارت أحمر', c: '#ef4444' } };
+function dispAnimCheck(t, m) {
+  window.__dispSeen = window.__dispSeen || {};
+  const evs = m.events || [], last = evs[evs.length - 1];
+  if (!last) return;
+  const seen = window.__dispSeen[m.id];
+  window.__dispSeen[m.id] = last.id;
+  if (seen === undefined || seen === last.id || !DSP_EV[last.type]) return;
+  window.__dispAnim = { id: last.id, mid: m.id, type: last.type, teamId: last.teamId, player: playerName(t, last.playerId), until: Date.now() + 4200 };
+  snd(last.type === 'goal' || last.type === 'own_goal' ? 'goal' : 'card');
+  setTimeout(() => {
+    if (window.__dispAnim && window.__dispAnim.id === last.id) { window.__dispAnim = null; if (view.name === 'display') render(); }
+  }, 4300);
+}
 function displayView() {
   const t = T();
   if (!t) { view = { name: 'home' }; return homeView(); }
   const m = t.matches.find(x => x.id === view.mid) || t.matches.find(x => x.startedAt && !x.ended) || t.matches.filter(isPlayed).slice(-1)[0];
   if (!m) return '<div class="empty"><span class="ico">📺</span>مفيش ماتش دلوقتي.</div>';
-  return `<div class="display">
+  dispAnimCheck(t, m);
+  const A = window.__dispAnim, anim = A && A.mid === m.id && A.until > Date.now() ? A : null;
+  const overlay = anim ? `<div class="dsp-anim" style="--c:${DSP_EV[anim.type].c}">
+      ${teamCrest(teamOf(t, anim.teamId), 'lg')}
+      <div class="dsp-anim-title">${DSP_EV[anim.type].t}</div>
+      <div class="dsp-anim-sub">${esc(anim.player)} · ${esc(teamName(t, anim.teamId))}</div>
+      ${anim.type === 'goal' || anim.type === 'own_goal' ? '<div class="dsp-ball">⚽</div>' : ''}
+    </div>` : '';
+  const names = anim ? ['', ''] : [
+    `<span class="dsp-team">${teamCrest(teamOf(t, m.homeTeamId), 'lg')}<span>${esc(teamName(t, m.homeTeamId))}</span></span>`,
+    `<span class="dsp-team">${teamCrest(teamOf(t, m.awayTeamId), 'lg')}<span>${esc(teamName(t, m.awayTeamId))}</span></span>`];
+  return `<div class="display" style="position:relative;overflow:hidden">${overlay}
     <div class="row" style="justify-content:space-between">
       <button class="ghost nav" onclick="view={name:'tournament',tid:'${t.id}',tab:'matches'};render()">→ رجوع</button>
       <button class="ghost" onclick="toggleFull()">⛶ ملء الشاشة</button>
     </div>
     <div class="dsp-title">${esc(t.name)} · ${esc(STAGE[m.stage] || '')}</div>
-    <div class="dsp-row"><span class="dsp-team">${teamCrest(teamOf(t, m.homeTeamId), 'lg')}<span>${esc(teamName(t, m.homeTeamId))}</span></span><span class="dsp-score">${scoreOf(m, 'home')} - ${scoreOf(m, 'away')}</span><span class="dsp-team">${teamCrest(teamOf(t, m.awayTeamId), 'lg')}<span>${esc(teamName(t, m.awayTeamId))}</span></span></div>
+    <div class="dsp-row">${names[0]}<span class="dsp-score">${scoreOf(m, 'home')} - ${scoreOf(m, 'away')}</span>${names[1]}</div>
     <div class="dsp-clock" data-clock="${m.id}">${esc(clockLabel(t, m))}</div>
   </div>`;
 }
