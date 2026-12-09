@@ -1275,6 +1275,8 @@ function addEv(mid) {
   if (lockedM(m)) return render();
   const pid = $('#ePlayer').value, type = $('#eType').value, min = +$('#eMin').value || (m.startedAt ? currentMinute(m) : 0);
   if (!pid) return notify('اختار اللاعب');
+  const involved = [pid, type === 'goal' || type === 'sub' ? $('#eAssist').value : ''].filter(Boolean);
+  if (involved.some(x => isBlockedIn(t, x, m))) return notify('اللاعب ده موقوف في المباراة دي، ومينفعش يشارك فيها غير لما يخلص الإيقاف أو المنظم يرفعه');
   const p = t.players.find(x => x.id === pid);
   m.events.push({ id: uid(), type, playerId: pid, teamId: p.teamId, minute: min,
     assistPlayerId: (type === 'goal' || type === 'sub') ? ($('#eAssist').value || null) : null });
