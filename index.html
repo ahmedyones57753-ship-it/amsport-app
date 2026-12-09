@@ -579,8 +579,8 @@ const T = () => db.tournaments.find(t => t.id === view.tid);
 const POS = { GK: 'حارس', DEF: 'مدافع', MID: 'وسط', FWD: 'مهاجم' };
 const STAGE = { group: 'مجموعات', r16: 'دور الـ16', qf: 'ربع النهائي', sf: 'نصف النهائي', third: 'المركز الثالث', final: 'النهائي' };
 const KO = ['r16', 'qf', 'sf', 'final'];
-const EV = { goal: '⚽ هدف', own_goal: 'هدف عكسي', yellow: '🟨 أصفر', red: '🟥 أحمر' };
-const AW = { player_of_week: 'لاعب الأسبوع', player_of_month: 'لاعب الشهر', best_gk: 'أفضل حارس', mvp: 'لاعب الماتش' };
+const EV = { goal: '⚽ هدف', own_goal: 'هدف عكسي', yellow: '🟨 أصفر', red: '🟥 أحمر', save: '🧤 تصدية', sub: '🔁 تبديل' };
+const AW = { player_of_week: 'لاعب الأسبوع', player_of_month: 'لاعب الشهر', best_gk: 'أفضل حارس', mvp: 'لاعب الماتش', best_def: 'أفضل مدافع', best_u21: 'أفضل لاعب تحت 21' };
 const STAFF_ROLES = { organizer: 'منظم البطولة', photographer: 'مصور', commentator: 'معلق', media: 'مسؤول إعلامي', supervisor: 'مشرف البطولة', sponsor: 'راعي البطولة', broadcast: 'مسؤول البث' };
 
 /* ================= Sound ================= */
@@ -1180,7 +1180,7 @@ function addEv(mid) {
   if (!pid) return notify('اختار اللاعب');
   const p = t.players.find(x => x.id === pid);
   m.events.push({ id: uid(), type, playerId: pid, teamId: p.teamId, minute: min,
-    assistPlayerId: type === 'goal' ? ($('#eAssist').value || null) : null });
+    assistPlayerId: (type === 'goal' || type === 'sub') ? ($('#eAssist').value || null) : null });
   logAct(t, `${EV[type]} · ${playerName(t, pid)} (${min}') — ${pairOf(t, m)}`, { type: 'event', mid });
   // الكروت بتعمل إيقاف تلقائي: كل N صفرا أو أي أحمر (مباراة واحدة)
   if (type === 'red' || (type === 'yellow' && playerStats(t).find(x => x.id === pid).yellow % cardsLimit(t) === 0)) {
@@ -1473,10 +1473,7 @@ function delVideo(id) { const t = T(); t.highlights = t.highlights.filter(h => h
 function addAward() {
   const t = T(), title = $('#aTitle').value.trim(), type = $('#aType').value, method = $('#aMethod').value;
   if (!title) return notify('اكتب عنوان الجائزة');
-  const nominees = type === 'best_gk'
-    ? bestGKs(t).slice(0, 5).map(r => ({ playerId: r.gk.id, score: r.conceded, votes: 0 }))
-    : playerStats(t).map(x => ({ playerId: x.id, score: x.goals + x.assists, votes: 0 }))
-        .sort((a, b) => b.score - a.score).slice(0, 5);
+  const nominees = awardNominees(t, type);
   const a = { id: uid(), title, type, method, nominees, winnerId: null };
   if (method === 'stats' && nominees.length) a.winnerId = nominees[0].playerId;
   t.awards.push(a);
@@ -1824,7 +1821,7 @@ function addPlayer() {
   if (!n) return notify('اكتب اسم اللاعب');
   if (playerNameTaken(t, n)) return notify('فيه لاعب بنفس الاسم في البطولة دي');
   t.players.push({ id: uid(), teamId: view.teamId, name: n, position: $('#fPPos').value,
-    shirt: $('#fPShirt').value || null, photo: pend.player || '' });
+    shirt: $('#fPShirt').value || null, photo: pend.player || '', birthYear: +$('#fPYear').value || null });
   delete pend.player;
   notify('تم إضافة اللاعب', 'ok'); save();
 }
@@ -1838,6 +1835,7 @@ function editPlayer(pid) {
     <label>اسم اللاعب<input id="epName" value="${esc(p.name)}"></label>
     <label style="margin-top:6px">رقم القميص<input id="epShirt" type="number" min="1" max="99" value="${esc(p.shirt || '')}"></label>
     <label style="margin-top:6px">المركز<select id="epPos">${posOpts}</select></label>
+    <label style="margin-top:6px">سنة الميلاد<input id="epYear" type="number" min="1950" max="2100" value="${esc(p.birthYear || '')}"></label>
     <div class="row" style="margin-top:12px"><button onclick="savePlayerEdit('${pid}')">حفظ</button><button class="ghost" onclick="closeModal()">إلغاء</button></div>
   </div>`;
   $('#modal').classList.add('show');
@@ -1848,7 +1846,7 @@ function savePlayerEdit(pid) {
   const name = $('#epName').value.trim();
   if (!name) return notify('اكتب اسم اللاعب');
   if (playerNameTaken(t, name, pid)) return notify('فيه لاعب بنفس الاسم في البطولة دي');
-  Object.assign(p, { name, shirt: $('#epShirt').value || null, position: $('#epPos').value });
+  Object.assign(p, { name, shirt: $('#epShirt').value || null, position: $('#epPos').value, birthYear: +$('#epYear').value || null });
   closeModal(); notify('اللاعب اتحفظ ✅', 'ok'); save();
 }
 function setPlayerPos(pid, pos) {
@@ -2309,6 +2307,7 @@ function teamView() {
     <h3>اللاعبين (${roster.length})</h3>
     ${E ? `<div class="row">
       <input id="fPName" placeholder="اسم اللاعب">
+      <input id="fPYear" type="number" min="1950" max="2100" placeholder="سنة الميلاد (اختياري)" style="width:170px">
       <input id="fPShirt" type="number" min="1" max="99" placeholder="رقم" style="width:80px">
       <select id="fPPos">${posOpts}</select>
       <label class="filebtn">📷 صورة اللاعب<input type="file" accept="image/*" onchange="pickFor(this,'player',200)" style="display:none"></label>
@@ -2451,7 +2450,7 @@ function matchView() {
   const pOpts = (list, cur, blank) => (blank ? `<option value="">${blank}</option>` : '') +
     list.map(p => `<option value="${p.id}" ${p.id === cur ? 'selected' : ''}>${esc(p.name)} (${esc(teamName(t, p.teamId))})</option>`).join('');
   const evRows = [...m.events].sort((a, b) => a.minute - b.minute).map(e => `
-    <tr><td><b>${e.minute}'</b></td><td>${EV[e.type]}</td>
+    <tr><td>${tsLink(m.videoUrl, e.minute)}</td><td>${EV[e.type]}</td>
     <td class="name">${esc(playerName(t, e.playerId))} <span class="muted">(${esc(teamName(t, e.teamId))})</span></td>
     <td>${e.assistPlayerId ? esc(playerName(t, e.assistPlayerId)) : ''}</td>
     ${edit ? `<td><button class="ghost" onclick="delEv('${m.id}','${e.id}')">×</button></td>` : ''}</tr>`).join('');
@@ -2518,6 +2517,7 @@ function matchView() {
     </div>` : ''}
   </div>
   ${lineupCard(t, m)}
+  ${calendarLink(t, m)}${matchStatsCard(t, m)}
   ${m.videoUrl ? `<div class="card sub" style="margin-bottom:12px"><a class="ghost" href="${esc(m.videoUrl)}" target="_blank" rel="noopener" style="text-decoration:none">🎥 شوف فيديو الماتش</a></div>` : ''}
   ${h2hCard(t, m)}
   ${voteCard(t, m)}
@@ -2528,7 +2528,7 @@ function matchView() {
     ${edit ? `<div class="row" style="margin-top:12px">
       <select id="eType">${Object.entries(EV).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select>
       <select id="ePlayer">${pOpts(squad, null, '— اللاعب —')}</select>
-      <select id="eAssist">${pOpts(squad, null, 'بدون صناعة')}</select>
+      <select id="eAssist">${pOpts(squad, null, 'بدون صناعة')}</select><span class="muted" style="font-size:12px">في التبديل: الخانة التانية = اللي دخل بدل اللي خرج</span>
       <input id="eMin" type="number" min="0" max="130" placeholder="الدقيقة" style="width:96px">
       <button onclick="addEv('${m.id}')">سجّل الحدث</button>
     </div>` : ''}
@@ -2907,16 +2907,77 @@ function gkStats(t) {
     [['home', m.homeGkId], ['away', m.awayGkId]].forEach(([side, gk]) => {
       if (!gk) return;
       const conceded = scoreOf(m, side === 'home' ? 'away' : 'home');
-      const s = map[gk] || (map[gk] = { pid: gk, matches: 0, conceded: 0, clean: 0 });
+      const s = map[gk] || (map[gk] = { pid: gk, matches: 0, conceded: 0, clean: 0, saves: 0 });
       s.matches++; s.conceded += conceded; if (conceded === 0) s.clean++;
     });
   });
+  t.matches.filter(m => isPlayed(m)).forEach(m => (m.events || []).forEach(e => { if (e.type === 'save' && map[e.playerId]) map[e.playerId].saves++; }));
   return Object.values(map).sort((a, b) => b.clean - a.clean || a.conceded - b.conceded);
 }
 function gkBlock(t) {
   const rows = gkStats(t).filter(x => x.matches > 0);
   if (!rows.length) return '';
-  return `<div class="card sub" style="margin-bottom:12px"><h3 style="margin-top:0">🧤 الحراس</h3>${rows.map((g, i) => { const p = t.players.find(x => x.id === g.pid) || {}; return `<div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:6px 0;border-bottom:1px solid var(--line)"><span>${i + 1}. <b>${esc(p.name || '—')}</b> <span class="muted">(${esc(teamName(t, p.teamId))})</span></span><span>شباك نضيفة ${g.clean} · متلقي ${g.conceded} في ${g.matches} ماتش</span></div>`; }).join('')}</div>`;
+  return `<div class="card sub" style="margin-bottom:12px"><h3 style="margin-top:0">🧤 الحراس</h3>${rows.map((g, i) => { const p = t.players.find(x => x.id === g.pid) || {}; return `<div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:6px 0;border-bottom:1px solid var(--line)"><span>${i + 1}. <b>${esc(p.name || '—')}</b> <span class="muted">(${esc(teamName(t, p.teamId))})</span></span><span>شباك نضيفة ${g.clean} · متلقي ${g.conceded} · تصديات ${g.saves} في ${g.matches} ماتش</span></div>`; }).join('')}</div>`;
+}
+// ===== ميزات الدفعة السادسة =====
+// تصدية وتبديل: الحدث بيتسجل في الماتش، والدقايق بتتحسب من التبديلات
+function awardNominees(t, type) {
+  if (type === 'best_gk') return bestGKs(t).slice(0, 5).map(r => ({ playerId: r.gk.id, score: r.conceded, votes: 0 }));
+  // المرشحين من كل اللاعبين (مش بس اللي عنده أحداث)، والتقييم بالأهداف والصناعة
+  const st = Object.fromEntries(playerStats(t).map(x => [x.id, x]));
+  let pool = t.players.map(p => ({ id: p.id, p, goals: (st[p.id] || {}).goals || 0, assists: (st[p.id] || {}).assists || 0 }));
+  if (type === 'best_def') pool = pool.filter(x => x.p.position === 'DEF');
+  if (type === 'best_u21') pool = pool.filter(x => x.p.birthYear && (new Date().getFullYear() - x.p.birthYear) <= 21);
+  return pool.map(x => ({ playerId: x.id, score: x.goals + x.assists, votes: 0 }))
+    .sort((a, b) => b.score - a.score).slice(0, 5);
+}
+// الدقايق لكل لاعب: اللي بدأ الماتش من التشكيلة من أول الماتش، واللي دخل بتبديل من دقيقة دخوله
+function minutesOf(t) {
+  const out = {}, add = (pid, n) => { out[pid] = (out[pid] || 0) + Math.max(0, n); };
+  t.matches.filter(m => isPlayed(m)).forEach(m => {
+    const end = 2 * halfOf(t, m);
+    [m.homeTeamId, m.awayTeamId].forEach(tid => {
+      const on = {};
+      (lineupOf(m, tid).starters || []).forEach(pid => { on[pid] = 0; });
+      (m.events || []).filter(e => e.type === 'sub' && e.teamId === tid).sort((a, b) => a.minute - b.minute).forEach(e => {
+        if (on[e.playerId] !== undefined) { add(e.playerId, e.minute - on[e.playerId]); delete on[e.playerId]; }
+        if (e.assistPlayerId) on[e.assistPlayerId] = e.minute;
+      });
+      Object.entries(on).forEach(([pid, from]) => add(pid, end - from));
+    });
+  });
+  return out;
+}
+function calendarLink(t, m) {
+  if (!m.kickoff) return '';
+  const start = new Date(m.kickoff);
+  if (isNaN(start)) return '';
+  const end = new Date(start.getTime() + (2 * halfOf(t, m) + 15) * 60000);
+  const f = d => d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z');
+  const url = 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent(matchLabel(t, m.id))
+    + '&dates=' + f(start) + '/' + f(end) + '&details=' + encodeURIComponent(t.name) + (m.venue ? '&location=' + encodeURIComponent(m.venue) : '');
+  return `<div class="card sub" style="margin-bottom:12px"><a class="ghost" href="${esc(url)}" target="_blank" rel="noopener" style="text-decoration:none">📅 ضيف الماتش لتقويم جوجل</a></div>`;
+}
+function matchStatsCard(t, m) {
+  if (!(m.events || []).length) return '';
+  const cnt = (tid, types) => (m.events || []).filter(e => e.teamId === tid && types.includes(e.type)).length;
+  const rows = [
+    ['🟨 كروت صفرا', tid => cnt(tid, ['yellow'])],
+    ['🟥 كروت حمرا', tid => cnt(tid, ['red'])],
+    ['🧤 تصديات', tid => cnt(tid, ['save'])],
+    ['🔁 تبديلات', tid => cnt(tid, ['sub'])],
+  ];
+  const body = [
+    `<tr><td><b>${scoreOf(m, 'home')}</b></td><td class="muted">⚽ أهداف</td><td><b>${scoreOf(m, 'away')}</b></td></tr>`,
+    ...rows.map(([label, fn]) => `<tr><td><b>${fn(m.homeTeamId)}</b></td><td class="muted">${label}</td><td><b>${fn(m.awayTeamId)}</b></td></tr>`),
+  ].join('');
+  return `<div class="card sub" style="margin-bottom:12px"><h3 style="margin-top:0">📊 إحصائيات الماتش</h3><table>${body}</table></div>`;
+}
+function tsLink(url, min) {
+  const label = `<b>${min}'</b>`;
+  if (!url || !/youtu/.test(url)) return label;
+  const sec = Math.max(0, Math.round((+min || 0) * 60));
+  return `<a href="${esc(url + (url.includes('?') ? '&' : '?') + 't=' + sec)}" target="_blank" rel="noopener" title="تقريبي — الدقيقة من بداية الفيديو">${label} ▶</a>`;
 }
 // صفحة اللاعب
 function openPlayer(pid) { view = { name: 'player', tid: view.tid, pid }; snd('click'); render(); }
@@ -2947,7 +3008,7 @@ function playerView() {
   </div>
   <div class="card"><h3>الإحصائيات</h3>
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:10px">
-      ${stat('مشاركات', apps)}${stat('أهداف', st.goals)}${stat('صناعات', st.assists)}${stat('🟨 أصفر', st.yellow)}${stat('🟥 أحمر', st.red)}${stat('رجل الماتش', mvps)}
+      ${stat('مشاركات', apps)}${stat('دقايق', minutesOf(t)[p.id] || 0)}${stat('تصديات', t.matches.filter(isPlayed).reduce((n, m) => n + (m.events || []).filter(e => e.type === 'save' && e.playerId === p.id).length, 0))}${stat('أهداف', st.goals)}${stat('صناعات', st.assists)}${stat('🟨 أصفر', st.yellow)}${stat('🟥 أحمر', st.red)}${stat('رجل الماتش', mvps)}
     </div>
     ${gk ? `<h3 style="margin-top:14px">🧤 إحصائيات الحارس</h3><p class="muted">ماتشات: ${gk.matches} · شباك نضيفة: ${gk.clean} · أهداف متلقاة: ${gk.conceded}</p>` : ''}
   </div>
@@ -3178,7 +3239,7 @@ function legacyAwardsTab(t) {
   <h3>جائزة جديدة (أفضل حارس وغيره)</h3>
   <div class="row">
     <input id="aTitle" placeholder="عنوان الجائزة (مثلاً: لاعب الأسبوع 3)">
-    <select id="aType">${Object.entries(AW).filter(([k]) => k === 'best_gk').map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select>
+    <select id="aType">${Object.entries(AW).filter(([k]) => ['best_gk', 'best_def', 'best_u21'].includes(k)).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select>
     <select id="aMethod"><option value="stats">بالأهداف والصناعة / الأقل أهداف</option><option value="vote">بالتصويت</option></select>
     <button onclick="addAward()">إنشاء الجائزة</button>
   </div>` : '';
