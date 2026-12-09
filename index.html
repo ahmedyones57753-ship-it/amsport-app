@@ -2642,9 +2642,14 @@ function exportPdf(kind) {
     afterSection = false;
     return `<tr>${r.map(c => `<${tag}>${pdfEsc(c)}</${tag}>`).join('')}</tr>`;
   }).join('');
-  const w = window.open('', '_blank');
-  if (!w) return notify('المتصفح منع النافذة. اسمح بالنوافذ المنبثقة وجرب تاني');
-  w.document.write(`<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>${pdfEsc(t.name + ' - ' + title)}</title><style>
+  // بنطبع من إطار مخفي جوه نفس الصفحة، عشان المتصفح ما يمنعش نافذة جديدة
+  const frame = document.createElement('iframe');
+  frame.setAttribute('aria-hidden', 'true');
+  frame.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden';
+  document.body.appendChild(frame);
+  const doc = frame.contentDocument || frame.contentWindow.document;
+  doc.open();
+  doc.write(`<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>${pdfEsc(t.name + ' - ' + title)}</title><style>
     body{font-family:Cairo,Tahoma,Arial,sans-serif;color:#000;margin:24px}
     h1{font-size:20px;margin:0 0 4px} .sub{color:#555;margin-bottom:14px;font-size:13px}
     table{width:100%;border-collapse:collapse;margin-bottom:14px;font-size:12px}
@@ -2654,8 +2659,13 @@ function exportPdf(kind) {
   </style></head><body><h1>${pdfEsc(t.name)} · ${pdfEsc(title)}</h1>
   <div class="sub">${pdfEsc(t.season)} · تاريخ الطباعة ${pdfEsc(new Date().toLocaleDateString('ar-EG'))}</div>
   <table>${body}</table></body></html>`);
-  w.document.close();
-  setTimeout(() => { w.focus(); w.print(); }, 400);
+  doc.close();
+  const cleanup = () => { try { frame.remove(); } catch (e) {} };
+  setTimeout(() => {
+    try { frame.contentWindow.focus(); frame.contentWindow.print(); }
+    catch (e) { notify('الطباعة مش شغالة في المتصفح ده. جرب متصفح تاني'); }
+    setTimeout(cleanup, 60000);
+  }, 300);
 }
 function exportBackup() {
   const t = T();
