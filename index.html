@@ -265,7 +265,7 @@ img[data-zoom]{cursor:zoom-in}
 .display{text-align:center;padding:10px 0}
 .dsp-title{color:var(--gold);font-weight:800;font-size:clamp(14px,2vw,22px);margin:8px 0}
 .dsp-row{display:flex;justify-content:center;align-items:center;gap:24px;flex-wrap:wrap}
-.dsp-team{font-size:clamp(20px,4vw,48px);font-weight:900}
+.dsp-team{font-size:clamp(20px,4vw,48px);font-weight:900;display:flex;flex-direction:column;align-items:center;gap:8px}
 .dsp-score{font-size:clamp(56px,14vw,180px);font-weight:900;color:var(--red);direction:ltr}
 .dsp-clock{font-size:clamp(20px,3vw,36px);font-weight:800;margin-top:12px;color:var(--gold)}
 .pw-row{display:flex;gap:6px;align-items:center}
@@ -715,7 +715,9 @@ function susBlocks(t, s, m) {
 // الباقي = مباريات النافذة اللي لسه ماتلعبتش
 function susLeft(t, s) {
   if (s.lifted) return 0;
-  return susWindow(t, s).filter(x => !isPlayed(x)).length;
+  // المباريات اللي اتخدمت = مباريات الفريق اللي اتلعبت بعد الإيقاف (حتى لو الجدول مش فيه مباريات جاية)
+  const served = teamSeq(t, playerTeam(t, s.pid)).slice(s.ref + 1).filter(x => isPlayed(x)).length;
+  return Math.max(0, (s.matches || 0) - served);
 }
 const isBlockedIn = (t, pid, m) => (t.suspensions || []).some(s => s.pid === pid && susBlocks(t, s, m));
 const activeSus = t => (t.suspensions || []).filter(s => susLeft(t, s) > 0);
@@ -1259,7 +1261,7 @@ function matchElapsedMs(m, now) {
 }
 function currentMinute(m) { return Math.floor(matchElapsedMs(m) / 60000) + 1; }
 function clockLabel(t, m) {
-  if (!m.startedAt) return '⏱ لم تبدأ';
+  if (!m.startedAt) return (m.ended || isPlayed(m)) ? '⏱ انتهت' : '⏱ لم تبدأ';
   const sec = Math.floor(matchElapsedMs(m) / 1000);
   const mm = String(Math.floor(sec / 60)).padStart(2, '0'), ss = String(sec % 60).padStart(2, '0');
   const half = halfOf(t, m), reg = half * 2, min = Math.floor(sec / 60) + 1;
@@ -1867,7 +1869,7 @@ function toggleEnded(mid) {
   const m = T().matches.find(x => x.id === mid);
   if (!m.ended) {
     if (!isPlayed(m)) return notify('اكتب النتيجة الأول قبل ما تنهي المباراة');
-    m.ended = true; if (m.startedAt) m.endedAt = Date.now(); confetti(100); snd('whistle'); setTimeout(() => snd('win'), 700); notify('المباراة اتنهت 🏁', 'ok');
+    accruePoss(m); m.ended = true; if (m.startedAt) m.endedAt = Date.now(); confetti(100); snd('whistle'); setTimeout(() => snd('win'), 700); notify('المباراة اتنهت 🏁', 'ok');
   } else if (m.forfeit) {
     m.forfeit = null; m.homeScore = null; m.awayScore = null; m.ended = false; reopenClock(m);
     notify('الانسحاب اتلغى، اكتب النتيجة من جديد', 'ok');
@@ -2468,9 +2470,9 @@ function matchView() {
   </div>
   <div class="card ${flash ? 'flash' : ''}">
     <div class="scoreboard">
-      <div class="team"><span class="dot" style="background:${esc(teamColor(t, m.homeTeamId))}"></span>${esc(hn)}</div>
+      <div class="team">${teamCrest(teamOf(t, m.homeTeamId))}${esc(hn)}</div>
       <div class="sc"><span class="n">${as}</span><span class="sep">:</span><span class="n">${hs}</span></div>
-      <div class="team"><span class="dot" style="background:${esc(teamColor(t, m.awayTeamId))}"></span>${esc(an)}</div>
+      <div class="team">${teamCrest(teamOf(t, m.awayTeamId))}${esc(an)}</div>
     </div>
     ${fNote}
     ${edit ? `
@@ -2516,6 +2518,7 @@ function matchView() {
       <label>رابط الفيديو<input value="${esc(m.videoUrl || '')}" placeholder="https://..." onchange="setVideoUrl('${m.id}',this.value)"></label>
     </div>` : ''}
   </div>
+  ${m.startedAt && !m.ended && can('matches') ? liveStatsPanel(t, m) : ''}
   ${lineupCard(t, m)}
   ${calendarLink(t, m)}${matchStatsCard(t, m)}
   ${m.videoUrl ? `<div class="card sub" style="margin-bottom:12px"><a class="ghost" href="${esc(m.videoUrl)}" target="_blank" rel="noopener" style="text-decoration:none">🎥 شوف فيديو الماتش</a></div>` : ''}
@@ -2959,19 +2962,106 @@ function calendarLink(t, m) {
   return `<div class="card sub" style="margin-bottom:12px"><a class="ghost" href="${esc(url)}" target="_blank" rel="noopener" style="text-decoration:none">📅 ضيف الماتش لتقويم جوجل</a></div>`;
 }
 function matchStatsCard(t, m) {
-  if (!(m.events || []).length) return '';
-  const cnt = (tid, types) => (m.events || []).filter(e => e.teamId === tid && types.includes(e.type)).length;
+  const hasData = (m.events || []).length || m.stats || m.poss;
+  if (!hasData) return '';
+  const tidOf = s => (s === 'home' ? m.homeTeamId : m.awayTeamId);
+  const cnt = (s, types) => (m.events || []).filter(e => e.teamId === tidOf(s) && types.includes(e.type)).length;
+  const st = (s, k) => ((m.stats || {})[s] || {})[k] || 0;
+  const pct = possPct(m);
   const rows = [
-    ['🟨 كروت صفرا', tid => cnt(tid, ['yellow'])],
-    ['🟥 كروت حمرا', tid => cnt(tid, ['red'])],
-    ['🧤 تصديات', tid => cnt(tid, ['save'])],
-    ['🔁 تبديلات', tid => cnt(tid, ['sub'])],
+    ['⚽ أهداف', s => scoreOf(m, s)],
+    ['🎯 تسديدات', s => st(s, 'shots')],
+    ['🥅 على المرمى', s => st(s, 'shotsOn')],
+    ['⛳ ركنيات', s => st(s, 'corners')],
+    ['🧤 تصديات', s => cnt(s, ['save'])],
+    ['📊 استحواذ', s => (pct ? pct[s] + '%' : '—')],
+    ['🟨 كروت صفرا', s => cnt(s, ['yellow'])],
+    ['🟥 كروت حمرا', s => cnt(s, ['red'])],
+    ['🔁 تبديلات', s => cnt(s, ['sub'])],
   ];
-  const body = [
-    `<tr><td><b>${scoreOf(m, 'home')}</b></td><td class="muted">⚽ أهداف</td><td><b>${scoreOf(m, 'away')}</b></td></tr>`,
-    ...rows.map(([label, fn]) => `<tr><td><b>${fn(m.homeTeamId)}</b></td><td class="muted">${label}</td><td><b>${fn(m.awayTeamId)}</b></td></tr>`),
-  ].join('');
+  const body = rows.map(([label, fn]) => `<tr><td><b>${fn('home')}</b></td><td class="muted">${label}</td><td><b>${fn('away')}</b></td></tr>`).join('');
   return `<div class="card sub" style="margin-bottom:12px"><h3 style="margin-top:0">📊 إحصائيات الماتش</h3><table>${body}</table></div>`;
+}
+// ===== التسجيل المباشر: تسديدات، ركنيات، تصديات، واستحواذ بالوقت =====
+function bumpStat(mid, side, key, d) {
+  const m = T().matches.find(x => x.id === mid);
+  if (!m || lockedM(m)) return render();
+  m.stats = m.stats || { home: {}, away: {} };
+  const S = m.stats[side] || (m.stats[side] = {});
+  S[key] = Math.max(0, (S[key] || 0) + d);
+  save();
+}
+function addShot(mid, side, onTarget) {
+  const m = T().matches.find(x => x.id === mid);
+  if (!m || lockedM(m)) return render();
+  m.stats = m.stats || { home: {}, away: {} };
+  const S = m.stats[side] || (m.stats[side] = {});
+  S.shots = (S.shots || 0) + 1;
+  if (onTarget) S.shotsOn = (S.shotsOn || 0) + 1;
+  save();
+}
+// التصدي بيتسجل كحدث على حارس الفريق (لو محدد)، ويظهر في إحصائيات الحراس
+function addSave(mid, side) {
+  const t = T(), m = t.matches.find(x => x.id === mid);
+  if (!m || lockedM(m)) return render();
+  const tid = side === 'home' ? m.homeTeamId : m.awayTeamId;
+  const gk = side === 'home' ? m.homeGkId : m.awayGkId;
+  m.events.push({ id: uid(), type: 'save', playerId: gk || null, teamId: tid, minute: currentMinute(m), assistPlayerId: null });
+  logAct(t, `تصدي ${gk ? playerName(t, gk) : teamName(t, tid)} (${currentMinute(m)}')`, { type: 'event', mid });
+  save();
+}
+function accruePoss(m) {
+  const P = m.poss;
+  if (!P) return;
+  const now = matchElapsedMs(m);
+  if (P.team) P[P.team] = (P[P.team] || 0) + Math.max(0, now - (P.mark || 0));
+  P.mark = now;
+}
+function setPoss(mid, side) {
+  const m = T().matches.find(x => x.id === mid);
+  if (!m || lockedM(m)) return render();
+  m.poss = m.poss || { home: 0, away: 0, team: null, mark: 0 };
+  accruePoss(m);
+  m.poss.team = m.poss.team === side ? null : side;
+  save();
+}
+function possPct(m) {
+  const P = m.poss;
+  if (!P) return null;
+  const total = (P.home || 0) + (P.away || 0);
+  if (!total) return null;
+  const h = Math.round((P.home || 0) / total * 100);
+  return { home: h, away: 100 - h };
+}
+function liveStatsPanel(t, m) {
+  const S = m.stats || {};
+  const side = (sd, tid) => {
+    const s = S[sd] || {};
+    return `<div class="ls-team" style="flex:1;min-width:240px">
+      <div class="row" style="gap:8px;align-items:center">${teamCrest(teamOf(t, tid))}<b>${esc(teamName(t, tid))}</b></div>
+      <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:8px">
+        <button onclick="addShot('${m.id}','${sd}',false)">🎯 تسديدة</button>
+        <button onclick="addShot('${m.id}','${sd}',true)">🥅 على المرمى</button>
+        <button onclick="bumpStat('${m.id}','${sd}','corners',1)">⛳ ركنية</button>
+        <button onclick="addSave('${m.id}','${sd}')">🧤 تصدي</button>
+      </div>
+      <div class="muted" style="margin-top:6px">تسديدات <b>${s.shots || 0}</b> · على المرمى <b>${s.shotsOn || 0}</b> · ركنيات <b>${s.corners || 0}</b></div>
+      <div class="row" style="gap:6px;margin-top:4px;font-size:12px">
+        <button class="ghost" onclick="bumpStat('${m.id}','${sd}','shots',-1)">− تسديدة</button>
+        <button class="ghost" onclick="bumpStat('${m.id}','${sd}','shotsOn',-1)">− على المرمى</button>
+        <button class="ghost" onclick="bumpStat('${m.id}','${sd}','corners',-1)">− ركنية</button>
+      </div>
+    </div>`;
+  };
+  const P = m.poss || {}, pct = possPct(m);
+  return `<div class="card sub" style="margin-bottom:12px"><h3 style="margin-top:0">🎙️ تسجيل مباشر</h3>
+    <div class="row" style="gap:12px;flex-wrap:wrap">${side('home', m.homeTeamId)}${side('away', m.awayTeamId)}</div>
+    <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:12px;border-top:1px solid var(--line);padding-top:10px">
+      <b>📊 الاستحواذ</b>
+      <button onclick="setPoss('${m.id}','home')">${P.team === 'home' ? '🟢 ' : ''}${esc(teamName(t, m.homeTeamId))}</button>
+      <button onclick="setPoss('${m.id}','away')">${P.team === 'away' ? '🟢 ' : ''}${esc(teamName(t, m.awayTeamId))}</button>
+      <span class="muted">${pct ? pct.home + '% · ' + pct.away + '%' : 'اختار الفريق اللي معاه الكورة، وكل ضغطة بتقفل الفترة اللي فاتت'}</span>
+    </div></div>`;
 }
 function tsLink(url, min) {
   const label = `<b>${min}'</b>`;
@@ -3155,7 +3245,7 @@ function suspendedBlock(t) {
   const body = sec('⛔ موقوفين لتراكم الإنذارات', cards) + sec('🚫 موقوفين يدوياً (سوء سلوك / أحداث فوضى / أخرى)', manual);
   const form = can('matches') ? susForm(t) : '';
   if (!body && !form) return '';
-  return `<div class="card sub" style="margin-bottom:12px"><h3 style="margin-top:0">⛔ الموقوفين</h3>${body || '<p class="muted">مفيش موقوفين دلوقتي</p>'}<p class="muted" style="font-size:12px">الإيقاف بيتحسب كل ${cardsLimit(t)} كروت صفراء، أو عند أي كارت أحمر (مباراة واحدة). الموقوف ممنوع يدخل التشكيلة طول مدة إيقافه.</p>${form}</div>`;
+  return `<div class="card sub" style="margin-bottom:12px"><h3 style="margin-top:0">⛔ لاعبون موقوفون</h3>${body || '<p class="muted">مفيش موقوفين دلوقتي</p>'}<p class="muted" style="font-size:12px">الإيقاف بيتحسب كل ${cardsLimit(t)} كروت صفراء، أو عند أي كارت أحمر (مباراة واحدة). الموقوف ممنوع يدخل التشكيلة طول مدة إيقافه.</p>${form}</div>`;
 }
 function susForm(t) {
   const opts = t.teams.map(tm => `<optgroup label="${esc(tm.name || '—')}">${t.players.filter(p => p.teamId === tm.id).map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join('')}</optgroup>`).join('');
@@ -3548,7 +3638,7 @@ function displayView() {
       <button class="ghost" onclick="toggleFull()">⛶ ملء الشاشة</button>
     </div>
     <div class="dsp-title">${esc(t.name)} · ${esc(STAGE[m.stage] || '')}</div>
-    <div class="dsp-row"><span class="dsp-team">${esc(teamName(t, m.homeTeamId))}</span><span class="dsp-score">${scoreOf(m, 'home')} - ${scoreOf(m, 'away')}</span><span class="dsp-team">${esc(teamName(t, m.awayTeamId))}</span></div>
+    <div class="dsp-row"><span class="dsp-team">${teamCrest(teamOf(t, m.homeTeamId), 'lg')}<span>${esc(teamName(t, m.homeTeamId))}</span></span><span class="dsp-score">${scoreOf(m, 'home')} - ${scoreOf(m, 'away')}</span><span class="dsp-team">${teamCrest(teamOf(t, m.awayTeamId), 'lg')}<span>${esc(teamName(t, m.awayTeamId))}</span></span></div>
     <div class="dsp-clock" data-clock="${m.id}">${esc(clockLabel(t, m))}</div>
   </div>`;
 }
