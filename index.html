@@ -2203,7 +2203,7 @@ function tournamentView() {
   if (!view.tab) view.tab = 'news';
   const tabs = [['news', 'أخبار البطولة'], ['info', 'المعلومات'], ['teams', 'الفرق'], ['fans', 'الجماهير'], ['matches', 'المباريات'], ['standings', 'الترتيب'], ['bracket', 'الأدوار الإقصائية'],
                 ['stats', 'الإحصائيات'], ['referees', 'الحكام'], ['videos', 'الفيديوهات'], ['awards', 'الجوائز'], ['staff', 'المنظمين']];
-  if (can('teams')) tabs.splice(tabs.findIndex(x => x[0] === 'teams') + 1, 0, ['finance', '💰 الرسوم']);
+  if (can('teams')) tabs.push(['finance', '💰 الرسوم']);
   const bodyFns = { news: newsTab, info: infoTab, teams: teamsTab, finance: financeTab, fans: fansTab, matches: matchesTab, standings: standingsTab, bracket: bracketTab,
                  stats: statsTab, referees: refereesTab, videos: videosTab, awards: awardsTab, staff: staffTab };
   const body = (bodyFns[view.tab] || newsTab)(t);
