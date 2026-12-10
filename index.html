@@ -2214,7 +2214,7 @@ function render() {
   applyAccent(view.tid && view.name !== 'home' && view.name !== 'admins' ? db.tournaments.find(x => x.id === view.tid) : null);
   const animate = key !== lastKey;
   lastKey = key;
-  const f = { home: homeView, tournament: tournamentView, match: matchView, team: teamView, player: playerView, fan: fanView, admins: adminsView, display: displayView, fixtures: fixturesView, settings: settingsView, search: searchView }[view.name] || homeView;
+  const f = { home: homeView, tournament: tournamentView, match: matchView, team: teamView, player: playerView, fan: fanView, admins: adminsView, display: displayView, fixtures: fixturesView, settings: settingsView, export: exportView, search: searchView }[view.name] || homeView;
   const app = $('#app');
   document.body.classList.toggle('ro', !ADMIN());
   app.classList.toggle('anim', animate);
@@ -4060,6 +4060,28 @@ function allFixtures() {
 }
 function goFixtures() { view = { name: 'fixtures' }; snd('click'); render(); }
 function goSettings() { view = { name: 'settings' }; snd('click'); render(); }
+
+// صفحة التصدير: اختيار البطولة، وبعدين صورة أو Excel لكل نوع إحصائيات، بنفس ألوان التطبيق
+function goExport() { view = { name: 'export', tid: view.tid }; snd('click'); render(); }
+function exportView() {
+  const opts = db.tournaments.map(t => `<option value="${t.id}" ${view.tid === t.id ? 'selected' : ''}>${esc(t.name)}</option>`).join('');
+  const ready = !!(view.tid && T());
+  const card = (icon, title, kind) => `<div class="card sub" style="margin-bottom:10px">
+    <h3 style="margin:0 0 8px">${icon} ${title}</h3>
+    <div class="row" style="gap:6px;flex-wrap:wrap">
+      <button class="ghost" onclick="exportImage('${kind}')">🖼️ صورة</button>
+      <button class="ghost" onclick="exportData('${kind}')">⬇ Excel</button>
+    </div></div>`;
+  const body = ready
+    ? card('📅', 'الماتشات', 'matches') + card('📊', 'الترتيب', 'standings') + card('⚽', 'الهدافين وصناع الألعاب', 'players') + card('📈', 'كل الإحصائيات', 'all')
+      + `<div class="card sub" style="margin-bottom:10px"><h3 style="margin:0 0 8px">💾 نسخة احتياطية</h3><button class="ghost" onclick="exportBackup()">تحميل النسخة الاحتياطية</button></div>`
+    : `<p class="muted">اختار البطولة الأول عشان تقدر تصدّر بياناتها.</p>`;
+  return `
+  <div class="row" style="justify-content:space-between;margin-bottom:6px"><button class="ghost nav" onclick="goSettings()">${tr('back')}</button></div>
+  <div class="hero"><h1>📤 تصدير البيانات</h1></div>
+  <div class="card sub" style="margin-bottom:12px"><label>${tr('pick_tournament')}<select onchange="setStatTid(this.value)"><option value="">— ${tr('pick_tournament_ph')} —</option>${opts}</select></label></div>
+  ${body}`;
+}
 function toggleFxPick(tid) {
   const cur = view.fxPick || [];
   view.fxPick = cur.includes(tid) ? cur.filter(x => x !== tid) : [...cur, tid];
@@ -4223,10 +4245,9 @@ function settingsView() {
        </div>`;
   const banner = viewerMode ? `<div class="card sub" style="margin-bottom:10px;border-right:4px solid var(--gold)">👁 ${tr('viewer_banner')}</div>` : '';
   const langBox = `<label>${tr('language')}<select onchange="setLang(this.value)"><option value="ar" ${LANG === 'ar' ? 'selected' : ''}>العربية</option><option value="en" ${LANG === 'en' ? 'selected' : ''}>English</option></select></label>`;
-  const opts = db.tournaments.map(t => `<option value="${t.id}" ${view.tid === t.id ? 'selected' : ''}>${esc(t.name)}</option>`).join('');
   const stats = `<div class="card sub" style="margin-bottom:12px"><h3 style="margin-top:0">📊 ${tr('sec_stats')}</h3>
-    <label>${tr('pick_tournament')}<select onchange="setStatTid(this.value)"><option value="">— ${tr('pick_tournament_ph')} —</option>${opts}</select></label>
-    ${view.tid && T() ? `<div style="margin-top:8px">${exportBar()}</div>` : `<p class="muted">${tr('stats_hint')}</p>`}</div>`;
+    <p class="muted">صور وملفات Excel لكل إحصائيات البطولة، في صفحة لوحدها.</p>
+    <button onclick="goExport()">📤 تصدير بيانات البطولة</button></div>`;
   return `
   <div class="row" style="justify-content:space-between;margin-bottom:6px"><button class="ghost nav" onclick="back()">${tr('back')}</button></div>
   <div class="hero"><h1>⚙ ${tr('settings')}</h1></div>
