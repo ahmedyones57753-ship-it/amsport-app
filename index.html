@@ -2587,15 +2587,15 @@ function matchesTab(t) {
     <div class="row">
       <label>بداية البطولة<input id="mStart" type="date" value="${esc(t.startDate || '')}" ${dis}></label>
       <label>نهاية البطولة<input id="mEnd" type="date" value="${esc(t.endDate || '')}" ${dis}></label>
-      <label>مباريات في اليوم<input id="mPerDay" type="number" min="1" value="${t.settings.matchesPerDay || 2}" style="width:110px" ${dis}></label>
-      <label>أول ماتش في اليوم<input id="mKick" type="time" value="${esc(t.settings.firstKickoff || '18:00')}" ${dis}></label>
+      <label>مباريات في اليوم<select id="mPerDay" ${dis}>${[1,2,3,4,5,6,7,8,9,10,11,12].map(n => `<option value="${n}" ${n === (t.settings.matchesPerDay || 2) ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+      <label>أول ماتش في اليوم<select id="mKick" ${dis}>${kickOptions(t.settings.firstKickoff || '18:00')}</select></label>
     </div>
     <div class="row" style="margin-top:8px">
       <button onclick="genGroupFixtures()" ${dis}>⚽ أنشئ مباريات المجموعات</button>
       <button onclick="nextKO()">🔥 توليد المرحلة التالية</button>
     </div>
   </div>` : '';
-  return `${susTop}${tasksBlock(t)}${logBlock(t)}${blackoutBlock(t)}${admin}${filt}${grp}${ko}
+  return `${susTop}${blackoutBlock(t)}${admin}${filt}${grp}${ko}
   ${hasGroup ? '' : `<div class="empty"><span class="ico">📋</span>${E ? 'وزّع الفرق وأنشئ مباريات المجموعات الأول.' : 'المباريات هتظهر هنا بعد توزيع المجموعات.'}</div>`}`;
 }
 
@@ -3129,10 +3129,29 @@ function addBlackout() {
   save();
 }
 function delBlackout(d) { const t = T(); t.blackout = blackoutOf(t).filter(x => x !== d); save(); }
+// قايمة الأيام بين بداية ونهاية البطولة (للأيام المستبعدة)
+function dayOptions(t) {
+  if (!t.startDate || !t.endDate) return '<option value="">اكتب بداية ونهاية البطولة الأول</option>';
+  const out = [], end = new Date(t.endDate + 'T00:00');
+  let d = new Date(t.startDate + 'T00:00'), n = 0;
+  while (d <= end && n < 200) {
+    const k = dayKey(d.getTime());
+    out.push(`<option value="${k}">${esc(d.toLocaleDateString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long' }))}</option>`);
+    d = new Date(d.getTime() + 86400000); n++;
+  }
+  return out.join('');
+}
+// أوقات أول ماتش: كل نص ساعة
+function kickOptions(cur) {
+  const list = [];
+  for (let h = 6; h <= 23; h++) for (const mm of [0, 30]) list.push(pad2(h) + ':' + pad2(mm));
+  if (cur && !list.includes(cur)) list.push(cur), list.sort();
+  return list.map(v => `<option value="${v}" ${v === cur ? 'selected' : ''}>${v}</option>`).join('');
+}
 function blackoutBlock(t) {
   if (!can('matches')) return '';
   const chips = blackoutOf(t).map(d => `<span class="chip">${esc(d)} <button class="ghost" onclick="delBlackout('${d}')">×</button></span>`).join('');
-  return `<div class="card sub" style="margin-bottom:12px"><h3 style="margin-top:0">🚫 أيام مستبعدة من الجدولة</h3><p class="muted" style="font-size:12px">الجدولة التلقائية بتتخطى الأيام دي (زي الامتحانات أو الأعياد).</p><div class="row" style="gap:6px;flex-wrap:wrap"><input type="date" id="bDay"><button class="ghost" onclick="addBlackout()">استبعد اليوم</button></div><div class="chips" style="margin-top:8px">${chips || '<span class="muted">مفيش أيام مستبعدة</span>'}</div></div>`;
+  return `<div class="card sub" style="margin-bottom:12px"><h3 style="margin-top:0">🚫 أيام مستبعدة من الجدولة</h3><p class="muted" style="font-size:12px">الجدولة التلقائية بتتخطى الأيام دي (زي الامتحانات أو الأعياد).</p><div class="row" style="gap:6px;flex-wrap:wrap"><select id="bDay" style="min-width:200px">${dayOptions(t)}</select><button class="ghost" onclick="addBlackout()">استبعد اليوم</button></div><div class="chips" style="margin-top:8px">${chips || '<span class="muted">مفيش أيام مستبعدة</span>'}</div></div>`;
 }
 // الرسوم: كل فريق عليه إجمالي ودفعات (المدفوع والمتبقي بيتحسبوا)
 // ===== الرسوم: تبويب مستقل في البطولة (إجمالي الاشتراك، الدفعات، المصاريف، فلوس الرعاية، وإيصالات واتساب) =====
@@ -4746,7 +4765,7 @@ function saveInternal(tid) {
     .then(() => notify('الملاحظات اتحفظت ✅', 'ok'))
     .catch(() => notify('مش قادر أحفظ الملاحظات. اتأكد إنك مشرف على البطولة'));
 }
-function staffTab(t) { return internalNotesBlock(t) + staffTabBase(t); }
+function staffTab(t) { return tasksBlock(t) + logBlock(t) + internalNotesBlock(t) + staffTabBase(t); }
 function staffTabBase(t) {
   const E = can('media');
   const staff = t.staff || [];
