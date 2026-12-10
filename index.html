@@ -316,7 +316,8 @@ img,video,canvas{max-width:100%;height:auto}
   .row>input,.row>select,.row>label{flex:1 1 140px;min-width:0;max-width:100%}
   input,select,textarea{max-width:100%;box-sizing:border-box}
   button{padding:9px 12px;font-size:14px}
-  table{font-size:12px;display:block;overflow-x:auto;white-space:nowrap}
+  table{font-size:12px}
+  .tab-body{overflow-x:auto}
   .dsp-row{flex-wrap:wrap;gap:6px}
   .dsp-score{font-size:clamp(34px,11vw,64px)}
 }
@@ -350,12 +351,12 @@ let viewerMode = localStorage.getItem('am_viewer') === '1';
 // ===== اللغة: عربي وإنجليزي (الشاشات الأساسية، والباقي عربي لحد ما يتترجم) =====
 let LANG = localStorage.getItem('am_lang') === 'en' ? 'en' : 'ar';
 const I18N = {
-  ar: { tab_news: 'أخبار البطولة', tab_today: 'مباريات اليوم', tab_teams: 'الفرق', tab_matches: 'المباريات', tab_standings: 'الترتيب', tab_bracket: 'الأدوار الإقصائية', tab_stats: 'الإحصائيات', tab_referees: 'الحكام', tab_videos: 'الفيديوهات', tab_awards: 'الجوائز', tab_staff: 'المنظمين', tab_fans: 'الجماهير', tab_finance: '💰 الرسوم', tab_info: 'المعلومات',
+  ar: { tab_news: 'أخبار البطولة', tab_today: 'مباريات اليوم', tab_teams: 'الفرق', tab_matches: 'جدول البطولة', tab_susp: 'الموقوفين', tab_standings: 'الترتيب', tab_bracket: 'الأدوار الإقصائية', tab_stats: 'الإحصائيات', tab_referees: 'الحكام', tab_videos: 'الفيديوهات', tab_awards: 'الجوائز', tab_staff: 'المنظمين', tab_fans: 'الجماهير', tab_finance: '💰 الرسوم', tab_info: 'المعلومات',
     today_title: 'مباريات اليوم', today_empty: 'مفيش مباريات النهارده في البطولة دي.', nav_fixtures: '📅 المباريات', nav_search: '🔎 بحث', nav_settings: '⚙ الإعدادات', settings: 'الإعدادات', back: '→ رجوع',
     sec_account: 'الحساب', sec_lang: 'اللغة', language: 'لغة التطبيق', sec_stats: 'إحصائيات البطولة', pick_tournament: 'اختار البطولة', pick_tournament_ph: 'اختار', stats_hint: 'اختار بطولة عشان تشوف إحصائياتها وتنزلها.',
     login: 'تسجيل الدخول', logout: 'خروج', admins: 'المشرفين', request_admin: 'اطلب صلاحية مشرف', viewer_mode: 'وضع المشاهد', back_admin: 'رجوع لوضع المشرف',
     viewer_banner: 'انت شايف التطبيق كمشاهد: التعديل مقفول لحد ما ترجع لوضع المشرف.' },
-  en: { tab_news: 'Tournament news', tab_today: "Today's matches", tab_teams: 'Teams', tab_matches: 'Matches', tab_standings: 'Standings', tab_bracket: 'Knockout', tab_stats: 'Statistics', tab_referees: 'Referees', tab_videos: 'Videos', tab_awards: 'Awards', tab_staff: 'Organisers', tab_fans: 'Fans', tab_finance: '💰 Finance', tab_info: 'Info',
+  en: { tab_news: 'Tournament news', tab_today: "Today's matches", tab_teams: 'Teams', tab_matches: 'Matches', tab_standings: 'Standings', tab_bracket: 'Knockout', tab_stats: 'Statistics', tab_susp: 'Suspended', tab_referees: 'Referees', tab_videos: 'Videos', tab_awards: 'Awards', tab_staff: 'Organisers', tab_fans: 'Fans', tab_finance: '💰 Finance', tab_info: 'Info',
     today_title: "Today's matches", today_empty: 'No matches today in this tournament.', nav_fixtures: '📅 Fixtures', nav_search: '🔎 Search', nav_settings: '⚙ Settings', settings: 'Settings', back: '← Back',
     sec_account: 'Account', sec_lang: 'Language', language: 'App language', sec_stats: 'Tournament statistics', pick_tournament: 'Choose tournament', pick_tournament_ph: 'choose', stats_hint: 'Choose a tournament to view and export its stats.',
     login: 'Sign in', logout: 'Sign out', admins: 'Admins', request_admin: 'Request admin access', viewer_mode: 'Viewer mode', back_admin: 'Back to admin mode',
@@ -2214,7 +2215,7 @@ function render() {
   applyAccent(view.tid && view.name !== 'home' && view.name !== 'admins' ? db.tournaments.find(x => x.id === view.tid) : null);
   const animate = key !== lastKey;
   lastKey = key;
-  const f = { home: homeView, tournament: tournamentView, match: matchView, team: teamView, player: playerView, fan: fanView, admins: adminsView, display: displayView, fixtures: fixturesView, settings: settingsView, export: exportView, search: searchView }[view.name] || homeView;
+  const f = { home: homeView, tournament: tournamentView, match: matchView, team: teamView, player: playerView, fan: fanView, admins: adminsView, display: displayView, fixtures: fixturesView, settings: settingsView, export: exportView, newT: newTView, search: searchView }[view.name] || homeView;
   const app = $('#app');
   // الصفحات العامة (الرئيسية، المباريات، البحث، الإعدادات، التصدير) الأزرار فيها ظاهرة للكل، والباقي للقراءة بس لغير المشرف
   const PUBLIC_VIEWS = ['home', 'fixtures', 'search', 'settings', 'export'];
@@ -2239,6 +2240,31 @@ function countUp() {
   });
 }
 
+function newTForm() {
+  return can('tournament') ? `
+  <div class="card">
+    <h2>بطولة جديدة</h2>
+    <div class="row">
+      <label style="flex:1;min-width:200px">اسم البطولة<input id="tn" placeholder="مثلاً: بطولة رمضان"></label>
+      <label>الموسم<input id="ts" placeholder="رمضان 2027"></label>
+      <label>قالب سريع<select onchange="applyTpl(this.value)"><option value="">— اختار —</option><option value="cup">4 مجموعات، 2 متأهل، إقصاء</option><option value="two">مجموعتين، 2 متأهل، والمركز الثالث</option></select></label>
+      <label>المجموعات<select id="tg">${[1,2,3,4,5,6,7,8].map(n => `<option ${n === 2 ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+      <label>المتأهلين لكل مجموعة<select id="tq"><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option><option value="4">4</option></select></label>
+      <label>أقل مباريات لأفضل حارس<input id="tb" type="number" value="3" style="width:90px"></label>
+      <label style="flex-direction:row;align-items:center"><input type="checkbox" id="t3"> مباراة المركز الثالث</label>
+    </div>
+    <div class="row" style="margin-top:10px"><button onclick="createT()">إنشاء البطولة</button></div>
+    <p class="muted">عدد المتأهلين الكلي (المجموعات × المتأهلين) لازم يكون قوة 2 (2، 4، 8...) عشان الإقصاء يمشي.</p>
+  </div>` : '';
+}
+
+function newTView() {
+  return `<div class="row" style="justify-content:space-between;margin-bottom:6px"><button class="ghost nav" onclick="back()">${tr('back')}</button></div>
+  <div class="hero"><h1>➕ بطولة جديدة</h1></div>
+  ${newTForm()}`;
+}
+function goNewT() { view = { name: 'newT' }; snd('click'); render(); }
+
 function homeView() {
   const admin = ADMIN();
   // البطولات الشغالة فوق، والمنتهية في قسم لوحده تحت عشان اللي عايز يتابع البطولات القديمة
@@ -2262,21 +2288,7 @@ function homeView() {
   const cards = activeT.map(cardOf).join('') || `<div class="card empty"><span class="ico">🏆</span>${admin ? 'مفيش بطولات لسه. ابدأ بأول بطولة من تحت.' : 'مفيش بطولات شغالة دلوقتي.'}</div>`;
   // البطولات المنتهية بتفضل ظاهرة تحت الشغالة، مش مخبّاة
   const finishedBlock = finishedT.length ? `<h3 style="margin-top:18px">🏁 بطولات انتهت (${finishedT.length})</h3>${finishedT.map(cardOf).join('')}` : '';
-  const create = can('tournament') ? `
-  <div class="card">
-    <h2>بطولة جديدة</h2>
-    <div class="row">
-      <label style="flex:1;min-width:200px">اسم البطولة<input id="tn" placeholder="مثلاً: بطولة رمضان"></label>
-      <label>الموسم<input id="ts" placeholder="رمضان 2027"></label>
-      <label>قالب سريع<select onchange="applyTpl(this.value)"><option value="">— اختار —</option><option value="cup">4 مجموعات، 2 متأهل، إقصاء</option><option value="two">مجموعتين، 2 متأهل، والمركز الثالث</option></select></label>
-      <label>المجموعات<select id="tg">${[1,2,3,4,5,6,7,8].map(n => `<option ${n === 2 ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
-      <label>المتأهلين لكل مجموعة<select id="tq"><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option><option value="4">4</option></select></label>
-      <label>أقل مباريات لأفضل حارس<input id="tb" type="number" value="3" style="width:90px"></label>
-      <label style="flex-direction:row;align-items:center"><input type="checkbox" id="t3"> مباراة المركز الثالث</label>
-    </div>
-    <div class="row" style="margin-top:10px"><button onclick="createT()">إنشاء البطولة</button></div>
-    <p class="muted">عدد المتأهلين الكلي (المجموعات × المتأهلين) لازم يكون قوة 2 (2، 4، 8...) عشان الإقصاء يمشي.</p>
-  </div>` : '';
+  const newBtn = can('tournament') ? `<div class="row" style="margin-bottom:12px"><button onclick="goNewT()">➕ بطولة جديدة</button></div>` : '';
   return `
   <div class="row" style="justify-content:flex-end;margin-bottom:6px"><button class="ghost" onclick="goFixtures()">${tr('nav_fixtures')}</button><button class="ghost" onclick="goSearch()">${tr('nav_search')}</button><button class="ghost" onclick="goSettings()" aria-label="${tr('settings')}" title="${tr('settings')}" style="font-size:20px;padding:6px 14px">⚙</button></div>
   <div class="hero">
@@ -2284,7 +2296,7 @@ function homeView() {
     <p>${admin ? 'أنشئ البطولة وضيف الفرق واللاعبين، والباقي بيتحسب لوحده.' : 'اختار بطولتك وخليك متابع لحظة بلحظة.'}</p>
   </div>
   ${admin ? `<div class="row" style="justify-content:flex-end;margin-bottom:10px"><label class="filebtn">⬆ استعادة نسخة احتياطية<input type="file" accept=".json,application/json" onchange="importBackup(this)" style="display:none"></label></div>` : ''}
-  ${create}
+  ${newBtn}
   ${cards}${finishedBlock}`;
 }
 
@@ -2303,12 +2315,12 @@ function tournamentView() {
   const t = T();
   if (!t) { view = { name: 'home' }; return homeView(); }
   if (!view.tab) view.tab = 'news';
-  const tabs = [['news', tr('tab_news')], ['today', tr('tab_today')], ['teams', tr('tab_teams')], ['matches', tr('tab_matches')], ['standings', tr('tab_standings')], ['bracket', tr('tab_bracket')],
-                ['stats', tr('tab_stats')], ['referees', tr('tab_referees')], ['videos', tr('tab_videos')], ['awards', tr('tab_awards')], ['staff', tr('tab_staff')], ['fans', tr('tab_fans')]];
+  const tabs = [['news', tr('tab_news')], ['standings', tr('tab_standings')], ['today', tr('tab_today')], ['teams', tr('tab_teams')], ['matches', tr('tab_matches')], ['bracket', tr('tab_bracket')],
+                ['stats', tr('tab_stats')], ['susp', tr('tab_susp')], ['referees', tr('tab_referees')], ['videos', tr('tab_videos')], ['awards', tr('tab_awards')], ['staff', tr('tab_staff')], ['fans', tr('tab_fans')]];
   if (can('teams')) tabs.push(['finance', tr('tab_finance')]);
   tabs.push(['info', tr('tab_info')]);
   const bodyFns = { news: newsTab, today: todayTab, info: infoTab, teams: teamsTab, finance: financeTab, fans: fansTab, matches: matchesTab, standings: standingsTab, bracket: bracketTab,
-                 stats: statsTab, referees: refereesTab, videos: videosTab, awards: awardsTab, staff: staffTab };
+                 stats: statsTab, susp: t => suspendedBlock(t) || '<p class="muted">مفيش لاعبين موقوفين دلوقتي.</p>', referees: refereesTab, videos: videosTab, awards: awardsTab, staff: staffTab };
   const body = (bodyFns[view.tab] || newsTab)(t);
   return `
   <div class="row" style="justify-content:space-between;margin-bottom:6px">
@@ -2556,7 +2568,7 @@ function matchRow(t, m) {
 
 function matchesTab(t) {
   const E = can('matches');
-  const susTop = E ? suspendedBlock(t) : '';
+  const susTop = '';
   const hasGroup = t.matches.some(m => m.stage === 'group');
   const tf = view.teamF || '';
   const keep = m => !tf || m.homeTeamId === tf || m.awayTeamId === tf;
@@ -3660,7 +3672,7 @@ function liftSus(sid) {
   logAct(t, `رفع إيقاف ${playerName(t, s.pid)}: ${why}`, { type: 'lift' });
   save();
 }
-function statsTab(t) { return dailyReport(t) + goalBars(t) + suspendedBlock(t) + noticesBlock(t) + fairPlayBlock(t) + gkBlock(t) + topRatedBlock(t) + compareBlock(t) + statsTabBase(t); }
+function statsTab(t) { return dailyReport(t) + goalBars(t) + noticesBlock(t) + fairPlayBlock(t) + gkBlock(t) + topRatedBlock(t) + compareBlock(t) + statsTabBase(t); }
 function statsTabBase(t) {
   const ps = playerStats(t);
   const top = key => ps.filter(x => x[key] > 0).sort((a, b) => b[key] - a[key]).slice(0, 10)
