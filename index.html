@@ -2361,6 +2361,11 @@ function render() {
     if (db.tournaments.some(x => x.id === tid)) view = { name: 'tournament', tid, tab: 'news' };
     window.__deepLinkDone = true;
   }
+  // أول ما البرنامج يفتح: صفحة أخبار البطولة اللي فيها ماتشات النهارده (أو البطولة الشغالة)
+  if (!window.__startDone && db.tournaments.length) {
+    window.__startDone = true;
+    if (view.name === 'home' && !location.hash) { const st = startTournament(); if (st) view = { name: 'tournament', tid: st.id, tab: 'news' }; }
+  }
   if (CLOUD_ON) watchAllFees();
   autoBackupDaily();
   const key = [view.name, view.tab, view.tid, view.mid, view.teamId, view.pid, view.fanId].map(x => x || '').join('|');
@@ -2417,6 +2422,12 @@ function newTView() {
 }
 function goNewT() { view = { name: 'newT' }; snd('click'); render(); }
 
+function startTournament() {
+  const today = dayKey(Date.now());
+  const withToday = db.tournaments.find(t => t.matches.some(m => kickDay(m) === today && m.homeTeamId && m.awayTeamId));
+  if (withToday) return withToday;
+  return db.tournaments.find(t => t.matches.some(m => !m.ended && m.homeTeamId && m.awayTeamId)) || null;
+}
 function homeView() {
   const admin = ADMIN();
   // البطولات الشغالة فوق، والمنتهية في قسم لوحده تحت عشان اللي عايز يتابع البطولات القديمة
@@ -5427,15 +5438,16 @@ function newsTab(t) {
       <textarea id="adBody" rows="2" placeholder="نص الإعلان (اختياري)" style="width:100%;margin-top:8px"></textarea>
       <div class="row" style="margin-top:8px"><button onclick="addAd()">نشر الإعلان</button></div>
     </div>` : '';
-  const all = todayNews(t) + manual + adsList + scorer + voteWinNews(t) + results + next + staffNews(t);
-  return form + adForm + (all || '<div class="empty"><span class="ico">📰</span>مفيش أخبار لسه.</div>');
+  const all = manual + adsList + scorer + voteWinNews(t) + results + next + staffNews(t);
+  return todayNews(t) + form + adForm + (all || '<div class="empty"><span class="ico">📰</span>مفيش أخبار لسه.</div>');
 }
 // صف ماتش في الأخبار: النتيجة ظاهرة، والضغط بيفتح الماتش
 const newsMatchRow = (t, m) => {
   const right = isPlayed(m) ? `${scoreOf(m, 'home')} - ${scoreOf(m, 'away')}` : (m.kickoff ? esc(m.kickoff.slice(11, 16)) : '—');
+  const state = m.ended ? '<span class="tag done">انتهت</span> ' : (isPlayed(m) ? '<span class="tag live">● مباشر</span> ' : '');
   return `<div class="result" style="cursor:pointer" onclick="view={name:'match',tid:'${t.id}',mid:'${m.id}'};render()">
     <span class="res-team">${esc(teamName(t, m.homeTeamId))}</span>
-    <b class="res-score">${m.liveOn ? '🔴 ' : ''}${right}</b>
+    <b class="res-score">${state}${m.liveOn ? '🔴 ' : ''}${right}</b>
     <span class="res-team">${esc(teamName(t, m.awayTeamId))}</span>
   </div>`;
 };
