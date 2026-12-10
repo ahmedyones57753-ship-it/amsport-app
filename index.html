@@ -169,17 +169,20 @@ body.ro #app .cmp select{pointer-events:auto;opacity:1}
 .pl2{width:72px;text-align:center}
 .pj{position:relative;width:58px;height:58px;margin:0 auto}
 .pj svg{width:100%;height:100%;display:block;filter:drop-shadow(0 4px 5px rgba(0,0,0,.6))}
-.pj path.b{fill:#0c0c0f;stroke:#dc2626;stroke-width:2.5;stroke-linejoin:round}
+.pj path.b{fill:var(--sc,#0c0c0f);stroke:#dc2626;stroke-width:2.5;stroke-linejoin:round}
 .pj path.tr{fill:none;stroke:#dc2626;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
 
 .pl2.gk .pj path.tr{stroke:#f5b841}
-.pj-txt{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding-top:8px;font-weight:900;color:#fff;text-shadow:0 1px 2px #000;pointer-events:none}
+.pj-txt{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding-top:8px;font-weight:900;color:var(--tx,#fff);text-shadow:0 1px 2px #000;pointer-events:none}
+.pj-logo{width:30px;height:20px;object-fit:contain;display:block;margin:1px auto}
 .pj-txt b{font-size:8px;max-width:84%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.2}
 .pj-txt i{font-style:normal;font-size:22px;line-height:1;margin-top:3px;text-shadow:0 2px 3px #000}
 .pjp{width:58px;height:70px;object-fit:contain;display:block;margin:0 auto;filter:drop-shadow(0 4px 5px rgba(0,0,0,.6))}
 .pj.tplw{width:64px;height:72px;position:relative;margin:0 auto}
 .tplimg{width:100%;height:100%;object-fit:contain;display:block;filter:drop-shadow(0 4px 5px rgba(0,0,0,.6))}
 .tpl-n{position:absolute;left:0;right:0;transform:translateY(-50%);text-align:center;font-size:8px;font-weight:900;text-shadow:0 1px 2px #000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 2px}
+.tpl-sp{position:absolute;left:0;right:0;top:9%;transform:translateY(-50%);text-align:center;font-size:7px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 2px #000}
+.tpl-logo{position:absolute;left:50%;transform:translate(-50%,-50%);height:13%;width:auto;max-width:50%;object-fit:contain}
 .tpl-num{position:absolute;left:0;right:0;transform:translateY(-50%);text-align:center;font-size:20px;font-weight:900;line-height:1;text-shadow:0 2px 3px #000}
 .pl2 .pn{margin:3px auto 0;max-width:72px;background:#0b0b0d;border:1.5px solid #dc2626;border-bottom-width:3px;border-radius:6px;color:#fff;font-size:10px;font-weight:800;padding:2px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 2px 6px rgba(0,0,0,.5)}
 .tcard{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
@@ -2239,8 +2242,17 @@ function addReferee() {
 }
 
 /* ---- تعديل الفريق والحكم ---- */
+function pickSponsorLogo(input) {
+  imgFrom(input.files && input.files[0], 200, true).then(u => {
+    if (!u) return;
+    pend.spLogo = u;
+    input.parentElement.classList.add('picked');
+    notify('اللوجو اتاخد ✅', 'ok');
+  });
+}
 function editTeam(id) {
   if (!can('teams')) return notify('مش مسموحلك تعدّل الفرق');
+  delete pend.spLogo;
   const tm = T().teams.find(x => x.id === id);
   if (!tm) return;
   $('#modal').innerHTML = `<div class="sheet">
@@ -2250,6 +2262,8 @@ function editTeam(id) {
     <label style="margin-top:6px">المنطقة / الحي<input id="etArea" value="${esc(tm.area || '')}"></label>
     <label style="margin-top:6px">المدرب / المسئول<input id="etManager" value="${esc(tm.manager || '')}"></label>
     <label style="margin-top:6px;flex-direction:row;align-items:center">لون الفريق<input id="etColor" type="color" value="${esc(tm.color || '#e11d1d')}" style="width:60px"></label>
+    <label style="margin-top:6px">راعي الفريق (اسمه يظهر على التشيرت)<input id="etSpName" value="${esc((tm.sponsor && tm.sponsor.name) || '')}"></label>
+    <div class="row" style="margin-top:6px"><label class="filebtn">🏷️ لوجو الراعي<input type="file" accept="image/*" onchange="pickSponsorLogo(this)" style="display:none"></label><span class="muted" style="font-size:12px">${tm.sponsor && tm.sponsor.logo ? 'فيه لوجو محفوظ' : 'مفيش لوجو'}</span></div>
     <div class="row" style="margin-top:12px"><button onclick="saveTeamEdit('${id}')">حفظ</button><button class="ghost" onclick="closeModal()">إلغاء</button></div>
   </div>`;
   $('#modal').classList.add('show');
@@ -2264,6 +2278,11 @@ function saveTeamEdit(id) {
     name, short: $('#etShort').value.trim(), area: $('#etArea').value.trim(),
     manager: $('#etManager').value.trim(), color: $('#etColor').value
   });
+  // راعي الفريق: الاسم واللوجو (اللوجو بيفضل لو مفيش تغيير)
+  const spName = ($('#etSpName').value || '').trim();
+  const sp = Object.assign({}, tm.sponsor || {}, { name: spName });
+  if (pend.spLogo) { sp.logo = pend.spLogo; delete pend.spLogo; }
+  if (sp.name || sp.logo) tm.sponsor = sp; else delete tm.sponsor;
   closeModal(); notify('الفريق اتحفظ ✅', 'ok'); save();
 }
 function editReferee(id) {
@@ -2918,10 +2937,10 @@ function cycleLineup(mid, pid) {
 }
 // شكل الملعب: قميص بلون الفريق واسمه عليه، واسم اللاعب تحته، واللوجو متغيّر لاسم الفريق. لو اللاعب عنده صورة بدون خلفية بتظهر بدل القميص
 // القالب: اللاعب يعتمد على قالب الفريق في الماتش، ولو مفيش يبقى القالب الافتراضي للبطولة
-const lineupTplOf = (t, L) => (L && L.tpl !== undefined ? L.tpl : ((t.designs && t.designs.lineupTpl) || ''));
+const lineupTplOf = (t, L) => (L && L.tpl !== undefined ? L.tpl : (gd().lineupTpl || ''));
 const SHIRT_BODY = 'M32 10 Q50 22 68 10 L92 24 L84 44 L74 40 L74 92 L26 92 L26 40 L16 44 L8 24 Z';
-function pitchHTML(t, m, tid, L) {
-  const tm = teamOf(t, tid);
+// أماكن اللاعبين على الملعب (نسب ٪): بتتستخدم في الشاشة والتصدير
+function lineupSlots(t, m, tid, L) {
   const size = teamSizeOf(t);
   const formation = L.formation || defaultFormation(size);
   const gkId = tid === m.homeTeamId ? m.homeGkId : m.awayGkId;
@@ -2932,25 +2951,6 @@ function pitchHTML(t, m, tid, L) {
   const rank = pid => { const p = t.players.find(x => x.id === pid); if (!p) return 1; return p.position === 'FWD' ? 2 : p.position === 'DEF' ? 0 : p.position === 'GK' ? -1 : 1; };
   const order = field.slice().sort((a, b) => rank(b) - rank(a));
   const top = lines.slice().reverse();
-  const tpl = shirtOf(t, lineupTplOf(t, L));
-  const card = (pid, isGk) => {
-    const pl = t.players.find(x => x.id === pid) || {};
-    if (tpl) return `<div class="pl2${isGk ? ' gk' : ''}"><div class="pj tplw"><img class="tplimg" src="${esc(tpl.img)}" alt="">
-      <span class="tpl-n" style="top:${tpl.nameY}%;color:${esc(tpl.color)}">${esc(playerName(t, pid))}</span>
-      <span class="tpl-num" style="top:${tpl.numY}%;color:${esc(tpl.color)}">${esc(pl.shirt || '')}</span></div></div>`;
-    // التشكيلة بالتشيرت من ضهره بس: اسم الفريق فوق ورقم القميص كبير
-    const face = `<div class="pj"><svg viewBox="0 0 100 100" aria-hidden="true">
-          <defs>
-            <pattern id="pjs" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(40)"><rect width="5" height="14" fill="#dc2626" opacity=".55"/></pattern>
-            <clipPath id="pjc"><path d="${SHIRT_BODY}"/></clipPath>
-          </defs>
-          <path class="b" d="${SHIRT_BODY}"/>
-          <rect x="0" y="0" width="100" height="100" fill="url(#pjs)" clip-path="url(#pjc)"/>
-          <path class="tr" d="M34 11 Q50 19 66 11 M8 24 L16 44 M92 24 L84 44 M74 40 L74 92 M26 40 L26 92"/>
-        </svg>
-          <div class="pj-txt"><b>${esc(tm.name || '')}</b><i>${esc(pl.shirt || '')}</i></div></div>`;
-    return `<div class="pl2${isGk ? ' gk' : ''}">${face}<div class="pn">${esc(playerName(t, pid))}</div></div>`;
-  };
   const put = [];
   let idx = 0;
   const R = top.length;
@@ -2959,6 +2959,41 @@ function pitchHTML(t, m, tid, L) {
     for (let j = 0; j < cnt; j++) put.push({ pid: order[idx++], x: (j + 1) * 100 / (cnt + 1), y });
   });
   if (gk) put.push({ pid: gk, x: 50, y: 90, gk: true });
+  return put;
+}
+function pitchHTML(t, m, tid, L) {
+  const tm = teamOf(t, tid);
+  const size = teamSizeOf(t);
+  const formation = L.formation || defaultFormation(size);
+  const gkId = tid === m.homeTeamId ? m.homeGkId : m.awayGkId;
+  const gk = L.starters.includes(gkId) ? gkId : L.starters[0];
+  const field = L.starters.filter(x => x !== gk);
+  const tpl = shirtOf(t, lineupTplOf(t, L));
+  const tplGkOn = shirtOf(t, gd()[tid === m.homeTeamId ? 'gkHome' : 'gkAway']);
+  const card = (pid, isGk) => {
+    const pl = t.players.find(x => x.id === pid) || {};
+    const tt = isGk && tplGkOn ? tplGkOn : tpl;
+    if (tt) return `<div class="pl2${isGk ? ' gk' : ''}"><div class="pj tplw"><img class="tplimg" src="${esc(tt.img)}" alt="">
+      ${tm.sponsor && tm.sponsor.name ? `<span class="tpl-sp" style="color:${esc(tt.color)}">${esc(tm.sponsor.name)}</span>` : ''}
+      ${tm.sponsor && tm.sponsor.logo ? `<img class="tpl-logo" src="${esc(tm.sponsor.logo)}" alt="" style="top:${Math.max(0, tt.numY - 13)}%">` : ''}
+      <span class="tpl-num" style="top:${tt.numY}%;color:${esc(tt.color)}">${esc(pl.shirt || '')}</span></div>
+      <div class="pn">${esc(playerName(t, pid))}</div></div>`;
+    // التشكيلة بالتشيرت من ضهره بس: اسم الفريق فوق ورقم القميص كبير
+    const sideCol = shirtColOf(m, tid);
+    const sp = tm.sponsor || {};
+    const face = `<div class="pj" style="--sc:${esc(sideCol)};--tx:${onColor(sideCol)}"><svg viewBox="0 0 100 100" aria-hidden="true">
+          <defs>
+            <pattern id="pjs" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(40)"><rect width="5" height="14" fill="#dc2626" opacity=".55"/></pattern>
+            <clipPath id="pjc"><path d="${SHIRT_BODY}"/></clipPath>
+          </defs>
+          <path class="b" d="${SHIRT_BODY}"/>
+          <rect x="0" y="0" width="100" height="100" fill="url(#pjs)" clip-path="url(#pjc)"/>
+          <path class="tr" d="M34 11 Q50 19 66 11 M8 24 L16 44 M92 24 L84 44 M74 40 L74 92 M26 40 L26 92"/>
+        </svg>
+          <div class="pj-txt"><b>${esc(sp.name || tm.name || '')}</b>${sp.logo ? `<img class="pj-logo" src="${esc(sp.logo)}" alt="">` : ''}<i>${esc(pl.shirt || '')}</i></div></div>`;
+    return `<div class="pl2${isGk ? ' gk' : ''}">${face}<div class="pn">${esc(playerName(t, pid))}</div></div>`;
+  };
+  const put = lineupSlots(t, m, tid, L);
   const items = put.map(p => `<div style="position:absolute;left:${p.x}%;top:${p.y}%;transform:translate(-50%,-50%)">${card(p.pid, p.gk)}</div>`).join('');
   const empty = can('matches') ? 'ضيف الأساسيين من تحت' : 'التشكيلة لسه منزلتش';
   return `<div class="pitch2">
@@ -2985,7 +3020,7 @@ function lineupCard(t, m) {
     const bench = L.subs.map(pid => `<span class="bench-p">${esc(playerName(t, pid))}</span>`).join('') || '<span class="muted">مفيش بدلاء</span>';
     const tplCur = lineupTplOf(t, L);
     const tplSel = E
-      ? `<label style="flex-direction:row;align-items:center;gap:6px;font-size:12px">🎨 القالب<select onchange="setLineupTpl('${m.id}','${tid}',this.value)"><option value="">التشيرت الافتراضي</option>${((t.designs && t.designs.shirts) || []).map(sh => `<option value="${sh.id}" ${tplCur === sh.id ? 'selected' : ''}>${esc(sh.name)}</option>`).join('')}</select></label>`
+      ? `<label style="flex-direction:row;align-items:center;gap:6px;font-size:12px">🎨 القالب<select onchange="setLineupTpl('${m.id}','${tid}',this.value)"><option value="">التشيرت الافتراضي</option>${gd().shirts.map(sh => `<option value="${sh.id}" ${tplCur === sh.id ? 'selected' : ''}>${esc(sh.name)}</option>`).join('')}</select></label>`
       : '';
     return `<div class="lu">
       <div class="row" style="justify-content:space-between">
@@ -4344,8 +4379,20 @@ function goSettings() { view = { name: 'settings' }; snd('click'); render(); }
 // ===== قسم التصميمات: قوالب التشيرت (صورة + اسم اللاعب ورقمه) وتشكيلة اللقاء =====
 function goDesigns() { view = { name: 'designs', tid: view.tid }; snd('click'); render(); }
 function setDesignTid(v) { view = { name: 'designs', tid: v || null }; render(); }
-const designsOf = t => { if (!t.designs) t.designs = { shirts: [], lineupTpl: '' }; t.designs.shirts = t.designs.shirts || []; return t.designs; };
-const shirtOf = (t, id) => (id && t && t.designs && (t.designs.shirts || []).find(x => x.id === id)) || null;
+// التصميمات على مستوى البرنامج كله مش بطولة معينة. أول مرة بتاخد اللي اتعمل قبل كده من أول بطولة
+const gd = () => {
+  if (!db.designs) { const src = db.tournaments.find(t => t.designs); db.designs = src ? clone(src.designs) : {}; }
+  const d = db.designs;
+  d.shirts = d.shirts || []; d.saved = d.saved || []; d.lineupTpl = d.lineupTpl || '';
+  d.colHome = d.colHome || '#0c0c0f'; d.colAway = d.colAway || '#f5f5f5';
+  d.gkHome = d.gkHome || ''; d.gkAway = d.gkAway || '';
+  return d;
+};
+const designsOf = () => gd();
+// لون الكتابة على التشيرت: فاتح على اللون الغامق وغامق على الفاتح
+const onColor = hex => { const h = String(hex || '').replace('#', ''); if (h.length !== 6) return '#ffffff'; const r = parseInt(h.slice(0, 2), 16), g = parseInt(h.slice(2, 4), 16), b = parseInt(h.slice(4, 6), 16); return (r * 299 + g * 587 + b * 114) / 1000 > 150 ? '#0b0b0d' : '#ffffff'; };
+const shirtColOf = (m, tid) => (tid === m.homeTeamId ? gd().colHome : gd().colAway);
+const shirtOf = (t, id) => (id && gd().shirts.find(x => x.id === id)) || null;
 function pickShirtImg(input) {
   imgFrom(input.files && input.files[0], 300, true).then(u => {
     if (!u) return;
@@ -4385,6 +4432,177 @@ function setLineupTpl(mid, tid, val) {
   m.lineups[tid] = Object.assign({ starters: [], subs: [] }, m.lineups[tid] || {}, { tpl: val || '' });
   save();
 }
+// ===== تصميم التشكيلة: لون الملعب، والمعاينة، والتصدير كصورة، وحفظ التصميم عشان تعدّله بعدين =====
+const DSG_DEFAULT = { bg: '#1f0b0b', stripe: '#2a1010', line: '#ffffff' };
+function dsgCur(t) {
+  if (!view.dsg) {
+    const m0 = t.matches.find(x => x.homeTeamId && x.awayTeamId) || null;
+    view.dsg = { id: null, name: '', mid: m0 ? m0.id : '', side: 'home', tpl: '', ...DSG_DEFAULT };
+  }
+  return view.dsg;
+}
+function dsgSet(field, val) { const t = T(); if (!t) return; const d = dsgCur(t); d[field] = val; if (field === 'mid') d.tpl = d.tpl || ''; render(); }
+function dsgNew() { view.dsg = null; render(); }
+function dsgEdit(id) {
+  const t = T(), rec = designsOf(t).saved.find(x => x.id === id);
+  if (!rec) return;
+  view.tid = rec.tid || view.tid;
+  view.dsg = { id: rec.id, name: rec.name, mid: rec.mid, side: rec.side, tpl: rec.cfg.tpl || '', bg: rec.cfg.bg, stripe: rec.cfg.stripe, line: rec.cfg.line };
+  render();
+}
+function dsgDel(id) {
+  const t = T(); if (!t || !confirm('تمسح التصميم ده؟')) return;
+  const d = designsOf(t); d.saved = d.saved.filter(x => x.id !== id);
+  if (view.dsg && view.dsg.id === id) view.dsg = null;
+  save();
+}
+function dsgCanvasCfg(t) {
+  const d = dsgCur(t);
+  return { bg: d.bg || DSG_DEFAULT.bg, stripe: d.stripe || DSG_DEFAULT.stripe, line: d.line || DSG_DEFAULT.line, tpl: d.tpl || gd().lineupTpl || '' };
+}
+function dsgMatch(t) { const d = dsgCur(t); return t.matches.find(x => x.id === d.mid) || null; }
+async function drawLineupDesign(cv, t, m, side, cfg) {
+  const W = cv.width, H = cv.height, ctx = cv.getContext('2d');
+  const tid = side === 'away' ? m.awayTeamId : m.homeTeamId;
+  const tm = teamOf(t, tid), L = lineupOf(m, tid);
+  const formation = L.formation || defaultFormation(teamSizeOf(t));
+  const tpl = shirtOf(t, cfg.tpl);
+  const tplImg = tpl ? await loadImg(tpl.img) : null;
+  const sp = tm.sponsor || {};
+  const spImg = sp.logo ? await loadImg(sp.logo) : null;
+  const sideCol = shirtColOf(m, tid), txtCol = onColor(sideCol);
+  try { if (document.fonts) await document.fonts.load('900 40px Cairo'); } catch (e) {}
+  const font = px => `900 ${px}px Cairo, Tahoma, sans-serif`;
+  // الملعب
+  ctx.fillStyle = cfg.bg; ctx.fillRect(0, 0, W, H);
+  for (let i = 0; i < 12; i += 2) { ctx.fillStyle = cfg.stripe; ctx.fillRect(0, i * H / 12, W, H / 12); }
+  ctx.strokeStyle = cfg.line; ctx.fillStyle = cfg.line; ctx.lineWidth = 6; ctx.globalAlpha = 0.55;
+  ctx.strokeRect(W * 0.04, H * 0.03, W * 0.92, H * 0.94);
+  ctx.beginPath(); ctx.moveTo(W * 0.04, H / 2); ctx.lineTo(W * 0.96, H / 2); ctx.stroke();
+  ctx.beginPath(); ctx.arc(W / 2, H / 2, W * 0.12, 0, Math.PI * 2); ctx.stroke();
+  ctx.strokeRect(W * 0.24, H * 0.03, W * 0.52, H * 0.16); ctx.strokeRect(W * 0.24, H * 0.81, W * 0.52, H * 0.16);
+  ctx.globalAlpha = 1;
+  // اسم الفريق (فوق على الشمال) والتشكيل (فوق على اليمين)
+  const badge = (txt, x, align, fill, border) => {
+    ctx.font = font(40); const w = Math.min(W * 0.42, ctx.measureText(txt).width + 60);
+    const bx = align === 'left' ? x : x - w;
+    ctx.fillStyle = fill; ctx.strokeStyle = border; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.roundRect ? ctx.roundRect(bx, 30, w, 84, 18) : ctx.rect(bx, 30, w, 84); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(txt, bx + w / 2, 72, w - 24);
+  };
+  badge(tm.name || '—', 40, 'left', '#b91c1c', '#dc2626');
+  badge(formation, W - 40, 'right', '#0b0b0d', '#ef4444');
+  // اللاعبين
+  const slots = lineupSlots(t, m, tid, L);
+  const gkTplC = shirtOf(t, gd()[side === 'away' ? 'gkAway' : 'gkHome']);
+  const gkImgC = gkTplC ? await loadImg(gkTplC.img) : null;
+  slots.forEach(sl => {
+    const x = W * sl.x / 100, y = H * sl.y / 100;
+    const pl = t.players.find(p => p.id === sl.pid) || {};
+    const nm = playerName(t, sl.pid);
+    const useT = sl.gk && gkTplC && gkImgC ? { tp: gkTplC, img: gkImgC } : (tpl && tplImg ? { tp: tpl, img: tplImg } : null);
+    let plateY = y + 100;
+    if (useT) {
+      const { tp, img } = useT;
+      const bw = 250, bh = 280, k = Math.min(bw / img.width, bh / img.height);
+      const w = img.width * k, h = img.height * k;
+      ctx.drawImage(img, x - w / 2, y - h / 2, w, h);
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      if (sp.name) { ctx.fillStyle = tp.color || '#ffffff'; ctx.font = font(24); ctx.fillText(sp.name, x, y - h / 2 + h * 0.09, w); }
+      if (spImg) { const lh = h * 0.13, lw = Math.min(w * 0.5, lh * spImg.width / spImg.height); ctx.drawImage(spImg, x - lw / 2, y - h / 2 + h * (tp.numY - 13) / 100 - lh / 2, lw, lh); }
+      ctx.fillStyle = tp.color || '#ffffff'; ctx.font = font(96); ctx.fillText(pl.shirt || '', x, y - h / 2 + h * tp.numY / 100);
+      plateY = y + h / 2 + 6;
+    } else {
+      // التشيرت من ضهره: اسم الفريق فوق والرقم كبير
+      ctx.save(); ctx.translate(x - 110, y - 120); ctx.scale(2.2, 2.2);
+      const body = new Path2D(SHIRT_BODY);
+      ctx.fillStyle = sideCol; ctx.fill(body);
+      ctx.save(); ctx.clip(body); ctx.strokeStyle = 'rgba(220,38,38,.55)'; ctx.lineWidth = 5;
+      for (let i = -60; i < 160; i += 14) { ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i + 100, 100); ctx.stroke(); }
+      ctx.restore();
+      ctx.strokeStyle = sl.gk ? '#f5b841' : '#dc2626'; ctx.lineWidth = 2.6; ctx.lineJoin = 'round';
+      ctx.stroke(body);
+      ctx.beginPath(); ctx.moveTo(34, 11); ctx.quadraticCurveTo(50, 19, 66, 11); ctx.lineWidth = 3.5; ctx.stroke();
+      ctx.restore();
+      ctx.fillStyle = txtCol; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.font = font(30); ctx.fillText(sp.name || tm.name || '', x, y - 84, 170);
+      if (spImg) { const lh = 52, lw = Math.min(120, lh * spImg.width / spImg.height); ctx.drawImage(spImg, x - lw / 2, y - 62 - lh / 2 + 8, lw, lh); }
+      ctx.font = font(104); ctx.fillText(pl.shirt || '', x, y + 22);
+    }
+    // اسم اللاعب تحت التشيرت دايماً
+    ctx.fillStyle = '#0b0b0d'; ctx.strokeStyle = '#dc2626'; ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x - 130, plateY, 260, 70, 12) : ctx.rect(x - 130, plateY, 260, 70); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#ffffff'; ctx.font = font(38); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(nm, x, plateY + 35, 240);
+  });
+  return cv;
+}
+function dsgCanvas() { const c = document.createElement('canvas'); c.width = 1080; c.height = 1440; return c; }
+async function dsgPreview() {
+  const t = T(); if (!t) return;
+  const m = dsgMatch(t); if (!m) return notify('اختار ماتش الأول');
+  const d = dsgCur(t);
+  $('#modal').innerHTML = `<div class="sheet"><h2>👁 معاينة التصميم</h2>
+    <canvas id="dgCv" width="1080" height="1440" style="width:100%;height:auto;border-radius:14px;border:1px solid var(--line)"></canvas>
+    <div class="row" style="margin-top:10px"><button class="ghost" onclick="closeModal()">إغلاق</button></div></div>`;
+  $('#modal').classList.add('show');
+  await drawLineupDesign($('#dgCv'), t, m, d.side, dsgCanvasCfg(t));
+}
+async function dsgExport() {
+  const t = T(); if (!t) return;
+  const m = dsgMatch(t); if (!m) return notify('اختار ماتش الأول');
+  const d = dsgCur(t), cfg = dsgCanvasCfg(t);
+  const name = (d.name || '').trim() || `${teamName(t, d.side === 'away' ? m.awayTeamId : m.homeTeamId)} - ${matchLabel(t, m.id)}`;
+  const cv = await drawLineupDesign(dsgCanvas(), t, m, d.side, cfg);
+  // حفظ التصميم عشان تعدّله بعدين (الإعدادات بس، مش الصورة)
+  const store = designsOf(t);
+  const rec = { id: d.id || uid(), name, tid: t.id, mid: m.id, side: d.side, cfg: { bg: cfg.bg, stripe: cfg.stripe, line: cfg.line, tpl: cfg.tpl }, at: Date.now() };
+  const i = store.saved.findIndex(x => x.id === rec.id);
+  if (i >= 0) store.saved[i] = rec; else store.saved.push(rec);
+  d.id = rec.id; d.name = name;
+  cv.toBlob(blob => {
+    if (!blob) return notify('التصدير مانجحش، جرب تاني');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = name.replace(/[\\/:*?"<>|]/g, ' ') + '.png';
+    document.body.appendChild(a); a.click(); a.remove();
+    notify('التصميم اتصدر واتحفظ ✅', 'ok');
+  }, 'image/png');
+  save();
+}
+function dsgSection(t) {
+  const d = dsgCur(t), store = designsOf(t);
+  const matches = t.matches.filter(x => x.homeTeamId && x.awayTeamId);
+  const mOpts = matches.map(x => `<option value="${x.id}" ${x.id === d.mid ? 'selected' : ''}>${esc(matchLabel(t, x.id))}</option>`).join('');
+  const m = dsgMatch(t);
+  const tplOpts = `<option value="">التشيرت الافتراضي</option>` + store.shirts.map(sh => `<option value="${sh.id}" ${d.tpl === sh.id ? 'selected' : ''}>${esc(sh.name)}</option>`).join('');
+  const saved = store.saved.slice().sort((a, b) => b.at - a.at).map(r => `<div class="match" style="cursor:default">
+      <div class="t"><b>${esc(r.name)}</b><div class="muted" style="font-size:12px">${esc(r.side === 'away' ? 'الفريق التاني' : 'الفريق الأول')}</div></div>
+      <div class="row" style="gap:6px"><button class="ghost" onclick="dsgEdit('${r.id}')">✏️ تعديل</button><button class="ghost" onclick="dsgDel('${r.id}')">حذف</button></div></div>`).join('') || '<p class="muted">مفيش تصميمات محفوظة لسه.</p>';
+  return `<div class="card sub" style="margin-bottom:12px"><h3 style="margin-top:0">🏟️ تصميم التشكيلة</h3>
+    <div class="row" style="flex-wrap:wrap">
+      <label style="flex:1;min-width:200px">الماتش<select onchange="dsgSet('mid',this.value)">${mOpts || '<option value="">مفيش ماتشات فيها فريقين</option>'}</select></label>
+      <label>الفريق<select onchange="dsgSet('side',this.value)">
+        <option value="home" ${d.side !== 'away' ? 'selected' : ''}>${esc(m ? teamName(t, m.homeTeamId) : 'الأول')}</option>
+        <option value="away" ${d.side === 'away' ? 'selected' : ''}>${esc(m ? teamName(t, m.awayTeamId) : 'التاني')}</option></select></label>
+      <label>القالب<select onchange="dsgSet('tpl',this.value)">${tplOpts}</select></label>
+    </div>
+    <div class="row" style="flex-wrap:wrap;margin-top:8px">
+      <label>لون الملعب<input type="color" value="${esc(d.bg)}" onchange="dsgSet('bg',this.value)" style="width:60px;height:38px"></label>
+      <label>لون الخطوط الفاتحة<input type="color" value="${esc(d.stripe)}" onchange="dsgSet('stripe',this.value)" style="width:60px;height:38px"></label>
+      <label>لون الخطوط<input type="color" value="${esc(d.line)}" onchange="dsgSet('line',this.value)" style="width:60px;height:38px"></label>
+      <label style="flex:1;min-width:160px">اسم التصميم<input value="${esc(d.name)}" placeholder="اختياري" onchange="dsgSet('name',this.value)"></label>
+    </div>
+    <div class="row" style="margin-top:10px;gap:6px;flex-wrap:wrap">
+      <button class="ghost" onclick="dsgPreview()">👁 معاينة</button>
+      <button onclick="dsgExport()">⬇ تصدير وحفظ</button>
+      ${d.id ? '<button class="ghost" onclick="dsgNew()">+ تصميم جديد</button>' : ''}
+    </div>
+    <h3>📁 التصميمات المحفوظة (${store.saved.length})</h3>${saved}
+  </div>`;
+}
+function setGkTpl(side, v) { const d = gd(); if (side === 'away') d.gkAway = v || ''; else d.gkHome = v || ''; save(); }
+function setShirtCol(side, v) { const d = gd(); if (side === 'away') d.colAway = v || '#f5f5f5'; else d.colHome = v || '#0c0c0f'; save(); }
 function designsView() {
   const admin = can('tournament');
   const opts = db.tournaments.map(t => `<option value="${t.id}" ${view.tid === t.id ? 'selected' : ''}>${esc(t.name)}</option>`).join('');
@@ -4422,7 +4640,20 @@ function designsView() {
     <p class="muted" style="font-size:12px">القالب الافتراضي للتشكيلة. تقدر تغيره لكل فريق من جوه الماتش.</p>
     <label>القالب الافتراضي<select onchange="setLineupDefault(this.value)"><option value="">التشيرت الأسود الافتراضي</option>${d.shirts.map(sh => `<option value="${sh.id}" ${d.lineupTpl === sh.id ? 'selected' : ''}>${esc(sh.name)}</option>`).join('')}</select></label></div>`;
   const soon = `<div class="card sub" style="margin-bottom:12px"><h3 style="margin-top:0">🏅 جائزة رجل المباراة</h3><p class="muted">قريباً.</p></div>`;
-  return head + `<h3>👕 قوالب التشيرت (${d.shirts.length})</h3>${list}${addForm}${lineupSec}${soon}`;
+  const colSec = `<div class="card sub" style="margin-bottom:12px"><h3 style="margin-top:0">🎽 ألوان التشيرت الافتراضي</h3>
+    <p class="muted" style="font-size:12px">الفريق صاحب الملعب ليه لون، والفريق الضيف لون تاني.</p>
+    <div class="row" style="flex-wrap:wrap">
+      <label>صاحب الملعب<input type="color" value="${esc(d.colHome)}" onchange="setShirtCol('home',this.value)" style="width:60px;height:38px"></label>
+      <label>الفريق الضيف<input type="color" value="${esc(d.colAway)}" onchange="setShirtCol('away',this.value)" style="width:60px;height:38px"></label>
+    </div></div>`;
+  const gkOpts = id => `<option value="">نفس تشيرت الفريق</option>` + d.shirts.map(sh => `<option value="${sh.id}" ${id === sh.id ? 'selected' : ''}>${esc(sh.name)}</option>`).join('');
+  const gkSec = `<div class="card sub" style="margin-bottom:12px"><h3 style="margin-top:0">🧤 تشيرت حارس المرمى</h3>
+    <p class="muted" style="font-size:12px">اختار قالب لحارس كل فريق. لو سبته على "نفس تشيرت الفريق" الحارس بيلبس نفس تشيرت باقي اللاعبين.</p>
+    <div class="row" style="flex-wrap:wrap">
+      <label style="flex:1;min-width:180px">حارس صاحب الملعب<select onchange="setGkTpl('home',this.value)">${gkOpts(d.gkHome)}</select></label>
+      <label style="flex:1;min-width:180px">حارس الفريق الضيف<select onchange="setGkTpl('away',this.value)">${gkOpts(d.gkAway)}</select></label>
+    </div></div>`;
+  return head + `<h3>👕 قوالب التشيرت (${d.shirts.length})</h3>${list}${addForm}${colSec}${gkSec}${lineupSec}${dsgSection(t)}${soon}`;
 }
 function goExport() { view = { name: 'export', tid: view.tid }; snd('click'); render(); }
 function exportView() {
