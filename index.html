@@ -2115,7 +2115,7 @@ function render() {
   applyAccent(view.tid && view.name !== 'home' && view.name !== 'admins' ? db.tournaments.find(x => x.id === view.tid) : null);
   const animate = key !== lastKey;
   lastKey = key;
-  const f = { home: homeView, tournament: tournamentView, match: matchView, team: teamView, player: playerView, fan: fanView, admins: adminsView, display: displayView }[view.name] || homeView;
+  const f = { home: homeView, tournament: tournamentView, match: matchView, team: teamView, player: playerView, fan: fanView, admins: adminsView, display: displayView, fixtures: fixturesView, settings: settingsView }[view.name] || homeView;
   const app = $('#app');
   document.body.classList.toggle('ro', !ADMIN());
   app.classList.toggle('anim', animate);
@@ -2177,6 +2177,7 @@ function homeView() {
     <p class="muted">عدد المتأهلين الكلي (المجموعات × المتأهلين) لازم يكون قوة 2 (2، 4، 8...) عشان الإقصاء يمشي.</p>
   </div>` : '';
   return `
+  <div class="row" style="justify-content:flex-end;margin-bottom:6px"><button class="ghost" onclick="goFixtures()">📅 المباريات</button>${admin ? '<button class="ghost" onclick="goSettings()">⚙ الإعدادات</button>' : ''}</div>
   <div class="hero">
     <h1>${admin ? 'يلا نبدأ بطولة 🔥' : 'بطولات Am Sport 🏆'}</h1>
     <p>${admin ? 'أنشئ البطولة وضيف الفرق واللاعبين، والباقي بيتحسب لوحده.' : 'اختار بطولتك وخليك متابع لحظة بلحظة.'}</p>
@@ -3899,6 +3900,164 @@ function displayView() {
     <div class="dsp-title">${esc(t.name)} · ${esc(STAGE[m.stage] || '')}</div>
     <div class="dsp-row">${names[0]}<span class="dsp-score">${scoreOf(m, 'home')} - ${scoreOf(m, 'away')}</span>${names[1]}</div>
     <div class="dsp-clock" data-clock="${m.id}">${esc(clockLabel(t, m))}</div>
+  </div>`;
+}
+// ===== صفحة المباريات (اليوم والشهر) والإعدادات (نسخ احتياطية واستعادة) =====
+const pad2 = n => String(n).padStart(2, '0');
+const dayKey = ms => { const x = new Date(ms); return x.getFullYear() + '-' + pad2(x.getMonth() + 1) + '-' + pad2(x.getDate()); };
+const kickDay = m => (m.kickoff || '').slice(0, 10);
+function allFixtures() {
+  const out = [];
+  db.tournaments.forEach(t => (t.matches || []).forEach(m => { if (m.kickoff) out.push({ t, m, day: kickDay(m) }); }));
+  return out.sort((a, b) => a.m.kickoff.localeCompare(b.m.kickoff));
+}
+function goFixtures() { view = { name: 'fixtures' }; snd('click'); render(); }
+function goSettings() { view = { name: 'settings' }; snd('click'); render(); }
+function toggleFxPick(tid) {
+  const cur = view.fxPick || [];
+  view.fxPick = cur.includes(tid) ? cur.filter(x => x !== tid) : [...cur, tid];
+  render();
+}
+function setFxDay(key) { view.fxDay = key; render(); }
+function shiftFxMonth(d) {
+  const [y, mo] = (view.fxMonth || dayKey(Date.now()).slice(0, 7)).split('-').map(Number);
+  const nd = new Date(y, mo - 1 + d, 1);
+  view.fxMonth = nd.getFullYear() + '-' + pad2(nd.getMonth() + 1);
+  render();
+}
+function fxRow(t, m) {
+  const tail = isPlayed(m) ? `${m.homeScore} - ${m.awayScore}` : new Date(m.kickoff).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+  return `<div class="match" style="cursor:pointer" onclick="view={name:'match',tid:'${t.id}',mid:'${m.id}'};render()">
+    <div class="t"><b>${esc(matchLabel(t, m.id))}</b><div class="muted" style="font-size:12px">${esc(t.name)}${m.venue ? ' · ' + esc(m.venue) : ''}</div></div>
+    <span class="tag">${esc(tail)}</span></div>`;
+}
+function fixturesView() {
+  const today = dayKey(Date.now());
+  const selDay = view.fxDay || today;
+  const month = view.fxMonth || selDay.slice(0, 7);
+  const picked = view.fxPick || [];
+  const inPick = t => !picked.length || picked.includes(t.id);
+  const list = allFixtures().filter(x => inPick(x.t));
+  const todayList = list.filter(x => x.day === today);
+  const chips = db.tournaments.map(t => `<button class="tabbtn ${inPick(t) && picked.length ? 'on' : ''}" onclick="toggleFxPick('${t.id}')">${esc(t.name)}</button>`).join('')
+    || '<span class="muted">مفيش بطولات لسه</span>';
+  const [y, mo] = month.split('-').map(Number);
+  const days = new Date(y, mo, 0).getDate();
+  const offset = (new Date(y, mo - 1, 1).getDay() + 1) % 7; // الأسبوع بيبدأ السبت
+  const counts = {};
+  list.forEach(x => { counts[x.day] = (counts[x.day] || 0) + 1; });
+  let cells = '';
+  for (let i = 0; i < offset; i++) cells += '<div></div>';
+  for (let d = 1; d <= days; d++) {
+    const key = `${month}-${pad2(d)}`;
+    cells += `<button class="ghost" style="padding:6px 0;${key === selDay ? 'border:2px solid var(--red);' : ''}${key === today ? 'color:var(--gold);' : ''}" onclick="setFxDay('${key}')">${d}${counts[key] ? `<br><span class="tag" style="font-size:11px">${counts[key]}</span>` : ''}</button>`;
+  }
+  const monthName = new Date(y, mo - 1, 1).toLocaleDateString('ar-EG', { month: 'long', year: 'numeric' });
+  const monthList = list.filter(x => x.day.startsWith(month));
+  let monthRows = '', lastDay = '';
+  monthList.forEach(x => {
+    if (x.day !== lastDay) { monthRows += `<h3 style="margin:14px 0 6px">${esc(new Date(x.m.kickoff).toLocaleDateString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long' }))}${x.day === today ? ' · اليوم' : ''}</h3>`; lastDay = x.day; }
+    monthRows += fxRow(x.t, x.m);
+  });
+  return `
+  <div class="row" style="justify-content:space-between;margin-bottom:6px"><button class="ghost nav" onclick="back()">→ البطولات</button></div>
+  <div class="hero"><h1>📅 المباريات</h1><p>مباريات اليوم والشهر من كل البطولات. اختار بطولة أو أكتر عشان تفلتر.</p></div>
+  <div class="row" style="gap:6px;flex-wrap:wrap;margin:10px 0">${chips}</div>
+  <div class="card"><h3 style="margin-top:0">⚡ مباريات اليوم (${todayList.length})</h3>${todayList.map(x => fxRow(x.t, x.m)).join('') || '<p class="muted">مفيش مباريات النهارده.</p>'}</div>
+  <div class="card">
+    <div class="row" style="justify-content:space-between;margin-bottom:8px"><button class="ghost" onclick="shiftFxMonth(-1)">‹ الشهر اللي قبله</button><b>${esc(monthName)}</b><button class="ghost" onclick="shiftFxMonth(1)">الشهر اللي بعده ›</button></div>
+    <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center">${['السبت','الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة'].map(n => `<div class="muted" style="font-size:12px">${n}</div>`).join('')}${cells}</div>
+    <h3 style="margin-top:16px">مباريات الشهر كامل (${monthList.length})</h3>${monthRows || '<p class="muted">مفيش مباريات في الشهر ده.</p>'}
+  </div>`;
+}
+
+// ----- الإعدادات -----
+let restorePending = null;
+const stPick = () => view.stPick || [];
+function toggleStPick(tid) {
+  const cur = stPick();
+  view.stPick = cur.includes(tid) ? cur.filter(x => x !== tid) : [...cur, tid];
+  render();
+}
+function selectAllSt(on) { view.stPick = on ? db.tournaments.map(t => t.id) : []; render(); }
+function exportFullBackup() {
+  const picked = db.tournaments.filter(t => stPick().includes(t.id));
+  if (!picked.length) return notify('اختار بطولة واحدة على الأقل');
+  const payload = { amSportBackup: 1, exportedAt: new Date().toISOString(), tournaments: clone(picked) };
+  const blob = new Blob([JSON.stringify(payload)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'نسخة Am Sport ' + dayKey(Date.now()) + '.json';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+function loadRestoreFile(input) {
+  const f = input.files && input.files[0];
+  input.value = '';
+  if (!f) return;
+  if (!isAdmin() && CLOUD_ON) return notify('ادخل كمشرف الأول عشان تستعيد نسخة');
+  const rd = new FileReader();
+  rd.onload = () => {
+    let data;
+    try { data = JSON.parse(rd.result); } catch (e) { return notify('الملف ده مش نسخة صحيحة'); }
+    const list = data && data.amSportBackup ? data.tournaments : (data && Array.isArray(data.teams) && Array.isArray(data.matches) && data.name ? [data] : null);
+    if (!Array.isArray(list) || !list.length || !list.every(t => t && t.id && t.name && Array.isArray(t.teams) && Array.isArray(t.matches)))
+      return notify('الملف ده مش نسخة من Am Sport');
+    restorePending = { list, pick: list.map(t => t.id) };
+    render();
+  };
+  rd.readAsText(f);
+}
+function toggleRestorePick(tid) {
+  if (!restorePending) return;
+  const p = restorePending.pick;
+  restorePending.pick = p.includes(tid) ? p.filter(x => x !== tid) : [...p, tid];
+  render();
+}
+function cancelRestore() { restorePending = null; render(); }
+function restoreSelected() {
+  if (!restorePending) return;
+  if (!ADMIN()) return notify('ادخل كمشرف الأول');
+  const chosen = restorePending.list.filter(t => restorePending.pick.includes(t.id));
+  if (!chosen.length) return notify('اختار بطولة واحدة على الأقل');
+  const existing = chosen.map(t => db.tournaments.find(x => x.id === t.id)).filter(Boolean);
+  const locked = existing.filter(x => !isMgr(x));
+  if (locked.length) return notify('مش مسموحلك تكتب فوق: ' + locked.map(x => x.name).join('، '));
+  const over = existing.map(x => x.name);
+  if (over.length && !window.confirm('البطولات دي موجودة وهتتكتب فوقها بالنسخة: ' + over.join('، ') + '. تكمل؟')) return;
+  chosen.forEach(src => {
+    const data = clone(src);
+    const idx = db.tournaments.findIndex(x => x.id === data.id);
+    if (idx >= 0) { data.owner = db.tournaments[idx].owner; db.tournaments[idx] = data; }
+    else { data.owner = me(); db.tournaments.push(data); }
+  });
+  restorePending = null;
+  save();
+  notify('اتعادت ' + chosen.length + ' بطولة', 'ok');
+}
+function settingsView() {
+  if (!ADMIN()) return '<div class="card empty"><span class="ico">⚙</span>الإعدادات للمشرفين بس.</div>';
+  const pick = stPick();
+  const list = db.tournaments.map(t => `<label style="display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)"><input type="checkbox" ${pick.includes(t.id) ? 'checked' : ''} onchange="toggleStPick('${t.id}')" style="width:auto;margin:0"><b>${esc(t.name)}</b> <span class="muted">${esc(t.season || '')}</span></label>`).join('')
+    || '<p class="muted">مفيش بطولات لسه.</p>';
+  let restore = '';
+  if (restorePending) {
+    restore = `<div class="card sub" style="margin-top:10px"><h3 style="margin-top:0">البطولات اللي في الملف (${restorePending.list.length})</h3>
+      ${restorePending.list.map(t => `<label style="display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)"><input type="checkbox" ${restorePending.pick.includes(t.id) ? 'checked' : ''} onchange="toggleRestorePick('${t.id}')" style="width:auto;margin:0"><b>${esc(t.name)}</b> <span class="muted">${db.tournaments.some(x => x.id === t.id) ? 'موجودة (هتتكتب فوقها)' : 'جديدة'}</span></label>`).join('')}
+      <div class="row" style="margin-top:10px"><button onclick="restoreSelected()">⬆ استعادة المختار</button><button class="ghost" onclick="cancelRestore()">إلغاء</button></div></div>`;
+  }
+  return `
+  <div class="row" style="justify-content:space-between;margin-bottom:6px"><button class="ghost nav" onclick="back()">→ البطولات</button></div>
+  <div class="card">
+    <h2>⚙ الإعدادات</h2>
+    <h3>💾 نسخة احتياطية</h3>
+    <p class="muted">اختار البطولات اللي عايز تحفظها، أو احفظ البرنامج كله. الملف فيه أرقام الفرق والمدفوعات، فاحفظه في مكان أمين.</p>
+    <div class="row" style="gap:6px"><button class="ghost" onclick="selectAllSt(true)">تحديد الكل</button><button class="ghost" onclick="selectAllSt(false)">إلغاء التحديد</button><button onclick="exportFullBackup()">⬇ حفظ المختار</button></div>
+    <div style="margin-top:8px">${list}</div>
+    <h3 style="margin-top:18px">⬆ استعادة نسخة</h3>
+    <p class="muted">ارفع ملف النسخة، واختار البطولات اللي عايز ترجعها. البطولة اللي موجودة أصلاً هتتكتب فوقها بعد تأكيدك.</p>
+    <label class="filebtn">📂 اختار ملف النسخة<input type="file" accept=".json,application/json" onchange="loadRestoreFile(this)" style="display:none"></label>
+    ${restore}
   </div>`;
 }
 function exportBackup() {
