@@ -4445,6 +4445,21 @@ const gd = () => {
   if (d.gkHome && !d.slots.homeGk) d.slots.homeGk = d.gkHome;
   if (d.gkAway && !d.slots.awayGk) d.slots.awayGk = d.gkAway;
   d.defEls = d.defEls || {};
+  // تشيرتات البرنامج الجاهزة: أسود وأبيض للاعبين، وأصفر وأخضر للحراس (تتضاف مرة واحدة)
+  if (!d.seededAm) {
+    const B = [
+      { id: 'am-home-player', name: 'أسود — لاعب صاحب الملعب', img: 'shirts/home-player.png' },
+      { id: 'am-away-player', name: 'أبيض — لاعب الضيف', img: 'shirts/away-player.png' },
+      { id: 'am-home-gk', name: 'أصفر — حارس صاحب الملعب', img: 'shirts/home-gk.png' },
+      { id: 'am-away-gk', name: 'أخضر — حارس الضيف', img: 'shirts/away-gk.png' }
+    ];
+    B.forEach(b => { if (!d.shirts.some(x => x.id === b.id)) d.shirts.push(Object.assign({ els: {} }, b)); });
+    if (!d.slots.homeP) d.slots.homeP = 'am-home-player';
+    if (!d.slots.awayP) d.slots.awayP = 'am-away-player';
+    if (!d.slots.homeGk) d.slots.homeGk = 'am-home-gk';
+    if (!d.slots.awayGk) d.slots.awayGk = 'am-away-gk';
+    d.seededAm = true;
+  }
   return d;
 };
 const designsOf = () => gd();
