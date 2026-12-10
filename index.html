@@ -169,9 +169,10 @@ body.ro #app .cmp select{pointer-events:auto;opacity:1}
 .pl2{width:72px;text-align:center}
 .pj{position:relative;width:58px;height:58px;margin:0 auto}
 .pj svg{width:100%;height:100%;display:block;filter:drop-shadow(0 4px 5px rgba(0,0,0,.6))}
-.pj path.b{fill:var(--c);stroke:#dc2626;stroke-width:2.5;stroke-linejoin:round}
-.pj path.nk{fill:none;stroke:#0b0b0d;stroke-width:3;stroke-linecap:round}
-.pl2.gk .pj path.b{stroke:#f5b841}
+.pj path.b{fill:#0c0c0f;stroke:#dc2626;stroke-width:2.5;stroke-linejoin:round}
+.pj path.tr{fill:none;stroke:#dc2626;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+
+.pl2.gk .pj path.tr{stroke:#f5b841}
 .pj-txt{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding-top:8px;font-weight:900;color:#fff;text-shadow:0 1px 2px #000;pointer-events:none}
 .pj-txt b{font-size:8px;max-width:84%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.2}
 .pj-txt i{font-style:normal;font-size:22px;line-height:1;margin-top:3px;text-shadow:0 2px 3px #000}
@@ -2928,7 +2929,15 @@ function pitchHTML(t, m, tid, L) {
   const card = (pid, isGk) => {
     const pl = t.players.find(x => x.id === pid) || {};
     // التشكيلة بالتشيرت من ضهره بس: اسم الفريق فوق ورقم القميص كبير
-    const face = `<div class="pj" style="--c:${esc(tm.color || '#666')}"><svg viewBox="0 0 100 100" aria-hidden="true"><path class="b" d="${SHIRT_BODY}"/><path class="nk" d="M36 12 Q50 20 64 12"/></svg>
+    const face = `<div class="pj"><svg viewBox="0 0 100 100" aria-hidden="true">
+          <defs>
+            <pattern id="pjs" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(40)"><rect width="5" height="14" fill="#dc2626" opacity=".55"/></pattern>
+            <clipPath id="pjc"><path d="${SHIRT_BODY}"/></clipPath>
+          </defs>
+          <path class="b" d="${SHIRT_BODY}"/>
+          <rect x="0" y="0" width="100" height="100" fill="url(#pjs)" clip-path="url(#pjc)"/>
+          <path class="tr" d="M34 11 Q50 19 66 11 M8 24 L16 44 M92 24 L84 44 M74 40 L74 92 M26 40 L26 92"/>
+        </svg>
           <div class="pj-txt"><b>${esc(tm.name || '')}</b><i>${esc(pl.shirt || '')}</i></div></div>`;
     return `<div class="pl2${isGk ? ' gk' : ''}">${face}<div class="pn">${esc(playerName(t, pid))}</div></div>`;
   };
@@ -2936,7 +2945,7 @@ function pitchHTML(t, m, tid, L) {
   let idx = 0;
   const R = top.length;
   top.forEach((cnt, r) => {
-    const y = R > 1 ? 26 + r * (56 / (R - 1)) : 50;
+    const y = R > 1 ? 22 + r * (48 / (R - 1)) : 46;
     for (let j = 0; j < cnt; j++) put.push({ pid: order[idx++], x: (j + 1) * 100 / (cnt + 1), y });
   });
   if (gk) put.push({ pid: gk, x: 50, y: 90, gk: true });
