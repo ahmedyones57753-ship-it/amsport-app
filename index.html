@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#e11d1d">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -31,7 +31,7 @@
   --glow:0 0 0 1px rgba(225,29,29,.35), 0 10px 30px -10px rgba(225,29,29,.45);
 }
 *{box-sizing:border-box}
-html,body{margin:0;background:radial-gradient(1200px 600px at 80% -10%,rgba(225,29,29,.18),transparent 60%),var(--bg);color:var(--text);font-family:'Cairo',Tahoma,Arial,sans-serif;min-height:100%}
+html,body{touch-action:pan-x pan-y;margin:0;background:radial-gradient(1200px 600px at 80% -10%,rgba(225,29,29,.18),transparent 60%),var(--bg);color:var(--text);font-family:'Cairo',Tahoma,Arial,sans-serif;min-height:100%}
 body::before{content:"";position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(255,255,255,.012) 0 1px,transparent 1px 3px);z-index:0}
 
 /* header */
@@ -170,7 +170,7 @@ body.ro #app .cmp select{pointer-events:auto;opacity:1}
 .shx{position:relative;width:64px;height:72px;margin:0 auto;container-type:size}
 .shx-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 4px 5px rgba(0,0,0,.6))}
 .shx-el{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;font-weight:900;line-height:1}
-.shx-nm{display:inline-block;background:#0b0b0d;border:2px solid #dc2626;border-radius:.35em;padding:.15em .5em;font-size:1em;font-weight:800}
+.shx-nm{display:inline-block;font-size:1em;font-weight:800;text-shadow:0 1px 4px rgba(0,0,0,.9)}
 .pj{position:relative;width:58px;height:58px;margin:0 auto}
 .pj svg{width:100%;height:100%;display:block;filter:drop-shadow(0 4px 5px rgba(0,0,0,.6))}
 .pj path.b{fill:var(--sc,#0c0c0f);stroke:#dc2626;stroke-width:2.5;stroke-linejoin:round}
@@ -391,6 +391,8 @@ img,video,canvas{max-width:100%;height:auto}
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
 <script>
+// الشاشة ثابتة: مفيش تكبير/تصغير بصابعين (ما عدا عارض الصور اللي ليه تكبيره الخاص)
+document.addEventListener('gesturestart', e => { if (!(e.target.closest && e.target.closest('#zoombox'))) e.preventDefault(); }, { passive: false });
 const KEY = 'amsport_pro_v4';
 let db = JSON.parse(localStorage.getItem(KEY) || '{"tournaments":[]}');
 let view = { name: 'home' };
@@ -2174,7 +2176,7 @@ function editPlayer(pid) {
   $('#modal').innerHTML = `<div class="sheet">
     <h2>✏️ تعديل اللاعب</h2>
     <label>اسم اللاعب<input id="epName" value="${esc(p.name)}"></label>
-    <label style="margin-top:6px">رقم القميص<input id="epShirt" type="number" min="1" max="99" value="${esc(p.shirt || '')}"></label>
+    <label style="margin-top:6px">رقم القميص<input id="epShirt" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" oninput="this.value=this.value.replace(/\D/g,'').slice(0,2)" value="${esc(p.shirt || '')}"></label>
     <label style="margin-top:6px">المركز<select id="epPos">${posOpts}</select></label>
     <label style="margin-top:6px">سنة الميلاد<input id="epYear" type="number" min="1950" max="2100" value="${esc(p.birthYear || '')}"></label>
     <div class="row" style="margin-top:8px"><label class="filebtn">📷 صورة اللاعب<input type="file" accept="image/*" onchange="pickPlayerPhoto(this,'epPhoto')" style="display:none"></label><span class="muted" style="font-size:12px">بتظهر في صفحة اللاعب والمقارنات</span></div>
@@ -2684,7 +2686,7 @@ function teamView() {
     ${E ? `<div class="row">
       <input id="fPName" placeholder="اسم اللاعب">
       <input id="fPYear" type="number" min="1950" max="2100" placeholder="سنة الميلاد (اختياري)" style="width:170px">
-      <input id="fPShirt" type="number" min="1" max="99" placeholder="رقم" style="width:80px">
+      <input id="fPShirt" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" oninput="this.value=this.value.replace(/\D/g,'').slice(0,2)" placeholder="رقم" style="width:80px">
       <select id="fPPos">${posOpts}</select>
       <label class="filebtn">📷 صورة اللاعب<input type="file" accept="image/*" onchange="pickPlayerPhoto(this,'player')" style="display:none"></label>
       <button onclick="addPlayer()">إضافة</button></div>` : ''}
@@ -4459,13 +4461,13 @@ function setShirtCol(side, v) { const d = gd(); if (side === 'away') d.colAway =
 function elControls(id, E) {
   const row = key => {
     const el = E[key];
-    const font = key === 'logo' ? '' : `<label>الخط<select onchange="setEl('${id}','${key}','f',this.value)">${FONTS.map(f => `<option ${el.f === f ? 'selected' : ''}>${f}</option>`).join('')}</select></label>
-      <label>اللون<input type="color" value="${esc(el.c || '#ffffff')}" onchange="setEl('${id}','${key}','c',this.value)" style="width:48px;height:34px"></label>`;
+    const font = key === 'logo' ? '' : `<label>الخط<select onchange="setEl('${id}','${key}','f',this.value);dsgRedraw()">${FONTS.map(f => `<option ${el.f === f ? 'selected' : ''}>${f}</option>`).join('')}</select></label>
+      <label>اللون<input type="color" value="${esc(el.c || '#ffffff')}" onchange="setEl('${id}','${key}','c',this.value);dsgRedraw()" style="width:48px;height:34px"></label>`;
     return `<div class="row" style="flex-wrap:wrap;gap:6px;align-items:flex-end;margin-bottom:8px">
       <b style="min-width:92px;align-self:center">${EL_LABEL[key]}</b>
-      <label>X ٪<input type="number" value="${el.x}" style="width:64px" onchange="setEl('${id}','${key}','x',this.value)"></label>
-      <label>Y ٪<input type="number" value="${el.y}" style="width:64px" onchange="setEl('${id}','${key}','y',this.value)"></label>
-      <label>الحجم ٪<input type="number" value="${el.s}" style="width:64px" onchange="setEl('${id}','${key}','s',this.value)"></label>
+      <label>X ٪<input type="number" value="${el.x}" style="width:64px" onchange="setEl('${id}','${key}','x',this.value);dsgRedraw()"></label>
+      <label>Y ٪<input type="number" value="${el.y}" style="width:64px" onchange="setEl('${id}','${key}','y',this.value);dsgRedraw()"></label>
+      <label>الحجم ٪<input type="number" value="${el.s}" style="width:64px" onchange="setEl('${id}','${key}','s',this.value);dsgRedraw()"></label>
       ${font}</div>`;
   };
   return ['name', 'num', 'sp', 'logo'].map(row).join('');
@@ -4522,7 +4524,11 @@ function dsgCur() {
   return view.dsg;
 }
 
-function dsgSet(field, val) { dsgCur()[field] = val; render(); }
+function dsgSet(field, val) {
+  dsgCur()[field] = val;
+  if ($('#modal').classList.contains('show')) { if (field === 'mid' || field === 'side') dsgRerenderPanel(); else dsgRedraw(); }
+  else render();
+}
 
 function dsgNew() { view.dsg = null; render(); }
 function dsgEdit(id) {
@@ -4569,13 +4575,38 @@ async function drawLineupDesign(cv, t, m, side, cfg) {
   const formation = L.formation || defaultFormation(teamSizeOf(t));
   try { if (document.fonts) await document.fonts.load('900 40px Cairo'); } catch (e) {}
   // الملعب
+  // أرضية الملعب: صورة من عندك لو رفعتها، ولا خطوط الملعب على اللون
+  let pimg = null;
+  if (gd().pitchImg) { try { pimg = await loadImg(gd().pitchImg); } catch (e) { pimg = null; } }
   ctx.fillStyle = cfg.bg; ctx.fillRect(0, 0, W, H);
-  for (let i = 0; i < 12; i += 2) { ctx.fillStyle = cfg.stripe; ctx.fillRect(0, i * H / 12, W, H / 12); }
-  ctx.strokeStyle = cfg.line; ctx.fillStyle = cfg.line; ctx.lineWidth = 6; ctx.globalAlpha = 0.55;
-  ctx.strokeRect(W * 0.04, H * 0.03, W * 0.92, H * 0.94);
-  ctx.beginPath(); ctx.moveTo(W * 0.04, H / 2); ctx.lineTo(W * 0.96, H / 2); ctx.stroke();
-  ctx.beginPath(); ctx.arc(W / 2, H / 2, W * 0.12, 0, Math.PI * 2); ctx.stroke();
-  ctx.strokeRect(W * 0.24, H * 0.03, W * 0.52, H * 0.16); ctx.strokeRect(W * 0.24, H * 0.81, W * 0.52, H * 0.16);
+  if (pimg && pimg.width) {
+    const k = Math.max(W / pimg.width, H / pimg.height), dw = pimg.width * k, dh = pimg.height * k;
+    ctx.drawImage(pimg, (W - dw) / 2, (H - dh) / 2, dw, dh);
+  } else {
+    for (let i = 0; i < 12; i += 2) { ctx.fillStyle = cfg.stripe; ctx.fillRect(0, i * H / 12, W, H / 12); }
+  }
+  // خطوط الملعب كاملة: الحدود، خط المنتصف، الدايرة، المربعات (الجزاء والمرمى)، النقط، أقواس الجزاء، أركان الملعب، والمرميين
+  ctx.strokeStyle = cfg.line; ctx.fillStyle = cfg.line; ctx.lineWidth = 6; ctx.globalAlpha = 0.75;
+  const x0 = W * 0.04, x1 = W * 0.96, y0 = H * 0.03, y1 = H * 0.97, cx = W / 2, cy = H / 2;
+  const rC = W * 0.11, pbX0 = W * 0.23, pbX1 = W * 0.77, pbD = H * 0.16;
+  const gbX0 = W * 0.37, gbX1 = W * 0.63, gbD = H * 0.06, spotT = H * 0.13, spotB = H - H * 0.13;
+  ctx.strokeRect(x0, y0, x1 - x0, y1 - y0);
+  ctx.beginPath(); ctx.moveTo(x0, cy); ctx.lineTo(x1, cy); ctx.stroke();
+  ctx.beginPath(); ctx.arc(cx, cy, rC, 0, Math.PI * 2); ctx.stroke();
+  ctx.beginPath(); ctx.arc(cx, cy, 7, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeRect(pbX0, y0, pbX1 - pbX0, pbD); ctx.strokeRect(pbX0, y1 - pbD, pbX1 - pbX0, pbD);
+  ctx.strokeRect(gbX0, y0, gbX1 - gbX0, gbD); ctx.strokeRect(gbX0, y1 - gbD, gbX1 - gbX0, gbD);
+  ctx.beginPath(); ctx.arc(cx, spotT, 6, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(cx, spotB, 6, 0, Math.PI * 2); ctx.fill();
+  const thT = Math.asin(Math.min(1, ((y0 + pbD) - spotT) / rC)), thB = Math.asin(Math.min(1, (spotB - (y1 - pbD)) / rC));
+  ctx.beginPath(); ctx.arc(cx, spotT, rC, thT, Math.PI - thT); ctx.stroke();
+  ctx.beginPath(); ctx.arc(cx, spotB, rC, Math.PI + thB, 2 * Math.PI - thB); ctx.stroke();
+  const rc = W * 0.012;
+  ctx.beginPath(); ctx.arc(x0, y0, rc, 0, Math.PI / 2); ctx.stroke();
+  ctx.beginPath(); ctx.arc(x1, y0, rc, Math.PI / 2, Math.PI); ctx.stroke();
+  ctx.beginPath(); ctx.arc(x1, y1, rc, Math.PI, Math.PI * 1.5); ctx.stroke();
+  ctx.beginPath(); ctx.arc(x0, y1, rc, Math.PI * 1.5, Math.PI * 2); ctx.stroke();
+  ctx.strokeRect(cx - W * 0.05, y0 - 35, W * 0.1, 35); ctx.strokeRect(cx - W * 0.05, y1, W * 0.1, 35);
   ctx.globalAlpha = 1;
   // اسم الفريق (فوق على الشمال) والتشكيل (فوق على اليمين)
   const badge = (txt, x, align, fill, border) => {
@@ -4613,27 +4644,77 @@ async function drawLineupDesign(cv, t, m, side, cfg) {
     if (spText) { const [px, py] = P(E.sp); ctx.font = fnt(E.sp, bh * E.sp.s / 100); ctx.fillStyle = elTxtCol(spec, E.sp); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(spText, px, py, bw * 0.9); }
     if (spImg) { const [px, py] = P(E.logo); const lh = bh * E.logo.s / 100, lw = Math.min(bw * 0.6, lh * spImg.width / spImg.height); ctx.drawImage(spImg, px - lw / 2, py - lh / 2, lw, lh); }
     { const [px, py] = P(E.num); ctx.font = fnt(E.num, bh * E.num.s / 100); ctx.fillStyle = elTxtCol(spec, E.num); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(pl.shirt || '', px, py, bw * 0.9); }
-    { // اسم اللاعب في خانة (بلاطة) بالمكان اللي اتحدد
+    { // اسم اللاعب بدون مربع: كتابة بالمكان والخط واللون اللي اتحددوا
       const [px, py] = P(E.name), fs = bh * E.name.s / 100, nmTxt = playerName(t, sl.pid);
-      ctx.font = fnt(E.name, fs);
-      const tw = Math.min(bw * 1.5, ctx.measureText(nmTxt).width + fs * 0.8), ph = fs * 1.6;
-      ctx.fillStyle = '#0b0b0d'; ctx.strokeStyle = '#dc2626'; ctx.lineWidth = Math.max(2, fs * 0.08);
-      roundRectPath(ctx, px - tw / 2, py - ph / 2, tw, ph, fs * 0.3); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = E.name.c || '#ffffff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(nmTxt, px, py, tw - fs * 0.4);
+      ctx.font = fnt(E.name, fs); ctx.fillStyle = E.name.c || '#ffffff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.shadowColor = 'rgba(0,0,0,.85)'; ctx.shadowBlur = fs * 0.12;
+      ctx.fillText(nmTxt, px, py, bw * 1.6);
+      ctx.shadowBlur = 0;
     }
   }
   return cv;
 }
 function dsgCanvas() { const c = document.createElement('canvas'); c.width = 1080; c.height = 1440; return c; }
+// المعاينة: الرسمة وجنبها كل الإعدادات، تعدّل وتشوف النتيجة على طول من غير ما ترجع
+function dsgRedraw() {
+  const cv = $('#dgCv'); if (!cv) return;
+  const x = dsgMatch(); if (!x) return;
+  drawLineupDesign(cv, x.t, x.m, dsgCur().side, dsgCanvasCfg());
+}
+function dsgRerenderPanel() {
+  const p = $('#dgPanel'); if (!p) return;
+  p.innerHTML = dsgPanelHTML();
+  dsgRedraw();
+}
+function dsgPanelHTML() {
+  const d = dsgCur(), store = gd();
+  const all = dsgAllMatches(), cur = dsgMatch();
+  const mOpts = all.map(({ t, m }) => `<option value="${m.id}" ${m.id === d.mid ? 'selected' : ''}>${esc(t.name)} — ${esc(matchLabel(t, m.id))}</option>`).join('');
+  const homeName = cur ? teamName(cur.t, cur.m.homeTeamId) : 'صاحب الملعب';
+  const awayName = cur ? teamName(cur.t, cur.m.awayTeamId) : 'الضيف';
+  const edit = view.dgEd && (view.dgEd === 'default' || shirtOf(null, view.dgEd)) ? view.dgEd : 'default';
+  const eSh = edit === 'default' ? null : shirtOf(null, edit);
+  const shOpts = `<option value="default" ${edit === 'default' ? 'selected' : ''}>التشيرت الافتراضي</option>` + store.shirts.map(sh => `<option value="${sh.id}" ${edit === sh.id ? 'selected' : ''}>${esc(sh.name)}</option>`).join('');
+  return `<div class="card sub" style="margin:0">
+    <label>الماتش<select onchange="dsgSet('mid',this.value)">${mOpts || '<option value="">مفيش ماتشات فيها فريقين</option>'}</select></label>
+    <label style="margin-top:6px">الفريق<select onchange="dsgSet('side',this.value)">
+      <option value="home" ${d.side !== 'away' ? 'selected' : ''}>${esc(homeName)}</option>
+      <option value="away" ${d.side === 'away' ? 'selected' : ''}>${esc(awayName)}</option></select></label>
+    <div class="row" style="flex-wrap:wrap;gap:8px;margin-top:8px">
+      <label>لون الملعب<input type="color" value="${esc(d.bg)}" onchange="dsgSet('bg',this.value)" style="width:56px;height:36px"></label>
+      <label>الشرائط<input type="color" value="${esc(d.stripe)}" onchange="dsgSet('stripe',this.value)" style="width:56px;height:36px"></label>
+      <label>الخطوط<input type="color" value="${esc(d.line)}" onchange="dsgSet('line',this.value)" style="width:56px;height:36px"></label>
+    </div>
+    <div class="row" style="flex-wrap:wrap;gap:6px;margin-top:8px">
+      <label class="filebtn">🖼 ارفع أرضية الملعب<input type="file" accept="image/*" onchange="pickPitchImg(this)" style="display:none"></label>
+      ${store.pitchImg ? '<button class="ghost" onclick="clearPitchImg()">🗑 امسح الأرضية</button>' : ''}
+    </div>
+    <h3 style="margin:12px 0 6px">🖌️ الخط والتشيرت</h3>
+    <label>التشيرت اللي بتعدله<select onchange="view.dgEd=this.value;dsgRerenderPanel()">${shOpts}</select></label>
+    <div style="margin-top:8px">${elControls(edit, elsOf(eSh))}</div>
+  </div>`;
+}
+function pickPitchImg(input) {
+  const f = input.files && input.files[0]; if (!f) return;
+  imgFrom(f, 900, false).then(u => {
+    if (!u) return;
+    if (JSON.stringify(gd()).length + u.length > 900000) return notify('الصورة كبيرة، جرب صورة أصغر');
+    gd().pitchImg = u;
+    notify('الأرضية اتضافت ✅', 'ok');
+    save(); dsgRerenderPanel();
+  });
+}
+function clearPitchImg() { delete gd().pitchImg; save(); dsgRerenderPanel(); }
 async function dsgPreview() {
   const x = dsgMatch(); if (!x) return notify('اختار ماتش الأول');
-  const d = dsgCur();
-  $('#modal').innerHTML = `<div class="sheet"><h2>👁 معاينة التصميم</h2>
-    <canvas id="dgCv" width="1080" height="1440" style="width:100%;height:auto;border-radius:14px;border:1px solid var(--line)"></canvas>
-    <div class="row" style="margin-top:10px"><button class="ghost" onclick="closeModal()">إغلاق</button></div></div>`;
+  $('#modal').innerHTML = `<div class="sheet" style="max-width:980px"><h2>👁 معاينة التصميم</h2>
+    <div style="display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start">
+      <canvas id="dgCv" width="1080" height="1440" style="flex:1 1 260px;max-width:420px;width:100%;height:auto;border-radius:14px;border:1px solid var(--line)"></canvas>
+      <div id="dgPanel" style="flex:1 1 300px;min-width:260px;max-height:72vh;overflow:auto">${dsgPanelHTML()}</div>
+    </div>
+    <div class="row" style="margin-top:10px;gap:6px;flex-wrap:wrap"><button class="ghost" onclick="closeModal()">إغلاق</button><button onclick="dsgExport()">⬇ تصدير وحفظ</button></div></div>`;
   $('#modal').classList.add('show');
-  await drawLineupDesign($('#dgCv'), x.t, x.m, d.side, dsgCanvasCfg());
+  dsgRedraw();
 }
 async function dsgExport() {
   const x = dsgMatch(); if (!x) return notify('اختار ماتش الأول');
