@@ -2479,11 +2479,11 @@ function tournamentView() {
   const t = T();
   if (!t) { view = { name: 'home' }; return homeView(); }
   if (!view.tab) view.tab = 'news';
-  const tabs = [['news', tr('tab_news')], ['standings', tr('tab_standings')], ['today', tr('tab_today')], ['teams', tr('tab_teams')], ['matches', tr('tab_matches')], ['bracket', tr('tab_bracket')],
+  const tabs = [['news', tr('tab_news')], ['standings', tr('tab_standings')], ['today', tr('tab_today')], ['teams', tr('tab_teams')], ['manage', '🛠️ إدارة البطولة'], ['matches', tr('tab_matches')], ['bracket', tr('tab_bracket')],
                 ['stats', tr('tab_stats')], ['susp', tr('tab_susp')], ['referees', tr('tab_referees')], ['videos', tr('tab_videos')], ['awards', tr('tab_awards')], ['staff', tr('tab_staff')], ['fans', tr('tab_fans')]];
   if (can('teams')) tabs.push(['finance', tr('tab_finance')]);
   tabs.push(['info', tr('tab_info')]);
-  const bodyFns = { news: newsTab, today: todayTab, info: infoTab, teams: teamsTab, finance: financeTab, fans: fansTab, matches: matchesTab, standings: standingsTab, bracket: bracketTab,
+  const bodyFns = { news: newsTab, today: todayTab, info: infoTab, teams: teamsTab, manage: manageTab, finance: financeTab, fans: fansTab, matches: matchesTab, standings: standingsTab, bracket: bracketTab,
                  stats: statsTab, susp: t => suspendedBlock(t) || '<p class="muted">مفيش لاعبين موقوفين دلوقتي.</p>', referees: refereesTab, videos: videosTab, awards: awardsTab, staff: staffTab };
   const body = (bodyFns[view.tab] || newsTab)(t);
   return `
@@ -2578,8 +2578,7 @@ function teamsTabBase(t) {
     <h3>الفرق</h3>
     <p class="muted">دوس على أي فريق عشان تشوف أهدافه وأخباره وصوره ولاعبيه.</p>
     <div class="tm-grid">${cards}</div>
-    <h3>توزيع المجموعات</h3>
-    ${groupBoard(t)}`;
+  `;
   const rows = t.teams.map(tm => `
     <tr class="clickable" onclick="openTeam('${tm.id}')">
       <td class="name"><span class="dot" style="background:${esc(tm.color || '#666')}"></span><b>${esc(tm.name)}</b> <span class="muted">${esc(tm.short || '')}</span></td>
@@ -2603,13 +2602,7 @@ function teamsTabBase(t) {
     ${filePick('team_logo', '🛡️ لوجو الفريق', 200)}
     ${filePick('team_photo', '🖼️ صورة الغلاف', 480)}
     <button onclick="addTeam()" ${lock ? 'disabled' : ''}>إضافة فريق</button>
-    <button class="ghost" onclick="openDraw()" ${lock || !t.teams.some(x => !x.groupId) ? 'disabled' : ''}>🎡 قرعة بالعجلة</button>
   </div>
-  <h3>توزيع المجموعات</h3>
-  <p class="muted">اختار الفريق لكل خانة بإيدك، أو استخدم العجلة. تقدر تشيل فريق من خانته أو تفتح التوزيع تاني قبل ما تتلعب أي مباراة.</p>
-  ${groupBoard(t)}
-  ${t.matches.length && !startedLock(t) ? `<div class="row" style="margin-top:8px"><button class="ghost" onclick="reopenGroups()">🔓 افتح التوزيع عشان أكمل</button></div>` : ''}
-  ${startedLock(t) || t.teams.some(x => x.groupId) ? `<div class="row" style="margin-top:8px"><button class="ghost" onclick="clearGroups()">🧹 امسح التوزيع والمباريات وابدأ من تاني</button></div>` : ''}
   <h3>الفرق</h3>
   <div class="tm-grid">${cards}</div>
   <table><tr><th class="name">الفريق</th><th>المجموعة</th><th>المنطقة</th><th>المدرب</th><th>لاعبين</th><th></th></tr>${rows}</table>`;
@@ -2735,6 +2728,41 @@ function matchRow(t, m) {
   </div>`;
 }
 
+function groupScheduleCard(t) {
+  const E = can('matches');
+  if (!E) return '';
+  const hasGroup = t.matches.some(m => m.stage === 'group');
+  const dis = hasGroup ? 'disabled' : '';
+  return `<div class="card sub">
+    <h3 style="margin-top:0">📅 جدول مباريات المجموعات</h3>
+    <div class="row">
+      <label>بداية البطولة<input id="mStart" type="date" value="${esc(t.startDate || '')}" ${dis}></label>
+      <label>نهاية البطولة<input id="mEnd" type="date" value="${esc(t.endDate || '')}" ${dis}></label>
+      <label>مباريات في اليوم<select id="mPerDay" ${dis}>${[1,2,3,4,5,6,7,8,9,10,11,12].map(n => `<option value="${n}" ${n === (t.settings.matchesPerDay || 2) ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+      <label>أول ماتش في اليوم<select id="mKick" ${dis}>${kickOptions(t.settings.firstKickoff || '18:00')}</select></label>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <button onclick="genGroupFixtures()" ${dis}>⚽ أنشئ مباريات المجموعات</button>
+      <button onclick="nextKO()">🔥 توليد المرحلة التالية</button>
+    </div>
+  </div>`;
+}
+// إدارة البطولة: توزيع المجموعات فوق، وبعدين العجلة، وبعدين الأيام المستبعدة، وجدول المجموعات، كلهم في صفحة واحدة
+function manageTab(t) {
+  const E = can('teams');
+  const lock = t.matches.length > 0;
+  const btns = E ? `<div class="row" style="margin-top:8px;gap:6px;flex-wrap:wrap">
+    <button class="ghost" onclick="openDraw()" ${lock || !t.teams.some(x => !x.groupId) ? 'disabled' : ''}>🎡 توزيع بعجلة الفرق</button>
+    ${t.matches.length && !startedLock(t) ? '<button class="ghost" onclick="reopenGroups()">🔓 افتح التوزيع عشان أكمل</button>' : ''}
+    ${startedLock(t) || t.teams.some(x => x.groupId) ? '<button class="ghost" onclick="clearGroups()">🧹 امسح التوزيع والمباريات وابدأ من تاني</button>' : ''}
+  </div>` : '';
+  return `<h3 style="margin-top:0">🧩 توزيع المجموعات</h3>
+    ${E ? '<p class="muted">اختار الفريق لكل خانة بإيدك، أو استخدم العجلة. تقدر تشيل فريق من خانته أو تفتح التوزيع تاني قبل ما تتلعب أي مباراة.</p>' : ''}
+    ${groupBoard(t)}
+    ${btns}
+    <div style="margin-top:14px">${blackoutBlock(t)}</div>
+    ${groupScheduleCard(t)}`;
+}
 function matchesTab(t) {
   const E = can('matches');
   const susTop = '';
@@ -2750,21 +2778,7 @@ function matchesTab(t) {
     const ms = t.matches.filter(m => m.stage === s && keep(m));
     return ms.length ? `<h3>${STAGE[s]}</h3>` + ms.map(m => matchRow(t, m)).join('') : '';
   }).join('');
-  const dis = hasGroup ? 'disabled' : '';
-  const admin = E ? `<div class="card sub">
-    <h3 style="margin-top:0">📅 جدول مباريات المجموعات</h3>
-    <div class="row">
-      <label>بداية البطولة<input id="mStart" type="date" value="${esc(t.startDate || '')}" ${dis}></label>
-      <label>نهاية البطولة<input id="mEnd" type="date" value="${esc(t.endDate || '')}" ${dis}></label>
-      <label>مباريات في اليوم<select id="mPerDay" ${dis}>${[1,2,3,4,5,6,7,8,9,10,11,12].map(n => `<option value="${n}" ${n === (t.settings.matchesPerDay || 2) ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
-      <label>أول ماتش في اليوم<select id="mKick" ${dis}>${kickOptions(t.settings.firstKickoff || '18:00')}</select></label>
-    </div>
-    <div class="row" style="margin-top:8px">
-      <button onclick="genGroupFixtures()" ${dis}>⚽ أنشئ مباريات المجموعات</button>
-      <button onclick="nextKO()">🔥 توليد المرحلة التالية</button>
-    </div>
-  </div>` : '';
-  return `${susTop}${blackoutBlock(t)}${admin}${filt}${grp}${ko}
+  return `${susTop}${filt}${grp}${ko}
   ${hasGroup ? '' : `<div class="empty"><span class="ico">📋</span>${E ? 'وزّع الفرق وأنشئ مباريات المجموعات الأول.' : 'المباريات هتظهر هنا بعد توزيع المجموعات.'}</div>`}`;
 }
 
@@ -3100,7 +3114,8 @@ function lineupCard(t, m) {
     </div>`;
   }).join('');
   const hint = E ? '<p class="muted">اختار طريقة اللعب، وبعدين دوس على اللاعب: مرة لأساسي، ومرة لبديل، ومرة تاني يتشال. اللاعبين بيتوزعوا على الخطوط حسب مركزهم (المهاجمين فوق، والمدافعين تحت).</p>' : '';
-  return `<div class="card"><h3>التشكيلة</h3>${hint}${blocks}</div>`;
+  const exportBtn = `<div class="row" style="justify-content:flex-end;margin-bottom:6px"><button class="ghost" onclick="exportLineups('${m.id}')">⬇ تصدير تشكيلة الفريقين</button></div>`;
+  return `<div class="card"><h3>التشكيلة</h3>${exportBtn}${hint}${blocks}</div>`;
 }
 
 function refStats(t, rid) {
@@ -3142,19 +3157,57 @@ function refereesTab(t) {
   return `${form}<h3>الحكام وإحصائياتهم</h3><p class="muted">الإحصائيات بتتحسب من المباريات اللي اتلعبت وكان فيها الحكم.</p><div class="ref-grid">${cards}</div>`;
 }
 
+// شجرة الأدوار الإقصائية: من دور الـ16 أو الـ8 (حسب عدد المتأهلين) لحد النهائي
 function bracketTab(t) {
-  const order = ['r16', 'qf', 'sf', 'third', 'final'];
-  const ko = t.matches.filter(m => m.stage !== 'group');
-  if (!ko.length) return '<div class="empty"><span class="ico">🏆</span>الأدوار الإقصائية لسه متعملتش.</div>';
-  const cols = order.filter(s => ko.some(m => m.stage === s)).map(s => `
-    <div class="br-col"><h4>${esc(STAGE[s])}</h4>
-      ${ko.filter(m => m.stage === s).map(m => `<div class="br-m" onclick="view={name:'match',tid:'${t.id}',mid:'${m.id}'};render()">
-        <div>${esc(teamName(t, m.homeTeamId))} <b>${isPlayed(m) ? scoreOf(m, 'home') : '—'}</b></div>
-        <div>${esc(teamName(t, m.awayTeamId))} <b>${isPlayed(m) ? scoreOf(m, 'away') : '—'}</b></div>
-        <small class="muted">${m.kickoff ? esc(fmtDate(m.kickoff)) : ''}</small>
-      </div>`).join('')}
-    </div>`).join('');
-  return `<div class="bracket">${cols}</div>`;
+  const ko = t.matches.filter(m => m.stage !== 'group' && m.stage !== 'third');
+  const firstKO = ['r16', 'qf', 'sf', 'final'].find(st => ko.some(m => m.stage === st));
+  const qN = (t.settings.groupsCount || 0) * (t.settings.qualifiersPerGroup || 0);
+  // حجم الشجرة: لو المتأهلين أكتر من 8 تبدأ من دور الـ16، ولو 8 أو أقل تبدأ من دور الـ8
+  const S = firstKO === 'r16' ? 16 : firstKO === 'qf' ? 8 : firstKO === 'sf' ? 4 : firstKO === 'final' ? 2 : (qN > 8 ? 16 : 8);
+  if (!qN && !ko.length) return '<div class="empty"><span class="ico">🏆</span>الأدوار الإقصائية لسه متعملتش.</div>';
+  const names = { 16: ['r16', 'qf', 'sf', 'final'], 8: ['qf', 'sf', 'final'], 4: ['sf', 'final'], 2: ['final'] }[S];
+  const colW = 190, boxW = 160, boxH = 58, slotH = 80, topPad = 30;
+  const W = names.length * colW, H = (S / 2) * slotH + topPad;
+  const gap = colW - boxW;
+  const winnerOf = m => { const r = m && isPlayed(m) ? resultOf(m) : null; return r ? r.win : null; };
+  const row = (tid, score, win) => `<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:0 8px;height:29px;direction:rtl;${win ? 'color:#22c55e;font-weight:900;background:rgba(34,197,94,.14);text-shadow:0 0 8px rgba(34,197,94,.55)' : ''}">
+      <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:120px">${tid ? esc(teamName(t, tid)) : '—'}</span><b>${score}</b></div>`;
+  const box = (m, r, i, y) => {
+    const x = r * colW, top = topPad + y - boxH / 2;
+    const w = winnerOf(m);
+    const label = !m ? `<div style="display:flex;justify-content:center;align-items:center;height:58px;color:var(--muted);font-size:11px">الفائز من المباراة ${i * 2 + 1} و${i * 2 + 2}</div>` : `${row(m.homeTeamId, isPlayed(m) ? scoreOf(m, 'home') : '', w && w === m.homeTeamId)}${row(m.awayTeamId, isPlayed(m) ? scoreOf(m, 'away') : '', w && w === m.awayTeamId)}`;
+    return `<div ${m ? `onclick="view={name:'match',tid:'${t.id}',mid:'${m.id}'};render()"` : ''} style="position:absolute;left:${x}px;top:${top}px;width:${boxW}px;height:${boxH}px;border:1px solid ${w ? '#22c55e' : 'var(--line)'};border-radius:10px;background:var(--card,#16161a);overflow:hidden;${m ? 'cursor:pointer;' : ''}${w ? 'box-shadow:0 0 12px rgba(34,197,94,.35);' : ''}">${label}</div>`;
+  };
+  let boxes = '', lines = '';
+  names.forEach((st, r) => {
+    const count = S / Math.pow(2, r + 1);
+    const list = ko.filter(m => m.stage === st);
+    boxes += `<div style="position:absolute;left:${r * colW}px;top:0;width:${boxW}px;text-align:center;font-weight:900;font-size:13px;color:var(--text)">${esc(STAGE[st])}</div>`;
+    for (let i = 0; i < count; i++) {
+      const y = (i + 0.5) * slotH * Math.pow(2, r);
+      boxes += box(list[i] || null, r, i, y);
+    }
+    if (r < names.length - 1) {
+      for (let i = 0; i < count / 2; i++) {
+        const y1 = (2 * i + 0.5) * slotH * Math.pow(2, r), y2 = (2 * i + 1.5) * slotH * Math.pow(2, r);
+        const yp = (i + 0.5) * slotH * Math.pow(2, r + 1) + topPad;
+        const x0 = r * colW + boxW, xm = x0 + gap / 2, x1 = (r + 1) * colW;
+        lines += `M${x0} ${y1 + topPad} H${xm} V${y2 + topPad} H${x0} M${xm} ${yp} H${x1} `;
+      }
+    }
+  });
+  const third = ko.find(m => m.stage === 'third');
+  const thirdHTML = third ? `<div class="card sub" style="margin-top:12px;max-width:340px"><b>🥉 المركز الثالث</b>
+    <div onclick="view={name:'match',tid:'${t.id}',mid:'${third.id}'};render()" style="cursor:pointer;margin-top:6px;border:1px solid ${winnerOf(third) ? '#22c55e' : 'var(--line)'};border-radius:10px;overflow:hidden">
+      ${row(third.homeTeamId, isPlayed(third) ? scoreOf(third, 'home') : '', winnerOf(third) === third.homeTeamId)}${row(third.awayTeamId, isPlayed(third) ? scoreOf(third, 'away') : '', winnerOf(third) === third.awayTeamId)}
+    </div></div>` : '';
+  return `<div style="overflow-x:auto;padding-bottom:8px">
+    <div style="position:relative;width:${W}px;height:${H}px">
+      <svg width="${W}" height="${H}" style="position:absolute;left:0;top:0;pointer-events:none"><path d="${lines}" fill="none" stroke="var(--line)" stroke-width="2"/></svg>
+      ${boxes}
+    </div></div>
+    <p class="muted" style="font-size:12px;margin:6px 0">الفريق الفايز بيتكتب باللون الأخضر، ويعدّي للماتش اللي بعده لحد النهائي.</p>
+    ${thirdHTML}`;
 }
 function standingsTab(t) {
   const out = groupLetters(t).map(g => {
@@ -4797,6 +4850,25 @@ async function drawLineupDesign(cv, t, m, side, cfg) {
     }
   }
   return cv;
+}
+// تصدير تشكيلة الفريقين: صورة لكل فريق بنفس تصميم قسم التصميمات
+async function exportLineups(mid) {
+  const t = T(), m = t && t.matches.find(x => x.id === mid);
+  if (!m || !m.homeTeamId || !m.awayTeamId) return notify('الماتش ده مش جاهز للتصدير');
+  for (const side of ['home', 'away']) {
+    const tid = side === 'home' ? m.homeTeamId : m.awayTeamId;
+    const cv = await drawLineupDesign(dsgCanvas(), t, m, side, dsgCanvasCfg());
+    await new Promise(res => cv.toBlob(blob => {
+      if (blob) {
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = (teamName(t, tid) + ' - ' + matchLabel(t, m.id)).replace(/[\\/:*?"<>|]/g, ' ') + '.png';
+        document.body.appendChild(a); a.click(); a.remove();
+      }
+      res();
+    }, 'image/png'));
+  }
+  notify('التشكيلتين اتصدروا ✅', 'ok');
 }
 function dsgCanvas() { const c = document.createElement('canvas'); c.width = 1080; c.height = 1440; return c; }
 // المعاينة: الرسمة وجنبها كل الإعدادات، تعدّل وتشوف النتيجة على طول من غير ما ترجع
