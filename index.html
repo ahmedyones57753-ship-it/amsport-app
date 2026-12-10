@@ -345,6 +345,28 @@ img,video,canvas{max-width:100%;height:auto}
 const KEY = 'amsport_pro_v4';
 let db = JSON.parse(localStorage.getItem(KEY) || '{"tournaments":[]}');
 let view = { name: 'home' };
+let viewerMode = localStorage.getItem('am_viewer') === '1';
+// ===== اللغة: عربي وإنجليزي (الشاشات الأساسية، والباقي عربي لحد ما يتترجم) =====
+let LANG = localStorage.getItem('am_lang') === 'en' ? 'en' : 'ar';
+const I18N = {
+  ar: { tab_news: 'أخبار البطولة', tab_today: 'مباريات اليوم', tab_teams: 'الفرق', tab_matches: 'المباريات', tab_standings: 'الترتيب', tab_bracket: 'الأدوار الإقصائية', tab_stats: 'الإحصائيات', tab_referees: 'الحكام', tab_videos: 'الفيديوهات', tab_awards: 'الجوائز', tab_staff: 'المنظمين', tab_fans: 'الجماهير', tab_finance: '💰 الرسوم', tab_info: 'المعلومات',
+    today_title: 'مباريات اليوم', today_empty: 'مفيش مباريات النهارده في البطولة دي.', nav_fixtures: '📅 المباريات', nav_search: '🔎 بحث', nav_settings: '⚙ الإعدادات', settings: 'الإعدادات', back: '→ رجوع',
+    sec_account: 'الحساب', sec_lang: 'اللغة', language: 'لغة التطبيق', sec_stats: 'إحصائيات البطولة', pick_tournament: 'اختار البطولة', pick_tournament_ph: 'اختار', stats_hint: 'اختار بطولة عشان تشوف إحصائياتها وتنزلها.',
+    login: 'تسجيل الدخول', logout: 'خروج', admins: 'المشرفين', request_admin: 'اطلب صلاحية مشرف', viewer_mode: 'وضع المشاهد', back_admin: 'رجوع لوضع المشرف',
+    viewer_banner: 'انت شايف التطبيق كمشاهد: التعديل مقفول لحد ما ترجع لوضع المشرف.' },
+  en: { tab_news: 'Tournament news', tab_today: "Today's matches", tab_teams: 'Teams', tab_matches: 'Matches', tab_standings: 'Standings', tab_bracket: 'Knockout', tab_stats: 'Statistics', tab_referees: 'Referees', tab_videos: 'Videos', tab_awards: 'Awards', tab_staff: 'Organisers', tab_fans: 'Fans', tab_finance: '💰 Finance', tab_info: 'Info',
+    today_title: "Today's matches", today_empty: 'No matches today in this tournament.', nav_fixtures: '📅 Fixtures', nav_search: '🔎 Search', nav_settings: '⚙ Settings', settings: 'Settings', back: '← Back',
+    sec_account: 'Account', sec_lang: 'Language', language: 'App language', sec_stats: 'Tournament statistics', pick_tournament: 'Choose tournament', pick_tournament_ph: 'choose', stats_hint: 'Choose a tournament to view and export its stats.',
+    login: 'Sign in', logout: 'Sign out', admins: 'Admins', request_admin: 'Request admin access', viewer_mode: 'Viewer mode', back_admin: 'Back to admin mode',
+    viewer_banner: 'You are viewing as a viewer: editing is locked until you go back to admin mode.' }
+};
+const tr = k => (I18N[LANG] && I18N[LANG][k]) || I18N.ar[k] || k;
+function todayTab(t) {
+  const today = dayKey(Date.now());
+  const ms = t.matches.filter(m => kickDay(m) === today);
+  return `<h3 style="margin-top:0">⚡ ${tr('today_title')}</h3>` + (ms.map(m => fxRow(t, m)).join('') || `<p class="muted">${tr('today_empty')}</p>`);
+}
+
 
 /* ================= Cloud config ================= */
 // ركّب بيانات مشروع Firebase هنا (من Project settings ← Your apps ← Web app)
@@ -430,7 +452,7 @@ function dropFees() {
 const clone = o => JSON.parse(JSON.stringify(o));
 const isSuper = () => !!cloudUser && cloudUser.emailVerified && cloudUser.email === SUPER_ADMIN;
 const isAdmin = () => !!cloudUser && cloudUser.emailVerified && (isSuper() || adminEmails.includes(cloudUser.email));
-const canWrite = () => !CLOUD_ON || (isAdmin() && (!T() || isMgr(T())));
+const canWrite = () => !CLOUD_ON || (isAdmin() && !viewerMode && (!T() || isMgr(T())));
 // ترتيب المفاتيح عشان المقارنة تبقى ثابتة (Firestore بيرتب المفاتيح)
 const canon = v => Array.isArray(v) ? v.map(canon)
   : (v && typeof v === 'object') ? Object.keys(v).sort().reduce((o, k) => (o[k] = canon(v[k]), o), {}) : v;
@@ -596,6 +618,8 @@ function authLogout() { fauth.signOut(); notify('خرجت من حساب المش
 function renderAuthBar() {
   const el = $('#authbar');
   if (!el) return;
+  el.innerHTML = '';
+  return;
   if (!CLOUD_ON) { el.innerHTML = ''; return; }
   if (!cloudUser) el.innerHTML = `<button class="ghost" onclick="openLogin()">🔐 دخول المشرفين</button>`;
   else if (isSuper()) el.innerHTML = `<button class="ghost" onclick="goAdmins()">👥 المشرفين</button><button class="ghost" onclick="authLogout()">خروج</button>`;
@@ -1696,9 +1720,9 @@ function tourAreasOf(t) {
   return mp || null;
 }
 const tourOK = (t, p) => { const a = tourAreasOf(t); return !a || a.includes(p); };
-const can = p => !CLOUD_ON || (isAdmin() && permOK(p) && (!T() || isMgr(T())) && tourOK(T(), p));
+const can = p => !viewerMode && (!CLOUD_ON || isAdmin() && permOK(p) && (!T() || isMgr(T())) && tourOK(T(), p));
 // الصلاحية على بطولة معينة (للقوائم)
-const canOn = (p, t) => !CLOUD_ON || (isAdmin() && permOK(p) && isMgr(t) && tourOK(t, p));
+const canOn = (p, t) => !viewerMode && (!CLOUD_ON || (isAdmin() && permOK(p) && isMgr(t) && tourOK(t, p)));
 function watchAdmins() {
   if (adminUnsub) return;
   adminUnsub = fdb.collection('config').doc('admins').onSnapshot(d => {
@@ -2107,6 +2131,7 @@ function formationLines(f, n) {
   return lines;
 }
 function render() {
+  if (document.documentElement) { document.documentElement.dir = LANG === 'en' ? 'ltr' : 'rtl'; document.documentElement.lang = LANG; }
   if (!window.__deepLinkDone && location.hash.indexOf('#t=') === 0 && db.tournaments.length) {
     const tid = location.hash.slice(3);
     if (db.tournaments.some(x => x.id === tid)) view = { name: 'tournament', tid, tab: 'news' };
@@ -2180,7 +2205,7 @@ function homeView() {
     <p class="muted">عدد المتأهلين الكلي (المجموعات × المتأهلين) لازم يكون قوة 2 (2، 4، 8...) عشان الإقصاء يمشي.</p>
   </div>` : '';
   return `
-  <div class="row" style="justify-content:flex-end;margin-bottom:6px"><button class="ghost" onclick="goFixtures()">📅 المباريات</button><button class="ghost" onclick="goSearch()">🔎 بحث</button>${admin ? '<button class="ghost" onclick="goSettings()">⚙ الإعدادات</button>' : ''}</div>
+  <div class="row" style="justify-content:flex-end;margin-bottom:6px"><button class="ghost" onclick="goFixtures()">${tr('nav_fixtures')}</button><button class="ghost" onclick="goSearch()">${tr('nav_search')}</button><button class="ghost" onclick="goSettings()">${tr('nav_settings')}</button></div>
   <div class="hero">
     <h1>${admin ? 'يلا نبدأ بطولة 🔥' : 'بطولات Am Sport 🏆'}</h1>
     <p>${admin ? 'أنشئ البطولة وضيف الفرق واللاعبين، والباقي بيتحسب لوحده.' : 'اختار بطولتك وخليك متابع لحظة بلحظة.'}</p>
@@ -2205,17 +2230,17 @@ function tournamentView() {
   const t = T();
   if (!t) { view = { name: 'home' }; return homeView(); }
   if (!view.tab) view.tab = 'news';
-  const tabs = [['news', 'أخبار البطولة'], ['info', 'المعلومات'], ['teams', 'الفرق'], ['fans', 'الجماهير'], ['matches', 'المباريات'], ['standings', 'الترتيب'], ['bracket', 'الأدوار الإقصائية'],
-                ['stats', 'الإحصائيات'], ['referees', 'الحكام'], ['videos', 'الفيديوهات'], ['awards', 'الجوائز'], ['staff', 'المنظمين']];
-  if (can('teams')) tabs.push(['finance', '💰 الرسوم']);
-  const bodyFns = { news: newsTab, info: infoTab, teams: teamsTab, finance: financeTab, fans: fansTab, matches: matchesTab, standings: standingsTab, bracket: bracketTab,
+  const tabs = [['news', tr('tab_news')], ['today', tr('tab_today')], ['teams', tr('tab_teams')], ['matches', tr('tab_matches')], ['standings', tr('tab_standings')], ['bracket', tr('tab_bracket')],
+                ['stats', tr('tab_stats')], ['referees', tr('tab_referees')], ['videos', tr('tab_videos')], ['awards', tr('tab_awards')], ['staff', tr('tab_staff')], ['fans', tr('tab_fans')]];
+  if (can('teams')) tabs.push(['finance', tr('tab_finance')]);
+  tabs.push(['info', tr('tab_info')]);
+  const bodyFns = { news: newsTab, today: todayTab, info: infoTab, teams: teamsTab, finance: financeTab, fans: fansTab, matches: matchesTab, standings: standingsTab, bracket: bracketTab,
                  stats: statsTab, referees: refereesTab, videos: videosTab, awards: awardsTab, staff: staffTab };
   const body = (bodyFns[view.tab] || newsTab)(t);
   return `
   <div class="row" style="justify-content:space-between;margin-bottom:6px">
     <button class="ghost nav" onclick="back()">→ البطولات</button>
   </div>
-  ${exportBar()}
   ${waBtn(t)}
   <div style="margin-bottom:10px"><b style="font-size:17px">${esc(t.name)} <span class="muted">${esc(t.season)}</span></b></div>
   ${ticker(t)}
@@ -4086,8 +4111,7 @@ function restoreSelected() {
   save();
   notify('اتعادت ' + chosen.length + ' بطولة', 'ok');
 }
-function settingsView() {
-  if (!ADMIN()) return '<div class="card empty"><span class="ico">⚙</span>الإعدادات للمشرفين بس.</div>';
+function backupBlock() {
   const pick = stPick();
   const list = db.tournaments.map(t => `<label style="display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)"><input type="checkbox" ${pick.includes(t.id) ? 'checked' : ''} onchange="toggleStPick('${t.id}')" style="width:auto;margin:0"><b>${esc(t.name)}</b> <span class="muted">${esc(t.season || '')}</span></label>`).join('')
     || '<p class="muted">مفيش بطولات لسه.</p>';
@@ -4097,11 +4121,8 @@ function settingsView() {
       ${restorePending.list.map(t => `<label style="display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)"><input type="checkbox" ${restorePending.pick.includes(t.id) ? 'checked' : ''} onchange="toggleRestorePick('${t.id}')" style="width:auto;margin:0"><b>${esc(t.name)}</b> <span class="muted">${db.tournaments.some(x => x.id === t.id) ? 'موجودة (هتتكتب فوقها)' : 'جديدة'}</span></label>`).join('')}
       <div class="row" style="margin-top:10px"><button onclick="restoreSelected()">⬆ استعادة المختار</button><button class="ghost" onclick="cancelRestore()">إلغاء</button></div></div>`;
   }
-  return `
-  <div class="row" style="justify-content:space-between;margin-bottom:6px"><button class="ghost nav" onclick="back()">→ البطولات</button></div>
-  <div class="card">
-    <h2>⚙ الإعدادات</h2>
-    <h3>💾 نسخة احتياطية</h3>
+  return `<div class="card sub" style="margin-bottom:12px">
+    <h3 style="margin-top:0">💾 نسخة احتياطية</h3>
     <p class="muted">اختار البطولات اللي عايز تحفظها، أو احفظ البرنامج كله. الملف فيه أرقام الفرق والمدفوعات، فاحفظه في مكان أمين.</p>
     <div class="row" style="gap:6px"><button class="ghost" onclick="selectAllSt(true)">تحديد الكل</button><button class="ghost" onclick="selectAllSt(false)">إلغاء التحديد</button><button onclick="exportFullBackup()">⬇ حفظ المختار</button></div>
     <div style="margin-top:8px">${list}</div>
@@ -4110,6 +4131,39 @@ function settingsView() {
     <label class="filebtn">📂 اختار ملف النسخة<input type="file" accept=".json,application/json" onchange="loadRestoreFile(this)" style="display:none"></label>
     ${restore}
   </div>`;
+}
+function setLang(l) { LANG = l === 'en' ? 'en' : 'ar'; localStorage.setItem('am_lang', LANG); render(); }
+function toggleViewerMode() {
+  viewerMode = !viewerMode;
+  localStorage.setItem('am_viewer', viewerMode ? '1' : '0');
+  snd('click');
+  render();
+}
+function setStatTid(id) { view.tid = id || undefined; render(); }
+function settingsView() {
+  const account = !CLOUD_ON ? '<p class="muted">التطبيق شغال محلياً من غير حساب.</p>'
+    : !cloudUser ? `<p class="muted">انت دلوقتي مشاهد. سجّل دخول لو انت مشرف.</p><button onclick="openLogin()">🔐 ${tr('login')}</button>`
+    : `<p><b>${esc(cloudUser.email)}</b> ${isSuper() ? '<span class="tag">👑 مدير</span>' : isAdmin() ? '<span class="tag">🛡️ مشرف</span>' : '<span class="tag">بدون صلاحية</span>'}</p>
+       <div class="row" style="gap:6px;flex-wrap:wrap">
+         ${isSuper() ? `<button class="ghost" onclick="goAdmins()">👥 ${tr('admins')}</button>` : ''}
+         ${!isAdmin() ? `<button class="ghost" onclick="requestAdmin()">🙋 ${tr('request_admin')}</button>` : ''}
+         ${isAdmin() ? (viewerMode ? `<button onclick="toggleViewerMode()">↩ ${tr('back_admin')}</button>` : `<button class="ghost" onclick="toggleViewerMode()">👁 ${tr('viewer_mode')}</button>`) : ''}
+         <button class="ghost" onclick="authLogout()">${tr('logout')}</button>
+       </div>`;
+  const banner = viewerMode ? `<div class="card sub" style="margin-bottom:10px;border-right:4px solid var(--gold)">👁 ${tr('viewer_banner')}</div>` : '';
+  const langBox = `<label>${tr('language')}<select onchange="setLang(this.value)"><option value="ar" ${LANG === 'ar' ? 'selected' : ''}>العربية</option><option value="en" ${LANG === 'en' ? 'selected' : ''}>English</option></select></label>`;
+  const opts = db.tournaments.map(t => `<option value="${t.id}" ${view.tid === t.id ? 'selected' : ''}>${esc(t.name)}</option>`).join('');
+  const stats = `<div class="card sub" style="margin-bottom:12px"><h3 style="margin-top:0">📊 ${tr('sec_stats')}</h3>
+    <label>${tr('pick_tournament')}<select onchange="setStatTid(this.value)"><option value="">— ${tr('pick_tournament_ph')} —</option>${opts}</select></label>
+    ${view.tid && T() ? `<div style="margin-top:8px">${exportBar()}</div>` : `<p class="muted">${tr('stats_hint')}</p>`}</div>`;
+  return `
+  <div class="row" style="justify-content:space-between;margin-bottom:6px"><button class="ghost nav" onclick="back()">${tr('back')}</button></div>
+  <div class="hero"><h1>⚙ ${tr('settings')}</h1></div>
+  ${banner}
+  <div class="card sub" style="margin-bottom:12px"><h3 style="margin-top:0">👤 ${tr('sec_account')}</h3>${account}</div>
+  <div class="card sub" style="margin-bottom:12px"><h3 style="margin-top:0">🌐 ${tr('sec_lang')}</h3>${langBox}</div>
+  ${stats}
+  ${ADMIN() ? backupBlock() : ''}`;
 }
 // ===== ميزات جديدة: تقييم اللاعبين، مواعيد الفريق، صورة الستوري، البحث، مقارنة اللاعبين، تنبيه التعارض، نسخة يومية =====
 // تقييم اللاعبين (المنظم بيدخله بعد الماتش من 1 لـ 10)
