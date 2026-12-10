@@ -3168,7 +3168,7 @@ function bracketTab(t) {
   const firstKO = ['r16', 'qf', 'sf', 'final'].find(st => ko.some(m => m.stage === st));
   const qN = (t.settings.groupsCount || 0) * (t.settings.qualifiersPerGroup || 0);
   // حجم الشجرة: لو المتأهلين أكتر من 8 تبدأ من دور الـ16، ولو 8 أو أقل تبدأ من دور الـ8
-  const S = firstKO === 'r16' ? 16 : firstKO === 'qf' ? 8 : firstKO === 'sf' ? 4 : firstKO === 'final' ? 2 : (qN > 8 ? 16 : 8);
+  const S = firstKO === 'r16' ? 16 : firstKO === 'qf' ? 8 : firstKO === 'sf' ? 4 : firstKO === 'final' ? 2 : (qN > 8 ? 16 : qN > 4 ? 8 : qN > 2 ? 4 : 2);
   if (!qN && !ko.length) return '<div class="empty"><span class="ico">🏆</span>الأدوار الإقصائية لسه متعملتش.</div>';
   const names = { 16: ['r16', 'qf', 'sf', 'final'], 8: ['qf', 'sf', 'final'], 4: ['sf', 'final'], 2: ['final'] }[S];
   const colW = 190, boxW = 160, boxH = 58, slotH = 80, topPad = 30;
@@ -5511,8 +5511,8 @@ function newsTab(t) {
       <textarea id="adBody" rows="2" placeholder="نص الإعلان (اختياري)" style="width:100%;margin-top:8px"></textarea>
       <div class="row" style="margin-top:8px"><button onclick="addAd()">نشر الإعلان</button></div>
     </div>` : '';
-  const all = manual + adsList + scorer + voteWinNews(t) + results + next + staffNews(t);
-  return todayNews(t) + form + adForm + (all || '<div class="empty"><span class="ico">📰</span>مفيش أخبار لسه.</div>');
+  const all = manual + adsList + scorer + voteWinNews(t) + next + staffNews(t);
+  return todayNews(t) + results + form + adForm + (all || '<div class="empty"><span class="ico">📰</span>مفيش أخبار لسه.</div>');
 }
 // صف ماتش في الأخبار: النتيجة ظاهرة، والضغط بيفتح الماتش
 const newsMatchRow = (t, m) => {

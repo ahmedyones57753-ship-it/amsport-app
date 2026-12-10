@@ -1,4 +1,4 @@
-const CACHE = 'amsport-v73';
+const CACHE = 'amsport-v74';
 const SHELL = ['./', './index.html', './manifest.json',
   './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png'];
 
