@@ -4533,6 +4533,32 @@ function setEl(id, key, prop, val) {
 }
 function setShirtCol(side, v) { const d = gd(); if (side === 'away') d.colAway = v || '#f5f5f5'; else d.colHome = v || '#0c0c0f'; dsgChanged(); }
 // ----- التحكم في شكل التشيرت -----
+// معاينة التشيرت جنب أدوات التحكم: بتتحدث مع كل تعديل عشان تشوف النتيجة وانت بتعدّل
+function shirtPreviewHTML(sh, E) {
+  const col = gd().colHome || '#0c0c0f';
+  const shade = sh
+    ? `<div class="shx-shade" style="-webkit-mask-image:url('${esc(sh.img)}');mask-image:url('${esc(sh.img)}')"></div>`
+    : `<svg class="shx-shade" viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="shxgp" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".45"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".35"/></linearGradient></defs><path d="${SHIRT_BODY}" fill="url(#shxgp)"/></svg>`;
+  const bg = sh
+    ? `<img class="shx-bg" src="${esc(sh.img)}" alt="">`
+    : `<svg class="shx-bg" viewBox="0 0 100 100" aria-hidden="true"><defs><pattern id="pjsp" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(40)"><rect width="5" height="14" fill="#dc2626" opacity=".55"/></pattern><clipPath id="pjcp"><path d="${SHIRT_BODY}"/></clipPath></defs><path d="${SHIRT_BODY}" fill="${esc(col)}" stroke="#dc2626" stroke-width="2.5" stroke-linejoin="round"/><rect width="100" height="100" fill="url(#pjsp)" clip-path="url(#pjcp)"/><path d="M34 11 Q50 19 66 11" fill="none" stroke="#dc2626" stroke-width="3" stroke-linecap="round"/></svg>`;
+  const tx = sh ? '#ffffff' : onColor(col);
+  const put = (key, html, color) => { const el = E[key]; return `<div class="shx-el" style="left:${el.x}%;top:${el.y}%;font-size:${el.s}cqh;font-family:'${esc(el.f)}',Cairo,sans-serif;color:${esc(color || el.c || tx)}">${html}</div>`; };
+  const parts = [
+    put('sp', 'الراعي'),
+    put('num', '10'),
+    put('name', `<span class="shx-nm" style="color:${esc(E.name.c || '#ffffff')}">اسم اللاعب</span>`, E.name.c || '#ffffff')
+  ].join('');
+  return `<div class="shx shx-prev" style="width:170px;height:200px;margin:0">${bg}${parts}${shade}</div>`;
+}
+// أدوات التحكم جنبها معاينة التشيرت على الشمال
+function elEditorHTML(edit, eSh) {
+  const E = elsOf(eSh);
+  return `<div style="display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap;direction:ltr">
+    <div style="flex:0 0 auto;margin:0 auto">${shirtPreviewHTML(eSh, E)}</div>
+    <div style="flex:1 1 260px;min-width:0;direction:rtl">${elControls(edit, E)}</div>
+  </div>`;
+}
 function elControls(id, E) {
   const row = key => {
     const el = E[key];
@@ -4577,7 +4603,7 @@ function designsView() {
   const ctrl = `<div class="card sub" style="margin-bottom:12px"><h3 style="margin-top:0">🖌️ تحكم في التشيرت: ${esc(eSh ? eSh.name : 'التشيرت الافتراضي')}</h3>
     <label>التشيرت اللي بتعدله<select onchange="view.shEdit=this.value;render()"><option value="default" ${edit === 'default' ? 'selected' : ''}>التشيرت الافتراضي</option>${d.shirts.map(sh => `<option value="${sh.id}" ${edit === sh.id ? 'selected' : ''}>${esc(sh.name)}</option>`).join('')}</select></label>
     <p class="muted" style="font-size:12px;margin:8px 0">X و Y = مكان العنصر على التشيرت (٪)، والحجم ٪ من ارتفاع التشيرت.</p>
-    ${elControls(edit, elsOf(eSh))}
+    ${elEditorHTML(edit, eSh)}
     <p class="muted" style="font-size:12px">الاسم بيتكتب تحت التشيرت افتراضي (Y أكبر من 100). تقدر تحركه.</p></div>`;
   return head + dsgSaveBar() + `<h3>👕 قوالب التشيرت (${d.shirts.length})</h3>${shirtList}${addForm}${slotsSec}${colSec}${ctrl}${dsgSection()}`;
 }
@@ -4798,7 +4824,7 @@ function dsgPanelHTML() {
     </div>
     <h3 style="margin:12px 0 6px">🖌️ الخط والتشيرت</h3>
     <label>التشيرت اللي بتعدله<select onchange="view.dgEd=this.value;dsgRerenderPanel()">${shOpts}</select></label>
-    <div style="margin-top:8px">${elControls(edit, elsOf(eSh))}</div>
+    <div style="margin-top:8px">${elEditorHTML(edit, eSh)}</div>
   </div>`;
 }
 function pickPitchImg(input) {
