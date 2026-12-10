@@ -1052,7 +1052,7 @@ function goBackApp() {
 }
 window.addEventListener('popstate', () => { if (navStack.length) popBack(); });
 function cmpWith(pid) { view = { name: 'tournament', tid: view.tid, tab: 'stats', cmpA: pid }; snd('click'); render(); }
-function openT(id) { view = { name: 'tournament', tid: id, tab: 'info' }; snd('click'); render(); }
+function openT(id) { view = { name: 'tournament', tid: id, tab: 'news' }; snd('click'); render(); }
 function openM(id) { view = { name: 'match', tid: view.tid, mid: id }; snd('click'); render(); }
 function openTeam(id) { view = { name: 'team', tid: view.tid, teamId: id }; snd('click'); render(); }
 function goTab(x) { view = { name: 'tournament', tid: view.tid, tab: x }; snd('click'); render(); }
@@ -1094,7 +1094,7 @@ function copyT(tid) {
   closeModal();
   db.tournaments.push(copy);
   notify('البطولة اتنسخت ✅ — ابدأ بالمباريات الجديدة', 'ok');
-  view = { name: 'tournament', tid: copy.id, tab: 'info' };
+  view = { name: 'tournament', tid: copy.id, tab: 'news' };
   save();
 }
 // مشرفين البطولة: المشرف يضيف مشرفين تحته بصلاحيات هو معاها بس
