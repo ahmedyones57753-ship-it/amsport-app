@@ -1794,9 +1794,18 @@ function delNews(teamId, nid) {
 /* ================= Actions: videos & awards ================= */
 function addVideo() {
   const t = T(), title = $('#vTitle').value.trim(), mid = $('#vMatch').value, url = $('#vUrl').value.trim();
+  const pid = ($('#vPlayer') || {}).value || '';
   if (!title || !mid || !url) return notify('اكتب العنوان واختار الماتش والرابط');
-  t.highlights.push({ id: uid(), title, matchId: mid, url });
-  notify('الفيديو اتضاف 🎬', 'ok'); save();
+  if (!embedUrl(url)) return notify('الرابط لازم يكون من فيسبوك (أو يوتيوب)');
+  const m = t.matches.find(x => x.id === mid);
+  const h = { id: uid(), title, matchId: mid, url };
+  if (pid) {
+    const p = t.players.find(x => x.id === pid);
+    if (!p || !m || (p.teamId !== m.homeTeamId && p.teamId !== m.awayTeamId)) return notify('اللاعب ده مش من فريقين الماتش');
+    h.playerId = pid;
+  }
+  t.highlights.push(h);
+  notify('الملخص اتضاف 🎬', 'ok'); save();
 }
 function delVideo(id) { const t = T(); t.highlights = t.highlights.filter(h => h.id !== id); save(); }
 function addAward() {
@@ -2686,6 +2695,7 @@ function teamView() {
     </div>` : ''}
   </div>
   <div class="card"><h3>الأهداف (${goals.length})</h3>${goalRows}</div>
+  ${teamClipsCard(t, tm.id)}
   ${fansBlock(t, tm)}
   <div class="card">
     <h3>صور الفريق (${(tm.gallery || []).length})</h3>
@@ -3922,6 +3932,7 @@ function playerView() {
     ${gk ? `<h3 style="margin-top:14px">🧤 إحصائيات الحارس</h3><p class="muted">ماتشات: ${gk.matches} · شباك نضيفة: ${gk.clean} · أهداف متلقاة: ${gk.conceded}</p>` : ''}
   </div>
   <div class="card"><h3>الأهداف</h3>${goals.map(g => `<div class="match" style="cursor:pointer" onclick="openM('${g.m.id}')"><span class="tag">${g.minute}'</span><div class="t">⚽ ${esc(matchLabel(t, g.m.id))}</div></div>`).join('') || '<p class="muted">مفيش أهداف لسه.</p>'}</div>
+  ${playerClipsCard(t, p.id)}
   ${susRows ? `<div class="card"><h3>الإيقافات</h3>${susRows}</div>` : ''}
   ${notices ? `<div class="card"><h3>📋 إنذارات إدارية (للمنظمين)</h3>${notices}</div>` : ''}`;
 }
@@ -4123,23 +4134,49 @@ function statsTabBase(t) {
   <table><tr><th></th><th class="name">الحارس</th><th>مباريات</th><th>أهداف في المرمى</th><th>Clean Sheet</th></tr>${gks}</table>`;
 }
 
+// ===== الأهداف والملخصات =====
+// الملخص العام بيظهر عند الفريقين صاحبي الماتش، وكليب الهدف (لاعب محدد) بيظهر عند اللاعب وفريقه بس
+function clipCard(t, h) {
+  const src = embedUrl(h.url);
+  const tag = h.playerId ? '⚽ ' + esc(playerName(t, h.playerId)) : '🎬 ملخص';
+  return `<div class="card" style="padding:10px">
+    <div class="row" style="justify-content:space-between"><b>${esc(h.title)}</b><span class="tag">${tag}</span></div>
+    <div class="muted" style="font-size:12px;margin:4px 0 8px">${esc(matchLabel(t, h.matchId))}</div>
+    ${src ? `<iframe src="${esc(src)}" style="width:100%;aspect-ratio:16/9;border:0;border-radius:12px" allow="autoplay; encrypted-media; picture-in-picture; web-share" allowfullscreen></iframe>` : `<a href="${esc(h.url)}" target="_blank" rel="noopener" style="color:var(--red2);font-weight:800">▶ شاهد الفيديو</a>`}
+  </div>`;
+}
+function teamClipsCard(t, teamId) {
+  const list = (t.highlights || []).filter(h => {
+    if (h.playerId) { const p = t.players.find(x => x.id === h.playerId); return !!p && p.teamId === teamId; }
+    const m = t.matches.find(x => x.id === h.matchId);
+    return !!m && (m.homeTeamId === teamId || m.awayTeamId === teamId);
+  });
+  return `<div class="card"><h3>🎬 الملخصات والأهداف (${list.length})</h3>${list.map(h => clipCard(t, h)).join('<div style="height:10px"></div>') || '<p class="muted">مفيش ملخصات لسه.</p>'}</div>`;
+}
+function playerClipsCard(t, pid) {
+  const list = (t.highlights || []).filter(h => h.playerId === pid);
+  if (!list.length) return '';
+  return `<div class="card"><h3>🎬 أهداف اللاعب</h3>${list.map(h => clipCard(t, h)).join('<div style="height:10px"></div>')}</div>`;
+}
 function videosTab(t) {
   const E = canVideos();
   const opts = t.matches.map(m => `<option value="${m.id}">${esc(teamName(t, m.homeTeamId))} × ${esc(teamName(t, m.awayTeamId))}</option>`).join('');
-  const list = t.highlights.map(h => `
-    <div class="match" style="cursor:default">
-      <div class="t"><b>${esc(h.title)}</b><div class="muted">${esc(matchLabel(t, h.matchId))}</div></div>
-      <a href="${esc(h.url)}" target="_blank" rel="noopener" style="color:var(--red2);font-weight:800">▶ شاهد</a>
-      ${E ? `<button class="ghost" onclick="delVideo('${h.id}')">×</button>` : ''}
-    </div>`).join('') || '<div class="empty"><span class="ico">🎬</span>مفيش فيديوهات لسه.</div>';
+  const pOpts = '<option value="">ملخص عام للماتش</option>' + t.players.slice().sort((a, b) => teamName(t, a.teamId).localeCompare(teamName(t, b.teamId), 'ar')).map(p => `<option value="${p.id}">${esc(p.name)} (${esc(teamName(t, p.teamId))})</option>`).join('');
+  const list = (t.highlights || []).map(h => `
+    <div style="margin-bottom:12px">
+      ${clipCard(t, h)}
+      ${E ? `<div style="text-align:left;margin-top:6px"><button class="ghost" onclick="delVideo('${h.id}')">حذف</button></div>` : ''}
+    </div>`).join('') || '<div class="empty"><span class="ico">🎬</span>مفيش ملخصات لسه.</div>';
   const form = E ? `
-  <h3>إضافة فيديو</h3>
+  <h3>إضافة ملخص أو هدف</h3>
   <div class="row">
-    <input id="vTitle" placeholder="عنوان الفيديو">
+    <input id="vTitle" placeholder="العنوان (مثلاً: ملخص شها × المنصورة)">
     <select id="vMatch">${opts}</select>
-    <input id="vUrl" placeholder="رابط الفيديو" style="flex:1;min-width:180px">
+    <select id="vPlayer">${pOpts}</select>
+    <input id="vUrl" placeholder="رابط الفيديو من فيسبوك" style="flex:1;min-width:180px">
     <button onclick="addVideo()">إضافة</button>
-  </div>` : '';
+  </div>
+  <p class="muted" style="font-size:12px">لو اخترت لاعب، الكليب بيظهر عند اللاعب وفريقه بس. ولو سبته على "ملخص عام"، بيظهر عند الفريقين صاحبي الماتش.</p>` : '';
   return form + list;
 }
 
