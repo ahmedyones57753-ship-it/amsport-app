@@ -5345,18 +5345,35 @@ async function shareCompare() {
   const t = T(), a = view.cmpA, b = view.cmpB;
   if (!t || !a || !b || a === b) return notify('اختار لاعبين مختلفين الأول');
   notify('بنجهز الصورة...', 'ok');
-  const blob = await cmpBlob(t, a, b);
-  if (!blob) return notify('التصدير مانجحش، جرب تاني');
+  let blob = null;
+  try { blob = await cmpBlob(t, a, b); } catch (e) { blob = null; }
+  if (!blob) return notify('الصورة متعملتش، جرب تاني');
   const title = `${playerName(t, a)} × ${playerName(t, b)}`;
-  const file = new File([blob], 'compare.png', { type: 'image/png' });
-  if (navigator.canShare && navigator.canShare({ files: [file] })) {
-    try { await navigator.share({ files: [file], text: title + ' · ' + t.name }); return; }
-    catch (e) { if (e && e.name === 'AbortError') return; }
-  }
+  const fname = (title + ' - ' + t.name).replace(/[\\/:*?"<>|]/g, ' ') + '.png';
   const url = URL.createObjectURL(blob);
-  const link = document.createElement('a'); link.href = url; link.download = (title + ' - ' + t.name).replace(/[\\/:*?"<>|]/g, ' ') + '.png';
-  document.body.appendChild(link); link.click(); link.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 5000);
+  const file = new File([blob], 'compare.png', { type: 'image/png' });
+  const canShareFile = !!(navigator.canShare && navigator.canShare({ files: [file] }));
+  // بنعرض الصورة جوه نافذة عشان على الموبايل (خصوصًا PWA على الآيفون) الحفظ بالتنزيل مش دايمًا بيشتغل
+  $('#modal').innerHTML = `<div class="sheet">
+    <h2>📱 مقارنة لاعبين</h2>
+    <img src="${url}" alt="" style="width:100%;border-radius:12px;display:block">
+    <p class="muted" style="font-size:13px">لو الحفظ ماشتغلش على تليفونك، اضغط ضغطة طويلة على الصورة واختار "حفظ الصورة".</p>
+    <div class="row" style="flex-direction:column;align-items:stretch;gap:8px">
+      ${canShareFile ? `<button id="cmpShare">📤 مشاركة</button>` : ''}
+      <button class="ghost" id="cmpSave">⬇️ حفظ الصورة</button>
+      <button class="ghost" onclick="closeModal()">إغلاق</button>
+    </div></div>`;
+  $('#modal').classList.add('show');
+  const sh = $('#cmpShare');
+  if (sh) sh.onclick = async () => {
+    try { await navigator.share({ files: [file], text: title + ' · ' + t.name }); }
+    catch (e) { if (!(e && e.name === 'AbortError')) notify('المشاركة مانجحتش، احفظ الصورة بدل كده'); }
+  };
+  $('#cmpSave').onclick = () => {
+    const link = document.createElement('a');
+    link.href = url; link.download = fname;
+    document.body.appendChild(link); link.click(); link.remove();
+  };
 }
 
 // تنبيه لو الحكم أو الملعب عليهم ماتش تاني في نفس الميعاد (تنبيه بس، مش بيمنع الحفظ)
