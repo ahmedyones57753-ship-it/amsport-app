@@ -4372,7 +4372,7 @@ function goSettings() { view = { name: 'settings' }; snd('click'); render(); }
 // صفحة التصدير: اختيار البطولة، وبعدين صورة أو Excel لكل نوع إحصائيات، بنفس ألوان التطبيق
 // ===== قسم التصميمات (على مستوى البرنامج كله، ومتزامن على السحاب) =====
 function goDesigns() { view = { name: 'designs', tid: view.tid }; snd('click'); render(); }
-function setDesignTid(v) { view = { name: 'designs', tid: v || null }; render(); }
+
 // عناصر التشيرت: مكانها (X و Y ٪ من التشيرت)، الحجم (٪ من ارتفاع التشيرت)، اللون، الخط
 const EL_DEF = {
   name: { x: 50, y: 112, s: 22, c: '', f: 'Cairo' },
@@ -4472,11 +4472,8 @@ function elControls(id, E) {
 }
 function designsView() {
   const admin = can('tournament');
-  const opts = db.tournaments.map(t => `<option value="${t.id}" ${view.tid === t.id ? 'selected' : ''}>${esc(t.name)}</option>`).join('');
-  const t = T();
   const head = `<div class="row" style="justify-content:space-between;margin-bottom:6px"><button class="ghost nav" onclick="goSettings()">${tr('back')}</button></div>
-    <div class="hero"><h1>🎨 التصميمات</h1><p>التصميمات دي بتتطبق على البرنامج كله.</p></div>
-    <div class="card sub" style="margin-bottom:12px"><label>${tr('pick_tournament')}<select onchange="setDesignTid(this.value)"><option value="">— ${tr('pick_tournament_ph')} —</option>${opts}</select></label></div>`;
+    <div class="hero"><h1>🎨 التصميمات</h1><p>التصميمات دي بتشتغل على البرنامج كله، في كل البطولات.</p></div>`;
   if (!admin) return head + '<p class="muted">القسم ده للمنظمين بس.</p>';
   const d = gd();
   const edit = view.shEdit && (view.shEdit === 'default' || shirtOf(null, view.shEdit)) ? view.shEdit : 'default';
@@ -4504,38 +4501,50 @@ function designsView() {
     <p class="muted" style="font-size:12px;margin:8px 0">X و Y = مكان العنصر على التشيرت (٪)، والحجم ٪ من ارتفاع التشيرت.</p>
     ${elControls(edit, elsOf(eSh))}
     <p class="muted" style="font-size:12px">الاسم بيتكتب تحت التشيرت افتراضي (Y أكبر من 100). تقدر تحركه.</p></div>`;
-  return head + `<h3>👕 قوالب التشيرت (${d.shirts.length})</h3>${shirtList}${addForm}${slotsSec}${colSec}${ctrl}${dsgSection(t)}`;
+  return head + `<h3>👕 قوالب التشيرت (${d.shirts.length})</h3>${shirtList}${addForm}${slotsSec}${colSec}${ctrl}${dsgSection()}`;
 }
 
 // ===== تصميم التشكيلة: لون الملعب، والمعاينة، والتصدير كصورة، وحفظ التصميم عشان تعدّله بعدين =====
 const DSG_DEFAULT = { bg: '#1f0b0b', stripe: '#2a1010', line: '#ffffff' };
-function dsgCur(t) {
+// كل الماتشات في كل البطولات، عشان التصميم يشتغل على البرنامج كله من غير ما تختار بطولة
+function dsgAllMatches() {
+  const out = [];
+  db.tournaments.forEach(t => t.matches.forEach(m => { if (m.homeTeamId && m.awayTeamId) out.push({ t, m }); }));
+  return out;
+}
+function dsgCur() {
   if (!view.dsg) {
-    const m0 = t.matches.find(x => x.homeTeamId && x.awayTeamId) || null;
-    view.dsg = { id: null, name: '', mid: m0 ? m0.id : '', side: 'home', ...DSG_DEFAULT };
+    const f = dsgAllMatches()[0];
+    view.dsg = { id: null, name: '', mid: f ? f.m.id : '', side: 'home', ...DSG_DEFAULT };
   }
+  // لو الماتش اتشال أو ما اتختارش لسه، نختار أول ماتش متاح
+  if (!dsgAllMatches().some(x => x.m.id === view.dsg.mid)) { const f = dsgAllMatches()[0]; view.dsg.mid = f ? f.m.id : ''; }
   return view.dsg;
 }
-function dsgSet(field, val) { const t = T(); if (!t) return; dsgCur(t)[field] = val; render(); }
+
+function dsgSet(field, val) { dsgCur()[field] = val; render(); }
+
 function dsgNew() { view.dsg = null; render(); }
 function dsgEdit(id) {
   const rec = gd().saved.find(x => x.id === id);
   if (!rec) return;
-  view.tid = rec.tid || view.tid;
   view.dsg = { id: rec.id, name: rec.name, mid: rec.mid, side: rec.side, bg: rec.cfg.bg, stripe: rec.cfg.stripe, line: rec.cfg.line };
   render();
 }
+
 function dsgDel(id) {
   if (!confirm('تمسح التصميم ده؟')) return;
   const d = gd(); d.saved = d.saved.filter(x => x.id !== id);
   if (view.dsg && view.dsg.id === id) view.dsg = null;
   save();
 }
-function dsgCanvasCfg(t) {
-  const d = dsgCur(t);
+function dsgCanvasCfg() {
+  const d = dsgCur();
   return { bg: d.bg || DSG_DEFAULT.bg, stripe: d.stripe || DSG_DEFAULT.stripe, line: d.line || DSG_DEFAULT.line };
 }
-function dsgMatch(t) { const d = dsgCur(t); return t.matches.find(x => x.id === d.mid) || null; }
+
+function dsgMatch() { const d = dsgCur(); return dsgAllMatches().find(x => x.m.id === d.mid) || null; }
+
 function roundRectPath(ctx, x, y, w, h, r) {
   if (ctx.roundRect) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); return; }
   ctx.beginPath(); ctx.rect(x, y, w, h);
@@ -4618,25 +4627,24 @@ async function drawLineupDesign(cv, t, m, side, cfg) {
 }
 function dsgCanvas() { const c = document.createElement('canvas'); c.width = 1080; c.height = 1440; return c; }
 async function dsgPreview() {
-  const t = T(); if (!t) return;
-  const m = dsgMatch(t); if (!m) return notify('اختار ماتش الأول');
-  const d = dsgCur(t);
+  const x = dsgMatch(); if (!x) return notify('اختار ماتش الأول');
+  const d = dsgCur();
   $('#modal').innerHTML = `<div class="sheet"><h2>👁 معاينة التصميم</h2>
     <canvas id="dgCv" width="1080" height="1440" style="width:100%;height:auto;border-radius:14px;border:1px solid var(--line)"></canvas>
     <div class="row" style="margin-top:10px"><button class="ghost" onclick="closeModal()">إغلاق</button></div></div>`;
   $('#modal').classList.add('show');
-  await drawLineupDesign($('#dgCv'), t, m, d.side, dsgCanvasCfg(t));
+  await drawLineupDesign($('#dgCv'), x.t, x.m, d.side, dsgCanvasCfg());
 }
 async function dsgExport() {
-  const t = T(); if (!t) return;
-  const m = dsgMatch(t); if (!m) return notify('اختار ماتش الأول');
-  const d = dsgCur(t), cfg = dsgCanvasCfg(t);
+  const x = dsgMatch(); if (!x) return notify('اختار ماتش الأول');
+  const { t, m } = x;
+  const d = dsgCur(), cfg = dsgCanvasCfg();
   const name = (d.name || '').trim() || `${teamName(t, d.side === 'away' ? m.awayTeamId : m.homeTeamId)} - ${matchLabel(t, m.id)}`;
   const cv = await drawLineupDesign(dsgCanvas(), t, m, d.side, cfg);
   // بنحفظ إعدادات التصميم مش الصورة، عشان ما يتقلش حجم البيانات
   const store = gd();
   const rec = { id: d.id || uid(), name, tid: t.id, mid: m.id, side: d.side, cfg: { bg: cfg.bg, stripe: cfg.stripe, line: cfg.line }, at: Date.now() };
-  const i = store.saved.findIndex(x => x.id === rec.id);
+  const i = store.saved.findIndex(r => r.id === rec.id);
   if (i >= 0) store.saved[i] = rec; else store.saved.push(rec);
   d.id = rec.id; d.name = name;
   save();
@@ -4648,20 +4656,23 @@ async function dsgExport() {
     notify('التصميم اتصدر واتحفظ ✅', 'ok');
   }, 'image/png');
 }
-function dsgSection(t) {
-  const d = dsgCur(t), store = gd();
-  const matches = t.matches.filter(x => x.homeTeamId && x.awayTeamId);
-  const mOpts = matches.map(x => `<option value="${x.id}" ${x.id === d.mid ? 'selected' : ''}>${esc(matchLabel(t, x.id))}</option>`).join('');
-  const m = dsgMatch(t);
+
+function dsgSection() {
+  const d = dsgCur(), store = gd();
+  const all = dsgAllMatches();
+  const cur = dsgMatch();
+  const mOpts = all.map(({ t, m }) => `<option value="${m.id}" ${m.id === d.mid ? 'selected' : ''}>${esc(t.name)} — ${esc(matchLabel(t, m.id))}</option>`).join('');
   const saved = store.saved.slice().sort((a, b) => b.at - a.at).map(r => `<div class="match" style="cursor:default">
       <div class="t"><b>${esc(r.name)}</b><div class="muted" style="font-size:12px">${esc(r.side === 'away' ? 'الفريق الضيف' : 'صاحب الملعب')}</div></div>
       <div class="row" style="gap:6px"><button class="ghost" onclick="dsgEdit('${r.id}')">✏️ تعديل</button><button class="ghost" onclick="dsgDel('${r.id}')">حذف</button></div></div>`).join('') || '<p class="muted">مفيش تصميمات محفوظة لسه.</p>';
+  const homeName = cur ? teamName(cur.t, cur.m.homeTeamId) : 'صاحب الملعب';
+  const awayName = cur ? teamName(cur.t, cur.m.awayTeamId) : 'الضيف';
   return `<div class="card sub" style="margin-bottom:12px"><h3 style="margin-top:0">🏟️ تصميم التشكيلة</h3>
     <div class="row" style="flex-wrap:wrap">
       <label style="flex:1;min-width:200px">الماتش<select onchange="dsgSet('mid',this.value)">${mOpts || '<option value="">مفيش ماتشات فيها فريقين</option>'}</select></label>
       <label>الفريق<select onchange="dsgSet('side',this.value)">
-        <option value="home" ${d.side !== 'away' ? 'selected' : ''}>${esc(m ? teamName(t, m.homeTeamId) : 'صاحب الملعب')}</option>
-        <option value="away" ${d.side === 'away' ? 'selected' : ''}>${esc(m ? teamName(t, m.awayTeamId) : 'الضيف')}</option></select></label>
+        <option value="home" ${d.side !== 'away' ? 'selected' : ''}>${esc(homeName)}</option>
+        <option value="away" ${d.side === 'away' ? 'selected' : ''}>${esc(awayName)}</option></select></label>
     </div>
     <div class="row" style="flex-wrap:wrap;margin-top:8px">
       <label>لون الملعب<input type="color" value="${esc(d.bg)}" onchange="dsgSet('bg',this.value)" style="width:60px;height:38px"></label>
@@ -4677,6 +4688,7 @@ function dsgSection(t) {
     <h3>📁 التصميمات المحفوظة (${store.saved.length})</h3>${saved}
   </div>`;
 }
+
 
 // ===== مزامنة التصميمات على السحاب: كل الأجهزة بتشوف نفس التصميمات =====
 let designsUnsub = null, lastDesignSig = '';
