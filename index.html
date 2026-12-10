@@ -1272,6 +1272,7 @@ function setKickoff(mid, val) {
   const m = T().matches.find(x => x.id === mid);
   if (!m) return;
   m.kickoff = val;
+  clashWarn(T(), m).forEach(w => notify('تنبيه: ' + w));
   logAct(T(), `ميعاد ${pairOf(T(), m)} اتغير لـ ${val || 'فاضي'}`, { type: 'kickoff', mid });
   save();
 }
@@ -1569,6 +1570,7 @@ function setMatchRef(mid, refId) {
   const m = T().matches.find(x => x.id === mid);
   if (lockedM(m)) return render();
   m.refId = refId || null;
+  clashWarn(T(), m).forEach(w => notify('تنبيه: ' + w));
   save();
 }
 function addNews(teamId) {
@@ -2111,11 +2113,12 @@ function render() {
     window.__deepLinkDone = true;
   }
   if (CLOUD_ON) watchAllFees();
+  autoBackupDaily();
   const key = [view.name, view.tab, view.tid, view.mid, view.teamId, view.pid, view.fanId].map(x => x || '').join('|');
   applyAccent(view.tid && view.name !== 'home' && view.name !== 'admins' ? db.tournaments.find(x => x.id === view.tid) : null);
   const animate = key !== lastKey;
   lastKey = key;
-  const f = { home: homeView, tournament: tournamentView, match: matchView, team: teamView, player: playerView, fan: fanView, admins: adminsView, display: displayView, fixtures: fixturesView, settings: settingsView }[view.name] || homeView;
+  const f = { home: homeView, tournament: tournamentView, match: matchView, team: teamView, player: playerView, fan: fanView, admins: adminsView, display: displayView, fixtures: fixturesView, settings: settingsView, search: searchView }[view.name] || homeView;
   const app = $('#app');
   document.body.classList.toggle('ro', !ADMIN());
   app.classList.toggle('anim', animate);
@@ -2177,7 +2180,7 @@ function homeView() {
     <p class="muted">عدد المتأهلين الكلي (المجموعات × المتأهلين) لازم يكون قوة 2 (2، 4، 8...) عشان الإقصاء يمشي.</p>
   </div>` : '';
   return `
-  <div class="row" style="justify-content:flex-end;margin-bottom:6px"><button class="ghost" onclick="goFixtures()">📅 المباريات</button>${admin ? '<button class="ghost" onclick="goSettings()">⚙ الإعدادات</button>' : ''}</div>
+  <div class="row" style="justify-content:flex-end;margin-bottom:6px"><button class="ghost" onclick="goFixtures()">📅 المباريات</button><button class="ghost" onclick="goSearch()">🔎 بحث</button>${admin ? '<button class="ghost" onclick="goSettings()">⚙ الإعدادات</button>' : ''}</div>
   <div class="hero">
     <h1>${admin ? 'يلا نبدأ بطولة 🔥' : 'بطولات Am Sport 🏆'}</h1>
     <p>${admin ? 'أنشئ البطولة وضيف الفرق واللاعبين، والباقي بيتحسب لوحده.' : 'اختار بطولتك وخليك متابع لحظة بلحظة.'}</p>
@@ -2394,6 +2397,7 @@ function teamView() {
   <div class="row" style="justify-content:space-between;margin-bottom:10px">
     <button class="ghost nav" onclick="goTab('teams')">→ الفرق</button>
     <span class="tag">${tm.groupId ? 'مجموعة ' + tm.groupId + (tm.slot || '') : 'بدون مجموعة'}</span>
+    <button class="ghost" onclick="downloadTeamICS('${t.id}','${tm.id}')">📅 مواعيد الفريق</button>
   </div>
   <div class="card fb-card" style="--tc:${esc(tm.color || '#e11d1d')}">
     <div class="fb-cover">
@@ -2643,7 +2647,7 @@ function matchView() {
   </div>
   ${m.startedAt && !m.ended && can('matches') ? liveStatsPanel(t, m) : ''}
   ${lineupCard(t, m)}
-  ${calendarLink(t, m)}${matchStatsCard(t, m)}
+  ${calendarLink(t, m)}${storyBtn(t, m)}${matchStatsCard(t, m)}${ratingsCard(t, m)}
   ${m.videoUrl ? `<div class="card sub" style="margin-bottom:12px"><a class="ghost" href="${esc(m.videoUrl)}" target="_blank" rel="noopener" style="text-decoration:none">🎥 شوف فيديو الماتش</a></div>` : ''}
   ${h2hCard(t, m)}
   ${voteCard(t, m)}
@@ -2784,9 +2788,9 @@ function standingsTab(t) {
   const out = groupLetters(t).map(g => {
     const rows = standings(t, g);
     if (!rows.length) return '';
-    return `<h3>المجموعة ${g}</h3>
+    return `<h3>المجموعة ${g}</h3><p class="muted" style="font-size:12px;margin:0 0 6px">🟢 المراكز الخضرا = المتأهلين من المجموعة (${t.settings.qualifiersPerGroup})</p>
     <table><tr><th class="name">الفريق</th><th>لعب</th><th>ف</th><th>ت</th><th>خ</th><th>له</th><th>عليه</th><th>فرق</th><th>نقاط</th></tr>
-    ${rows.map(r => `<tr><td class="name clickable" onclick="openTeam('${r.team.id}')"><span class="dot" style="background:${esc(r.team.color || '#666')}"></span>${esc(r.team.name)}</td><td>${r.p}</td><td>${r.w}</td><td>${r.d}</td><td>${r.l}</td><td>${r.gf}</td><td>${r.ga}</td><td>${r.gd}</td><td><b class="stat-cnt" style="font-size:16px">${r.pts}</b></td></tr>`).join('')}
+    ${rows.map((r, i) => `<tr style="background:${i < t.settings.qualifiersPerGroup ? 'rgba(34,197,94,.14)' : 'transparent'}"><td class="name clickable" onclick="openTeam('${r.team.id}')"><span class="dot" style="background:${esc(r.team.color || '#666')}"></span>${esc(r.team.name)}</td><td>${r.p}</td><td>${r.w}</td><td>${r.d}</td><td>${r.l}</td><td>${r.gf}</td><td>${r.ga}</td><td>${r.gd}</td><td><b class="stat-cnt" style="font-size:16px">${r.pts}</b></td></tr>`).join('')}
     </table>`;
   }).join('');
   return out || '<div class="empty"><span class="ico">📊</span>مفيش مجموعات بعد.</div>';
@@ -3333,7 +3337,7 @@ function playerView() {
   </div>
   <div class="card"><h3>الإحصائيات</h3>
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:10px">
-      ${stat('مشاركات', apps)}${stat('دقايق', minutesOf(t)[p.id] || 0)}${stat('تصديات', t.matches.filter(isPlayed).reduce((n, m) => n + (m.events || []).filter(e => e.type === 'save' && e.playerId === p.id).length, 0))}${stat('أهداف', st.goals)}${stat('صناعات', st.assists)}${stat('🟨 أصفر', st.yellow)}${stat('🟥 أحمر', st.red)}${stat('رجل الماتش', mvps)}
+      ${stat('مشاركات', apps)}${stat('⭐ تقييم', avgRating(t, p.id).avg == null ? '—' : avgRating(t, p.id).avg.toFixed(1))}${stat('دقايق', minutesOf(t)[p.id] || 0)}${stat('تصديات', t.matches.filter(isPlayed).reduce((n, m) => n + (m.events || []).filter(e => e.type === 'save' && e.playerId === p.id).length, 0))}${stat('أهداف', st.goals)}${stat('صناعات', st.assists)}${stat('🟨 أصفر', st.yellow)}${stat('🟥 أحمر', st.red)}${stat('رجل الماتش', mvps)}
     </div>
     ${gk ? `<h3 style="margin-top:14px">🧤 إحصائيات الحارس</h3><p class="muted">ماتشات: ${gk.matches} · شباك نضيفة: ${gk.clean} · أهداف متلقاة: ${gk.conceded}</p>` : ''}
   </div>
@@ -3511,7 +3515,7 @@ function liftSus(sid) {
   logAct(t, `رفع إيقاف ${playerName(t, s.pid)}: ${why}`, { type: 'lift' });
   save();
 }
-function statsTab(t) { return dailyReport(t) + goalBars(t) + suspendedBlock(t) + noticesBlock(t) + fairPlayBlock(t) + gkBlock(t) + statsTabBase(t); }
+function statsTab(t) { return dailyReport(t) + goalBars(t) + suspendedBlock(t) + noticesBlock(t) + fairPlayBlock(t) + gkBlock(t) + topRatedBlock(t) + compareBlock(t) + statsTabBase(t); }
 function statsTabBase(t) {
   const ps = playerStats(t);
   const top = key => ps.filter(x => x[key] > 0).sort((a, b) => b[key] - a[key]).slice(0, 10)
@@ -4059,6 +4063,167 @@ function settingsView() {
     <label class="filebtn">📂 اختار ملف النسخة<input type="file" accept=".json,application/json" onchange="loadRestoreFile(this)" style="display:none"></label>
     ${restore}
   </div>`;
+}
+// ===== ميزات جديدة: تقييم اللاعبين، مواعيد الفريق، صورة الستوري، البحث، مقارنة اللاعبين، تنبيه التعارض، نسخة يومية =====
+// تقييم اللاعبين (المنظم بيدخله بعد الماتش من 1 لـ 10)
+function setPRating(mid, pid, v) {
+  const t = T(), m = t.matches.find(x => x.id === mid);
+  if (!m || !can('matches')) return;
+  const r = { ...(m.pRatings || {}) };
+  const n = +v;
+  if (!String(v).trim() || !(n >= 1 && n <= 10)) delete r[pid]; else r[pid] = Math.round(n * 2) / 2;
+  m.pRatings = r;
+  save();
+}
+function avgRating(t, pid) {
+  const vals = t.matches.filter(m => m.pRatings && m.pRatings[pid] != null).map(m => m.pRatings[pid]);
+  return { n: vals.length, avg: vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : null };
+}
+function ratingsCard(t, m) {
+  const E = can('matches');
+  const hasAny = Object.keys(m.pRatings || {}).length > 0;
+  if (!E && !hasAny) return '';
+  const squad = [...t.players.filter(p => p.teamId === m.homeTeamId), ...t.players.filter(p => p.teamId === m.awayTeamId)];
+  if (!squad.length) return '';
+  const rows = squad.map(p => `<div class="row" style="justify-content:space-between;padding:4px 0;border-bottom:1px solid var(--line)"><span>${esc(p.name)} <span class="muted" style="font-size:12px">(${esc(teamName(t, p.teamId))})</span></span>${E ? `<input type="number" min="1" max="10" step="0.5" value="${(m.pRatings || {})[p.id] ?? ''}" style="width:80px" onchange="setPRating('${m.id}','${p.id}',this.value)">` : `<b>${(m.pRatings || {})[p.id] ?? '—'}</b>`}</div>`).join('');
+  return `<div class="card sub" style="margin-bottom:12px"><h3 style="margin-top:0">⭐ تقييم اللاعبين (من 10)</h3>${rows}</div>`;
+}
+function topRatedBlock(t) {
+  const rows = t.players.map(p => ({ p, ...avgRating(t, p.id) })).filter(x => x.n > 0).sort((a, b) => b.avg - a.avg || b.n - a.n).slice(0, 5);
+  if (!rows.length) return '';
+  return `<div class="card sub" style="margin-bottom:12px"><h3 style="margin-top:0">⭐ أعلى اللاعبين تقييماً</h3>${rows.map((r, i) => `<div class="row" style="justify-content:space-between;padding:4px 0"><span>${i + 1}. <b>${esc(r.p.name)}</b> <span class="muted" style="font-size:12px">(${r.n} ماتش)</span></span><span class="tag">${r.avg.toFixed(1)}</span></div>`).join('')}</div>`;
+}
+
+// مقارنة لاعبين جنب بعض
+function cmpStats(t, pid) {
+  const p = t.players.find(x => x.id === pid);
+  if (!p) return null;
+  const st = playerStats(t).find(x => x.id === pid) || { goals: 0, assists: 0, yellow: 0, red: 0 };
+  const apps = t.matches.filter(m => isPlayed(m) && m.lineups && Object.values(m.lineups).some(L => L && ((L.starters || []).includes(pid) || (L.subs || []).includes(pid)))).length;
+  return { name: p.name, goals: st.goals, assists: st.assists, apps, minutes: minutesOf(t)[pid] || 0, yellow: st.yellow, red: st.red, rating: avgRating(t, pid).avg };
+}
+function compareBlock(t) {
+  const a = view.cmpA || '', b = view.cmpB || '';
+  const opts = cur => '<option value="">— اختار لاعب —</option>' + t.players.map(p => `<option value="${p.id}" ${p.id === cur ? 'selected' : ''}>${esc(p.name)} (${esc(teamName(t, p.teamId))})</option>`).join('');
+  const A = a && cmpStats(t, a), B = b && cmpStats(t, b);
+  const keys = [['goals', 'أهداف'], ['assists', 'صناعات'], ['apps', 'مشاركات'], ['minutes', 'دقايق'], ['yellow', '🟨 صفرا'], ['red', '🟥 حمرا'], ['rating', '⭐ تقييم']];
+  const fmt = v => v == null ? '—' : (typeof v === 'number' && !Number.isInteger(v) ? v.toFixed(1) : v);
+  const table = A && B ? `<table><tr><th>${esc(A.name)}</th><th></th><th>${esc(B.name)}</th></tr>${keys.map(([k, l]) => `<tr><td><b>${fmt(A[k])}</b></td><td class="muted">${l}</td><td><b>${fmt(B[k])}</b></td></tr>`).join('')}</table>` : '<p class="muted">اختار لاعبين عشان تقارن بينهم.</p>';
+  return `<div class="card sub" style="margin-bottom:12px"><h3 style="margin-top:0">🆚 مقارنة لاعبين</h3>
+    <div class="row"><select onchange="view.cmpA=this.value;render()">${opts(a)}</select><select onchange="view.cmpB=this.value;render()">${opts(b)}</select></div>${table}</div>`;
+}
+
+// تنبيه لو الحكم أو الملعب عليهم ماتش تاني في نفس الميعاد (تنبيه بس، مش بيمنع الحفظ)
+function clashWarn(t, m) {
+  const others = t.matches.filter(x => x.id !== m.id && x.kickoff && x.kickoff === m.kickoff);
+  const msgs = [];
+  if (m.refId && others.some(x => x.refId === m.refId)) msgs.push('الحكم ده عنده ماتش تاني في نفس الميعاد');
+  if (m.venue && others.some(x => x.venue === m.venue)) msgs.push('الملعب ده عليه ماتش تاني في نفس الميعاد');
+  return msgs;
+}
+
+// صورة ستوري (9:16) للماتش
+async function storyBlob(t, m) {
+  try { await document.fonts.load('900 72px Cairo'); await document.fonts.load('600 36px Cairo'); } catch (e) {}
+  const W = 1080, H = 1920, C = 540;
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const x = c.getContext('2d');
+  const bg = x.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#1a070b'); bg.addColorStop(1, '#070709');
+  x.fillStyle = bg; x.fillRect(0, 0, W, H);
+  x.fillStyle = '#e11d1d'; x.fillRect(0, 0, W, 16);
+  x.textAlign = 'center'; x.textBaseline = 'alphabetic';
+  const put = (txt, y, size, color, weight = 700) => { x.font = `${weight} ${size}px Cairo, Tahoma, Arial, sans-serif`; x.fillStyle = color; x.fillText(String(txt), C, y); };
+  put(t.name, 170, 58, '#ffffff', 900);
+  put(STAGE[m.stage] || '', 240, 36, '#ffb3b3', 600);
+  put(teamName(t, m.homeTeamId), 640, 56, '#ffffff', 800);
+  put(teamName(t, m.awayTeamId), 1200, 56, '#ffffff', 800);
+  if (isPlayed(m)) put(`${scoreOf(m, 'home')} - ${scoreOf(m, 'away')}`, 960, 230, '#ffffff', 900);
+  else put('ضد', 960, 100, '#aaaaaa', 800);
+  put(fmtDate(m.kickoff) || '', 1390, 40, '#dddddd', 600);
+  if (m.venue) put(m.venue, 1460, 36, '#aaaaaa', 600);
+  x.textAlign = 'center'; x.font = '900 40px Cairo, Tahoma, Arial, sans-serif'; x.fillStyle = '#e11d1d'; x.fillText('Am Sport', C, 1830);
+  return new Promise(res => c.toBlob(res, 'image/png'));
+}
+function storyBtn(t, m) {
+  return `<div class="card sub" style="margin-bottom:12px"><button class="ghost" onclick="shareStory('${t.id}','${m.id}')">📱 صورة للستوري</button></div>`;
+}
+async function shareStory(tid, mid) {
+  const t = db.tournaments.find(x => x.id === tid), m = t && t.matches.find(x => x.id === mid);
+  if (!m) return;
+  notify('بنجهز الصورة...', 'ok');
+  const blob = await storyBlob(t, m);
+  const file = new File([blob], `story-${m.id}.png`, { type: 'image/png' });
+  const text = `${teamName(t, m.homeTeamId)} × ${teamName(t, m.awayTeamId)} · ${t.name}`;
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    try { await navigator.share({ files: [file], text }); return; }
+    catch (e) { if (e && e.name === 'AbortError') return; }
+  }
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download = file.name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
+
+// مواعيد الفريق كاملة في ملف تقويم (ICS): بيفتح في جوجل وآبل وأوتلوك
+const icsEsc = s => String(s || '').replace(/\\/g, '\\\\').replace(/;/g, '\;').replace(/,/g, '\\,').replace(/\n/g, '\\n');
+const icsDate = d => d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z');
+function downloadTeamICS(tid, teamId) {
+  const t = db.tournaments.find(x => x.id === tid), tm = t && teamOf(t, teamId);
+  if (!tm || !tm.id) return;
+  const ms = t.matches.filter(m => m.kickoff && (m.homeTeamId === teamId || m.awayTeamId === teamId));
+  if (!ms.length) return notify('مفيش مواعيد للفريق ده لسه');
+  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Am Sport//AR', 'CALSCALE:GREGORIAN'];
+  ms.forEach(m => {
+    const start = new Date(m.kickoff);
+    if (isNaN(start)) return;
+    const end = new Date(start.getTime() + (2 * halfOf(t, m) + 15) * 60000);
+    lines.push('BEGIN:VEVENT', `UID:${m.id}@amsport`, `DTSTAMP:${icsDate(new Date())}`, `DTSTART:${icsDate(start)}`, `DTEND:${icsDate(end)}`,
+      `SUMMARY:${icsEsc(matchLabel(t, m.id))}`, `LOCATION:${icsEsc(m.venue)}`, `DESCRIPTION:${icsEsc(t.name)}`, 'END:VEVENT');
+  });
+  lines.push('END:VCALENDAR');
+  const blob = new Blob([lines.join('\r\n')], { type: 'text/calendar' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download = `مواعيد ${tm.name}.ics`; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
+
+// البحث: بطولات وفرق ولاعبين وحكام
+function goSearch() { view = { name: 'search', q: '' }; snd('click'); render(); }
+function searchView() {
+  const q = (view.q || '').trim().toLowerCase();
+  const has = s => String(s || '').toLowerCase().includes(q);
+  let html = '<p class="muted">اكتب اسم وافتح Enter.</p>';
+  if (q) {
+    const tours = db.tournaments.filter(t => has(t.name) || has(t.season));
+    const teams = [], players = [], refs = [];
+    db.tournaments.forEach(t => {
+      t.teams.filter(x => has(x.name)).forEach(tm => teams.push({ t, tm }));
+      t.players.filter(x => has(x.name)).forEach(p => players.push({ t, p }));
+      (t.referees || []).filter(x => has(x.name)).forEach(r => refs.push({ t, r }));
+    });
+    const sec = (title, arr, row) => arr.length ? `<h3>${title} (${arr.length})</h3>${arr.map(row).join('')}` : '';
+    const item = (title, sub, onclick) => `<div class="match" style="cursor:pointer" onclick="${onclick}"><div class="t"><b>${esc(title)}</b><div class="muted" style="font-size:12px">${esc(sub)}</div></div></div>`;
+    html = sec('🏆 بطولات', tours, t => item(t.name, t.season || '', `openT('${t.id}')`))
+      + sec('🛡️ فرق', teams, x => item(x.tm.name, x.t.name, `view={name:'team',tid:'${x.t.id}',teamId:'${x.tm.id}'};render()`))
+      + sec('👤 لاعبين', players, x => item(x.p.name, `${x.t.name} · ${teamName(x.t, x.p.teamId)}`, `view={name:'player',tid:'${x.t.id}',pid:'${x.p.id}'};render()`))
+      + sec('🧑‍⚖️ حكام', refs, x => item(x.r.name, x.t.name, `view={name:'tournament',tid:'${x.t.id}',tab:'referees'};render()`))
+      || '<p class="muted">مفيش نتايج.</p>';
+  }
+  return `<div class="row" style="justify-content:space-between;margin-bottom:6px"><button class="ghost nav" onclick="back()">→ البطولات</button></div>
+    <div class="hero"><h1>🔎 بحث</h1><p>دور على بطولة أو فريق أو لاعب أو حكم.</p></div>
+    <div class="card"><input id="srch" value="${esc(view.q || '')}" placeholder="اكتب الاسم..." style="width:100%" onchange="view.q=this.value;render()">
+    <div style="margin-top:10px">${html}</div></div>`;
+}
+
+// نسخة احتياطية يومية تلقائية (على الكمبيوتر بس، من برنامج الديسك توب)
+function autoBackupDaily() {
+  const desk = window.amsportDesktop;
+  if (!desk || !desk.saveBackup || !isAdmin() || !db.tournaments.length) return;
+  if (CLOUD_ON && !remoteTs) return;
+  const today = dayKey(Date.now());
+  if (localStorage.getItem('am_auto_backup') === today) return;
+  localStorage.setItem('am_auto_backup', today);
+  const payload = { amSportBackup: 1, auto: true, exportedAt: new Date().toISOString(), tournaments: clone(db.tournaments) };
+  desk.saveBackup('Am-Sport-' + today + '.json', JSON.stringify(payload)).then(ok => { if (!ok) localStorage.removeItem('am_auto_backup'); }).catch(() => localStorage.removeItem('am_auto_backup'));
 }
 function exportBackup() {
   const t = T();
