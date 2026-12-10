@@ -1256,7 +1256,7 @@ function openDraw() {
   WHEEL.team = { rot: 0, spinning: false, last: -1, winner: null };
   WHEEL.group = { rot: 0, spinning: false, last: -1, winner: null };
   $('#modal').innerHTML = `<div class="sheet wide" style="text-align:center">
-    <h2>🎡 قرعة الفرق</h2>
+    <h2>🎡 توزيع إلكتروني للمجموعات</h2>
     <p class="muted">العجلة الأولى تختار الفريق، والتانية تختار المجموعة. الفريق بيتحط في أول خانة فاضية في المجموعة اللي طلعت.</p>
     <div class="wheels">
       <div class="wcol">
@@ -2752,11 +2752,12 @@ function manageTab(t) {
   const E = can('teams');
   const lock = t.matches.length > 0;
   const btns = E ? `<div class="row" style="margin-top:8px;gap:6px;flex-wrap:wrap">
-    <button class="ghost" onclick="openDraw()" ${lock || !t.teams.some(x => !x.groupId) ? 'disabled' : ''}>🎡 توزيع بعجلة الفرق</button>
     ${t.matches.length && !startedLock(t) ? '<button class="ghost" onclick="reopenGroups()">🔓 افتح التوزيع عشان أكمل</button>' : ''}
     ${startedLock(t) || t.teams.some(x => x.groupId) ? '<button class="ghost" onclick="clearGroups()">🧹 امسح التوزيع والمباريات وابدأ من تاني</button>' : ''}
   </div>` : '';
-  return `<h3 style="margin-top:0">🧩 توزيع المجموعات</h3>
+  const wheelTop = E ? `<div class="card sub" style="margin-bottom:12px"><h3 style="margin:0 0 8px">🎡 توزيع إلكتروني للمجموعات</h3>
+    <button class="ghost" onclick="openDraw()" ${lock || !t.teams.some(x => !x.groupId) ? 'disabled' : ''}>🎡 ابدأ التوزيع الإلكتروني</button></div>` : '';
+  return `${wheelTop}<h3 style="margin-top:0">🧩 توزيع المجموعات</h3>
     ${E ? '<p class="muted">اختار الفريق لكل خانة بإيدك، أو استخدم العجلة. تقدر تشيل فريق من خانته أو تفتح التوزيع تاني قبل ما تتلعب أي مباراة.</p>' : ''}
     ${groupBoard(t)}
     ${btns}
