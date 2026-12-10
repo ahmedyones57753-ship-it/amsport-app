@@ -5297,7 +5297,66 @@ function compareBlock(t) {
   const av = id => { const pl = t.players.find(x => x.id === id); return pl && pl.photo ? `<img class="av" src="${esc(pl.photo)}" alt="">` : '<div style="font-size:36px">👤</div>'; };
   const table = A && B ? `<table><tr><th>${esc(A.name)}</th><th></th><th>${esc(B.name)}</th></tr><tr><td style="text-align:center">${av(a)}</td><td></td><td style="text-align:center">${av(b)}</td></tr>${keys.map(([k, l]) => `<tr><td><b>${fmt(A[k])}</b></td><td class="muted">${l}</td><td><b>${fmt(B[k])}</b></td></tr>`).join('')}</table>` : '<p class="muted">اختار لاعبين عشان تقارن بينهم.</p>';
   return `<div class="card sub cmp" style="margin-bottom:12px"><h3 style="margin-top:0">🆚 مقارنة لاعبين</h3>
-    <div class="row"><select onchange="view.cmpA=this.value;render()">${opts(a)}</select><select onchange="view.cmpB=this.value;render()">${opts(b)}</select></div>${table}</div>`;
+    <div class="row"><select onchange="view.cmpA=this.value;render()">${opts(a)}</select><select onchange="view.cmpB=this.value;render()">${opts(b)}</select></div>${table}${A && B ? '<div style="margin-top:12px"><button class="ghost" onclick="shareCompare()">📱 تصدير المقارنة بهويتنا (صورة)</button></div>' : ''}</div>`;
+}
+// صورة المقارنة بنفس هوية صورة الستوري (Am Sport)
+async function cmpBlob(t, a, b) {
+  const A = cmpStats(t, a), B = cmpStats(t, b);
+  if (!A || !B) return null;
+  try { await document.fonts.load('900 72px Cairo'); await document.fonts.load('600 36px Cairo'); } catch (e) {}
+  const W = 1080, H = 1350, C = W / 2;
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const x = c.getContext('2d');
+  const bg = x.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#1a070b'); bg.addColorStop(1, '#070709');
+  x.fillStyle = bg; x.fillRect(0, 0, W, H);
+  x.fillStyle = '#e11d1d'; x.fillRect(0, 0, W, 16);
+  x.textAlign = 'center'; x.textBaseline = 'alphabetic';
+  const font = (size, weight) => `${weight} ${size}px Cairo, Tahoma, Arial, sans-serif`;
+  const put = (txt, cx, y, size, color, weight = 700) => { x.font = font(size, weight); x.fillStyle = color; x.fillText(String(txt), cx, y); };
+  put(t.name, C, 110, 52, '#ffffff', 900);
+  put('مقارنة لاعبين', C, 180, 42, '#ffb3b3', 700);
+  const LX = 270, RX = W - 270, cy = 380, r = 130;
+  const [aImg, bImg] = await Promise.all([loadImg((t.players.find(p => p.id === a) || {}).photo), loadImg((t.players.find(p => p.id === b) || {}).photo)]);
+  const avatar = (img, cx) => {
+    x.save(); x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2); x.closePath(); x.fillStyle = '#2a2a2f'; x.fill(); x.clip();
+    if (img && img.width) { const k = Math.max(2 * r / img.width, 2 * r / img.height), dw = img.width * k, dh = img.height * k; x.drawImage(img, cx - dw / 2, cy - dh / 2, dw, dh); }
+    x.restore();
+    x.lineWidth = 6; x.strokeStyle = '#e11d1d'; x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2); x.stroke();
+  };
+  avatar(aImg, LX); avatar(bImg, RX);
+  put(A.name, LX, 580, 44, '#ffffff', 800);
+  put(B.name, RX, 580, 44, '#ffffff', 800);
+  put(teamName(t, (t.players.find(p => p.id === a) || {}).teamId), LX, 625, 32, '#aaaaaa', 600);
+  put(teamName(t, (t.players.find(p => p.id === b) || {}).teamId), RX, 625, 32, '#aaaaaa', 600);
+  const keys = [['goals', 'أهداف'], ['assists', 'صناعات'], ['apps', 'مشاركات'], ['minutes', 'دقايق'], ['yellow', '🟨 صفرا'], ['red', '🟥 حمرا'], ['rating', '⭐ تقييم']];
+  const fmt = v => v == null ? '—' : (typeof v === 'number' && !Number.isInteger(v) ? v.toFixed(1) : v);
+  keys.forEach(([k, l], i) => {
+    const y = 700 + i * 74;
+    x.fillStyle = '#2a2a2f'; x.fillRect(120, y - 52, W - 240, 2);
+    put(fmt(A[k]), LX, y + 14, 60, '#ffffff', 900);
+    put(l, C, y + 10, 36, '#ffb3b3', 600);
+    put(fmt(B[k]), RX, y + 14, 60, '#ffffff', 900);
+  });
+  x.fillStyle = '#e11d1d'; x.fillRect(120, H - 130, W - 240, 3);
+  put('Am Sport', C, H - 60, 44, '#e11d1d', 900);
+  return new Promise(res => c.toBlob(res, 'image/png'));
+}
+async function shareCompare() {
+  const t = T(), a = view.cmpA, b = view.cmpB;
+  if (!t || !a || !b || a === b) return notify('اختار لاعبين مختلفين الأول');
+  notify('بنجهز الصورة...', 'ok');
+  const blob = await cmpBlob(t, a, b);
+  if (!blob) return notify('التصدير مانجحش، جرب تاني');
+  const title = `${playerName(t, a)} × ${playerName(t, b)}`;
+  const file = new File([blob], 'compare.png', { type: 'image/png' });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    try { await navigator.share({ files: [file], text: title + ' · ' + t.name }); return; }
+    catch (e) { if (e && e.name === 'AbortError') return; }
+  }
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a'); link.href = url; link.download = (title + ' - ' + t.name).replace(/[\\/:*?"<>|]/g, ' ') + '.png';
+  document.body.appendChild(link); link.click(); link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
 }
 
 // تنبيه لو الحكم أو الملعب عليهم ماتش تاني في نفس الميعاد (تنبيه بس، مش بيمنع الحفظ)
@@ -5478,15 +5537,7 @@ const fmtAt = at => new Date(at).toLocaleDateString('ar-EG', { day: 'numeric', m
 function newsTab(t) {
   const E = can('media');
   watchVotes(t.id);
-  const manual = (t.posts || []).slice().sort((a, b) => b.at - a.at).map(p => `
-    <article class="post">
-      <div class="post-tag">📰 خبر</div>
-      <h4 class="post-title">${esc(p.title)}</h4>
-      ${p.image ? `<img class="post-img" src="${esc(p.image)}" alt="">` : ''}
-      ${p.body ? `<p class="post-body">${esc(p.body)}</p>` : ''}
-      <div class="post-foot"><span class="muted">${esc(fmtAt(p.at))}</span>${E ? `<button class="ghost" onclick="delPost('${p.id}')">حذف</button>` : ''}</div>
-    </article>`).join('');
-
+  watchReacts(t.id);
   const ps = playerStats(t).filter(x => x.goals > 0).sort((a, b) => b.goals - a.goals);
   const topP = ps[0];
   const topPlayer = topP ? t.players.find(x => x.id === topP.id) : null;
@@ -5517,17 +5568,6 @@ function newsTab(t) {
       ${upcoming.map(m => `<div class="up" style="cursor:pointer" onclick="view={name:'match',tid:'${t.id}',mid:'${m.id}'};render()"><span>${esc(matchLabel(t, m.id))}</span><span class="muted">${esc([m.kickoff, m.venue].filter(Boolean).join(' · ') || '—')}</span></div>`).join('')}
     </article>` : '';
 
-  const form = E ? `
-    <div class="card sub" style="margin-bottom:12px">
-      <h3 style="margin-top:0">📰 خبر جديد</h3>
-      <div class="row">
-        <input id="pTitle" placeholder="عنوان الخبر" style="flex:1;min-width:180px">
-        <label class="filebtn">📷 صورة<input type="file" accept="image/*" onchange="pickFor(this,'post',900)" style="display:none"></label>
-      </div>
-      <textarea id="pBody" rows="3" placeholder="نص الخبر" style="width:100%;margin-top:8px"></textarea>
-      <div class="row" style="margin-top:8px"><button onclick="addPost()">نشر الخبر</button></div>
-    </div>` : '';
-
   const adsList = (t.ads || []).map(a => `
     <article class="post ad">
       <div class="post-tag">📢 إعلان${a.sponsor ? ' · ' + esc(a.sponsor) : ''}</div>
@@ -5548,8 +5588,76 @@ function newsTab(t) {
       <textarea id="adBody" rows="2" placeholder="نص الإعلان (اختياري)" style="width:100%;margin-top:8px"></textarea>
       <div class="row" style="margin-top:8px"><button onclick="addAd()">نشر الإعلان</button></div>
     </div>` : '';
-  const all = manual + adsList + scorer + voteWinNews(t) + next + staffNews(t);
-  return todayNews(t) + results + form + adForm + (all || '<div class="empty"><span class="ico">📰</span>مفيش أخبار لسه.</div>');
+  const all = adsList + scorer + voteWinNews(t) + next + staffNews(t);
+  return todayNews(t) + clipsNews(t) + results + adForm + (all || '<div class="empty"><span class="ico">📰</span>مفيش أخبار لسه.</div>');
+}
+/* ================= الأهداف والملخصات في الأخبار (لايك وتعليق) ================= */
+// اللايك والتعليقات بتتحفظ في Firestore تحت البطولة، والكل يشوفها. لازم تسجيل دخول عشان تتفاعل
+let REACTS = { likes: [], comments: [] }, reactsTid = null, reactsUnsubs = [];
+function watchReacts(tid) {
+  if (!CLOUD_ON || !fdb || reactsTid === tid) return;
+  reactsUnsubs.forEach(u => { try { u(); } catch (e) {} });
+  reactsUnsubs = []; reactsTid = tid; REACTS = { likes: [], comments: [] };
+  const base = fdb.collection('tournaments').doc(tid);
+  const again = () => {
+    // ما نعملش رندر وإحنا بنكتب تعليق، عشان الكلام ميتمسحش
+    const a = document.activeElement;
+    if (view.name === 'tournament' && view.tab === 'news' && !(a && a.classList && a.classList.contains('cmt-in'))) render();
+  };
+  try {
+    reactsUnsubs = [
+      base.collection('likes').onSnapshot(snap => { REACTS.likes = []; snap.forEach(d => REACTS.likes.push(d.data())); again(); }, () => {}),
+      base.collection('comments').onSnapshot(snap => { REACTS.comments = []; snap.forEach(d => REACTS.comments.push({ id: d.id, ...d.data() })); again(); }, () => {})
+    ];
+  } catch (e) { reactsUnsubs = []; }
+}
+const curUser = () => (CLOUD_ON && fauth && fauth.currentUser) || null;
+function toggleLike(tid, hid) {
+  const u = curUser();
+  if (!u) return openLogin();
+  const ref = fdb.collection('tournaments').doc(tid).collection('likes').doc(u.uid + '_' + hid);
+  ref.get().then(d => d.exists ? ref.delete() : ref.set({ uid: u.uid, hid, at: Date.now() }))
+    .catch(() => notify('اللايك متسجلش، جرب تاني'));
+}
+function addComment(tid, hid) {
+  const u = curUser();
+  if (!u) return openLogin();
+  const inp = $('#cm_' + hid), text = ((inp && inp.value) || '').trim().slice(0, 300);
+  if (!text) return;
+  const name = u.displayName || (u.email || '').split('@')[0] || 'مشجع';
+  fdb.collection('tournaments').doc(tid).collection('comments')
+    .add({ uid: u.uid, name, hid, text, at: Date.now() })
+    .then(() => { if (inp) inp.value = ''; notify('تعليقك اتنشر', 'ok'); })
+    .catch(() => notify('التعليق متنشرش، جرب تاني'));
+}
+function delComment(tid, cid) {
+  fdb.collection('tournaments').doc(tid).collection('comments').doc(cid).delete()
+    .catch(() => notify('التعليق متمسحش'));
+}
+function clipPost(t, h) {
+  const likes = REACTS.likes.filter(l => l.hid === h.id);
+  const me = (curUser() || {}).uid || '';
+  const liked = !!me && likes.some(l => l.uid === me);
+  const cms = REACTS.comments.filter(c => c.hid === h.id).sort((a, b) => (a.at || 0) - (b.at || 0));
+  const src = embedUrl(h.url);
+  const canDel = c => (me && c.uid === me) || can('media');
+  return `<article class="post auto">
+    <div class="post-tag">${h.playerId ? '⚽ هدف' : '🎬 ملخص'} · ${esc(matchLabel(t, h.matchId))}</div>
+    <h4 class="post-title">${esc(h.title)}</h4>
+    ${h.playerId ? `<div class="muted" style="font-size:13px;margin-bottom:6px">⚽ ${esc(playerName(t, h.playerId))}</div>` : ''}
+    ${src ? `<iframe src="${esc(src)}" style="width:100%;aspect-ratio:16/9;border:0;border-radius:12px" allow="autoplay; encrypted-media; picture-in-picture; web-share" allowfullscreen></iframe>` : `<a href="${esc(h.url)}" target="_blank" rel="noopener" style="color:var(--red2);font-weight:800">▶ شاهد الفيديو</a>`}
+    <div class="row" style="gap:12px;margin-top:10px;align-items:center">
+      <button class="ghost" onclick="toggleLike('${t.id}','${h.id}')">${liked ? '❤️' : '🤍'} لايك ${likes.length ? '· ' + likes.length : ''}</button>
+      <span class="muted">💬 ${cms.length} تعليق</span>
+    </div>
+    ${cms.map(c => `<div style="padding:6px 0;border-top:1px solid var(--line);font-size:14px"><b>${esc(c.name)}</b> ${esc(c.text)} ${canDel(c) ? `<button class="ghost" style="padding:0 6px" onclick="delComment('${t.id}','${c.id}')">×</button>` : ''}</div>`).join('')}
+    <div class="row" style="margin-top:8px"><input class="cmt-in" id="cm_${h.id}" placeholder="اكتب تعليق..." maxlength="300" style="flex:1"><button onclick="addComment('${t.id}','${h.id}')">تعليق</button></div>
+  </article>`;
+}
+function clipsNews(t) {
+  const list = (t.highlights || []).slice().reverse();
+  if (!list.length) return '';
+  return `<h3 style="margin:16px 0 8px">⚽ الأهداف والملخصات</h3>` + list.map(h => clipPost(t, h)).join('');
 }
 // صف ماتش في الأخبار: النتيجة ظاهرة، والضغط بيفتح الماتش
 const newsMatchRow = (t, m) => {
