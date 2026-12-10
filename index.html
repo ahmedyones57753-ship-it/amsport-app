@@ -2216,7 +2216,9 @@ function render() {
   lastKey = key;
   const f = { home: homeView, tournament: tournamentView, match: matchView, team: teamView, player: playerView, fan: fanView, admins: adminsView, display: displayView, fixtures: fixturesView, settings: settingsView, export: exportView, search: searchView }[view.name] || homeView;
   const app = $('#app');
-  document.body.classList.toggle('ro', !ADMIN());
+  // الصفحات العامة (الرئيسية، المباريات، البحث، الإعدادات، التصدير) الأزرار فيها ظاهرة للكل، والباقي للقراءة بس لغير المشرف
+  const PUBLIC_VIEWS = ['home', 'fixtures', 'search', 'settings', 'export'];
+  document.body.classList.toggle('ro', !ADMIN() && !PUBLIC_VIEWS.includes(view.name));
   app.classList.toggle('anim', animate);
   app.innerHTML = f();
   countUp();
