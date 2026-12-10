@@ -2717,12 +2717,13 @@ function castVote(mid) {
   if (!t || !fdb) return notify('التصويت محتاج اتصال بالإنترنت');
   const m = t.matches.find(x => x.id === mid);
   if (!m) return;
-  const h = $('#vHome').value, a = $('#vAway').value;
-  if (!h || !a) return notify('اختار لاعب من كل فريق');
-  const hp = t.players.find(p => p.id === h), ap = t.players.find(p => p.id === a);
-  if (!hp || hp.teamId !== m.homeTeamId || !ap || ap.teamId !== m.awayTeamId) return notify('الاختيار مش صحيح');
+  const pid = $('#vPick').value;
+  if (!pid) return notify('اختار لاعب');
+  const pl = t.players.find(p => p.id === pid);
+  if (!pl || ![m.homeTeamId, m.awayTeamId].includes(pl.teamId)) return notify('الاختيار مش صحيح');
+  // لاعب واحد بس. بيتحفظ في homePick عشان قواعد Firestore الحالية، والخانة التانية فاضية
   fdb.collection('tournaments').doc(t.id).collection('votes').doc(devId() + '_' + mid)
-    .set({ matchId: mid, homePick: h, awayPick: a, at: Date.now() })
+    .set({ matchId: mid, homePick: pid, awayPick: '', at: Date.now() })
     .then(() => { try { localStorage.setItem('amsport_voted_' + mid, '1'); } catch (e) {} notify('صوتك اتسجل ✅', 'ok'); render(); })
     .catch(() => notify('الصوت متسجلش. ممكن تكون صوتت قبل كده على الجهاز ده'));
 }
@@ -2734,24 +2735,25 @@ function voteCard(t, m) {
   let voted = false; try { voted = localStorage.getItem('amsport_voted_' + m.id) === '1'; } catch (e) {}
   const opts = tid => t.players.filter(p => p.teamId === tid)
     .map(p => `<option value="${p.id}">${p.shirt ? esc(p.shirt) + ' - ' : ''}${esc(p.name)}</option>`).join('');
+  const pickOpts = `<option value="">— اختار لاعب —</option>`
+    + [m.homeTeamId, m.awayTeamId].map(tid => `<optgroup label="${esc(teamName(t, tid))}">${opts(tid)}</optgroup>`).join('');
   const top = tally.n
     ? `<div class="vote-top">🏆 حالياً: ${tally.top.map(id => esc(playerName(t, id))).join(' / ')} <span class="muted">(${tally.topCount} صوت من ${tally.n})</span></div>`
     : '<div class="muted">لسه مفيش أصوات</div>';
   const body = !started ? '<p class="muted">التصويت بيفتح أول ما الماتش يبدأ.</p>'
     : voted ? '<p class="muted">صوتك اتسجل على الجهاز ده ✅</p>'
     : `<div class="row">
-         <select id="vHome"><option value="">— لاعب ${esc(teamName(t, m.homeTeamId))} —</option>${opts(m.homeTeamId)}</select>
-         <select id="vAway"><option value="">— لاعب ${esc(teamName(t, m.awayTeamId))} —</option>${opts(m.awayTeamId)}</select>
+         <select id="vPick" style="flex:1;min-width:180px">${pickOpts}</select>
          <button onclick="castVote('${m.id}')">صوّت</button>
        </div>`;
   return `<div class="card"><h3>🗳️ تصويت رجل المباراة</h3>${top}${body}
-    <p class="muted" style="font-size:12px">اختار لاعب واحد من كل فريق. كل جهاز يصوت مرة واحدة لكل ماتش.</p></div>`;
+    <p class="muted" style="font-size:12px">اختار لاعب واحد بس من أي فريق. كل جهاز يصوت مرة واحدة لكل ماتش.</p></div>`;
 }
 function voteWinNews(t) {
   return t.matches.filter(isPlayed).slice(-3).reverse().map(m => {
     const tl = voteTally(m.id);
     if (!tl.n) return '';
-    return `<article class="post auto">
+    return `<article class="post auto" style="cursor:pointer" onclick="view={name:'match',tid:'${t.id}',mid:'${m.id}'};render()">
       <div class="post-tag">🏆 رجل المباراة بالتصويت</div>
       <h4 class="post-title">${esc(matchLabel(t, m.id))}</h4>
       <p class="post-body">${tl.top.map(id => esc(playerName(t, id))).join(' / ')} · ${tl.topCount} صوت من ${tl.n}</p>
@@ -3504,7 +3506,7 @@ function starsRow(mid, pid, cur, E) {
 }
 function shotsByLine(t, m, sd) {
   const c = {};
-  (m.shotLog || []).filter(x => x.side === sd).forEach(x => { c[x.playerId] = (c[x.playerId] || 0) + 1; });
+  (m.shotLog || []).filter(x => x.side === sd && x.playerId).forEach(x => { c[x.playerId] = (c[x.playerId] || 0) + 1; });
   const ks = Object.keys(c);
   return ks.length ? `<div class="muted" style="font-size:12px;margin-top:4px">المسددين: ${ks.map(k => `${esc(playerName(t, k))} (${c[k]})`).join(' · ')}</div>` : '';
 }
@@ -3577,8 +3579,8 @@ function bumpStat(mid, side, key, d) {
 function addShot(mid, side, onTarget) {
   const m = T().matches.find(x => x.id === mid);
   if (!m || lockedM(m)) return render();
-  const pid = (m.shooter || {})[side] || '';
-  if (!pid) return notify('اختار اللاعب اللي سدد الأول');
+  // اختيار المسدد اختياري: التسديدة بتتحسب حتى لو مش عارفين مين سدد
+  const pid = (m.shooter || {})[side] || null;
   m.stats = m.stats || { home: {}, away: {} };
   const S = m.stats[side] || (m.stats[side] = {});
   S.shots = (S.shots || 0) + 1;
@@ -4709,7 +4711,7 @@ function newsTab(t) {
   const topP = ps[0];
   const topPlayer = topP ? t.players.find(x => x.id === topP.id) : null;
   const scorer = topP ? `
-    <article class="post auto">
+    <article class="post auto" style="cursor:pointer" onclick="view={name:'player',tid:'${t.id}',pid:'${topP.id}'};render()">
       <div class="post-tag">👑 هداف البطولة</div>
       <div class="scorer">
         ${topPlayer && topPlayer.photo ? `<img class="avatar-img" src="${esc(topPlayer.photo)}" alt="">` : `<div class="avatar-ph">⚽</div>`}
@@ -4725,18 +4727,14 @@ function newsTab(t) {
   const results = played.length ? `
     <article class="post auto">
       <div class="post-tag">🏁 آخر النتايج</div>
-      <div class="results">${played.map(m => `<div class="result">
-        <span class="res-team">${esc(teamName(t, m.homeTeamId))}</span>
-        <b class="res-score">${scoreOf(m, 'home')} - ${scoreOf(m, 'away')}</b>
-        <span class="res-team">${esc(teamName(t, m.awayTeamId))}</span>
-      </div>`).join('')}</div>
+      <div class="results">${played.map(m => newsMatchRow(t, m)).join('')}</div>
     </article>` : '';
 
   const upcoming = t.matches.filter(m => !isPlayed(m) && m.homeTeamId && m.awayTeamId).slice(0, 4);
   const next = upcoming.length ? `
     <article class="post auto">
       <div class="post-tag">📅 الماتشات الجاية</div>
-      ${upcoming.map(m => `<div class="up"><span>${esc(matchLabel(t, m.id))}</span><span class="muted">${esc([m.kickoff, m.venue].filter(Boolean).join(' · ') || '—')}</span></div>`).join('')}
+      ${upcoming.map(m => `<div class="up" style="cursor:pointer" onclick="view={name:'match',tid:'${t.id}',mid:'${m.id}'};render()"><span>${esc(matchLabel(t, m.id))}</span><span class="muted">${esc([m.kickoff, m.venue].filter(Boolean).join(' · ') || '—')}</span></div>`).join('')}
     </article>` : '';
 
   const form = E ? `
@@ -4770,8 +4768,25 @@ function newsTab(t) {
       <textarea id="adBody" rows="2" placeholder="نص الإعلان (اختياري)" style="width:100%;margin-top:8px"></textarea>
       <div class="row" style="margin-top:8px"><button onclick="addAd()">نشر الإعلان</button></div>
     </div>` : '';
-  const all = manual + adsList + scorer + voteWinNews(t) + results + next + staffNews(t);
+  const all = todayNews(t) + manual + adsList + scorer + voteWinNews(t) + results + next + staffNews(t);
   return form + adForm + (all || '<div class="empty"><span class="ico">📰</span>مفيش أخبار لسه.</div>');
+}
+// صف ماتش في الأخبار: النتيجة ظاهرة، والضغط بيفتح الماتش
+const newsMatchRow = (t, m) => {
+  const right = isPlayed(m) ? `${scoreOf(m, 'home')} - ${scoreOf(m, 'away')}` : (m.kickoff ? esc(m.kickoff.slice(11, 16)) : '—');
+  return `<div class="result" style="cursor:pointer" onclick="view={name:'match',tid:'${t.id}',mid:'${m.id}'};render()">
+    <span class="res-team">${esc(teamName(t, m.homeTeamId))}</span>
+    <b class="res-score">${m.liveOn ? '🔴 ' : ''}${right}</b>
+    <span class="res-team">${esc(teamName(t, m.awayTeamId))}</span>
+  </div>`;
+};
+function todayNews(t) {
+  const todayMs = t.matches.filter(m => kickDay(m) === dayKey(Date.now()) && m.homeTeamId && m.awayTeamId);
+  if (!todayMs.length) return '';
+  return `<article class="post auto">
+    <div class="post-tag">⚡ مباريات اليوم</div>
+    <div class="results">${todayMs.map(m => newsMatchRow(t, m)).join('')}</div>
+  </article>`;
 }
 function staffNews(t) {
   const list = t.staff || [];
