@@ -2344,7 +2344,16 @@ function formationLines(f, n) {
   while (rest > 0) { lines[i % lines.length]++; i++; rest--; }
   return lines;
 }
+let dsgPrevView = null;
 function render() {
+  if (dsgPrevView === 'designs' && view.name !== 'designs' && dsgBase !== null) {
+    if (dsgDirty()) {
+      const keep = confirm('فيه تعديلات في التصميمات مش متحفظة.\nتحب تحفظها قبل ما تخرج؟\n(OK = احفظ، Cancel = اتجاهل التعديلات)');
+      if (keep) dsgCommit(); else dsgDiscard();
+    }
+    dsgBase = null;
+  }
+  dsgPrevView = view.name;
   navTrack();
   if (document.documentElement) { document.documentElement.dir = LANG === 'en' ? 'ltr' : 'rtl'; document.documentElement.lang = LANG; }
   if (!window.__deepLinkDone && location.hash.indexOf('#t=') === 0 && db.tournaments.length) {
@@ -4445,20 +4454,21 @@ const gd = () => {
   if (d.gkHome && !d.slots.homeGk) d.slots.homeGk = d.gkHome;
   if (d.gkAway && !d.slots.awayGk) d.slots.awayGk = d.gkAway;
   d.defEls = d.defEls || {};
-  // تشيرتات البرنامج الجاهزة: أسود وأبيض للاعبين، وأصفر وأخضر للحراس (تتضاف مرة واحدة)
-  if (!d.seededAm) {
-    const B = [
-      { id: 'am-home-player', name: 'أسود — لاعب صاحب الملعب', img: 'shirts/home-player.png' },
-      { id: 'am-away-player', name: 'أبيض — لاعب الضيف', img: 'shirts/away-player.png' },
-      { id: 'am-home-gk', name: 'أصفر — حارس صاحب الملعب', img: 'shirts/home-gk.png' },
-      { id: 'am-away-gk', name: 'أخضر — حارس الضيف', img: 'shirts/away-gk.png' }
-    ];
-    B.forEach(b => { if (!d.shirts.some(x => x.id === b.id)) d.shirts.push(Object.assign({ els: {} }, b)); });
+  // تشيرتات البرنامج الجاهزة: أسود وأبيض للاعبين، وأصفر وأخضر للحراس. بتتأكد إنها موجودة في كل مرة
+  const AM = [
+    { id: 'am-home-player', name: 'أسود — لاعب صاحب الملعب', img: 'shirts/home-player.png' },
+    { id: 'am-away-player', name: 'أبيض — لاعب الضيف', img: 'shirts/away-player.png' },
+    { id: 'am-home-gk', name: 'أصفر — حارس صاحب الملعب', img: 'shirts/home-gk.png' },
+    { id: 'am-away-gk', name: 'أخضر — حارس الضيف', img: 'shirts/away-gk.png' }
+  ];
+  AM.forEach(b => { if (!d.shirts.some(x => x.id === b.id)) d.shirts.push(Object.assign({ els: {} }, b)); });
+  // الخانات بتتضبط مرة واحدة بس، عشان لو اخترت "التشيرت الافتراضي" لخانة ما تترجعش
+  if (!d.seededSlots) {
     if (!d.slots.homeP) d.slots.homeP = 'am-home-player';
     if (!d.slots.awayP) d.slots.awayP = 'am-away-player';
     if (!d.slots.homeGk) d.slots.homeGk = 'am-home-gk';
     if (!d.slots.awayGk) d.slots.awayGk = 'am-away-gk';
-    d.seededAm = true;
+    d.seededSlots = true;
   }
   return d;
 };
@@ -4498,18 +4508,18 @@ function addShirt() {
   gd().shirts.push(sh);
   view.shEdit = sh.id;
   delete pend.shirtImg;
-  notify('القالب اتضاف ✅', 'ok'); save();
+  notify('القالب اتضاف ✅', 'ok'); dsgChanged();
 }
-function renameShirt(id, val) { const sh = shirtOf(null, id); if (!sh) return; sh.name = String(val || '').trim() || sh.name; save(); }
+function renameShirt(id, val) { const sh = shirtOf(null, id); if (!sh) return; sh.name = String(val || '').trim() || sh.name; dsgChanged(); }
 function delShirt(id) {
   if (!confirm('تمسح القالب ده؟')) return;
   const d = gd();
   d.shirts = d.shirts.filter(x => x.id !== id);
   Object.keys(d.slots).forEach(k => { if (d.slots[k] === id) d.slots[k] = ''; });
   if (view.shEdit === id) view.shEdit = 'default';
-  save();
+  dsgChanged();
 }
-function setDesignSlot(key, val) { gd().slots[key] = val || ''; save(); }
+function setDesignSlot(key, val) { gd().slots[key] = val || ''; dsgChanged(); }
 // تعديل عنصر في التشيرت الافتراضي أو قالب معين
 function setEl(id, key, prop, val) {
   const d = gd();
@@ -4519,9 +4529,9 @@ function setEl(id, key, prop, val) {
   const store = id === 'default' ? (d.defEls = d.defEls || {}) : holder.els;
   store[key] = Object.assign({}, EL_DEF[key], store[key] || {});
   store[key][prop] = (prop === 'f' || prop === 'c') ? val : Math.min(200, Math.max(-100, +val || 0));
-  save();
+  dsgChanged();
 }
-function setShirtCol(side, v) { const d = gd(); if (side === 'away') d.colAway = v || '#f5f5f5'; else d.colHome = v || '#0c0c0f'; save(); }
+function setShirtCol(side, v) { const d = gd(); if (side === 'away') d.colAway = v || '#f5f5f5'; else d.colHome = v || '#0c0c0f'; dsgChanged(); }
 // ----- التحكم في شكل التشيرت -----
 function elControls(id, E) {
   const row = key => {
@@ -4542,6 +4552,7 @@ function designsView() {
   const head = `<div class="row" style="justify-content:space-between;margin-bottom:6px"><button class="ghost nav" onclick="goSettings()">${tr('back')}</button></div>
     <div class="hero"><h1>🎨 التصميمات</h1><p>التصميمات دي بتشتغل على البرنامج كله، في كل البطولات.</p></div>`;
   if (!admin) return head + '<p class="muted">القسم ده للمنظمين بس.</p>';
+  if (dsgBase === null) dsgBase = JSON.stringify(gd());
   const d = gd();
   const edit = view.shEdit && (view.shEdit === 'default' || shirtOf(null, view.shEdit)) ? view.shEdit : 'default';
   const eSh = edit === 'default' ? null : shirtOf(null, edit);
@@ -4568,7 +4579,7 @@ function designsView() {
     <p class="muted" style="font-size:12px;margin:8px 0">X و Y = مكان العنصر على التشيرت (٪)، والحجم ٪ من ارتفاع التشيرت.</p>
     ${elControls(edit, elsOf(eSh))}
     <p class="muted" style="font-size:12px">الاسم بيتكتب تحت التشيرت افتراضي (Y أكبر من 100). تقدر تحركه.</p></div>`;
-  return head + `<h3>👕 قوالب التشيرت (${d.shirts.length})</h3>${shirtList}${addForm}${slotsSec}${colSec}${ctrl}${dsgSection()}`;
+  return head + dsgSaveBar() + `<h3>👕 قوالب التشيرت (${d.shirts.length})</h3>${shirtList}${addForm}${slotsSec}${colSec}${ctrl}${dsgSection()}`;
 }
 
 // ===== تصميم التشكيلة: لون الملعب، والمعاينة، والتصدير كصورة، وحفظ التصميم عشان تعدّله بعدين =====
@@ -4589,6 +4600,30 @@ function dsgCur() {
   return view.dsg;
 }
 
+// تعديلات التصميمات بتفضل مسودة لحد ما تضغط "حفظ"، ولو خرجت من القسم بدون حفظ البرنامج بيسألك
+let dsgBase = null;
+const dsgDirty = () => dsgBase !== null && JSON.stringify(gd()) !== dsgBase;
+function dsgChanged() {
+  render();
+  if ($('#modal').classList.contains('show')) dsgRerenderPanel();
+}
+function dsgCommit() {
+  if (!canWrite()) return notify('التعديل للمشرفين بس');
+  dsgBase = JSON.stringify(gd());
+  save();
+  notify('التصميمات اتحفظت ✅', 'ok');
+}
+function dsgDiscard() {
+  if (dsgBase !== null) db.designs = JSON.parse(dsgBase);
+  dsgBase = null;
+}
+function dsgSaveBar() {
+  return `<div class="row" style="gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0">
+    <button onclick="dsgCommit();render()">💾 حفظ التعديلات</button>
+    ${dsgDirty() ? '<span style="color:#f59e0b;font-size:13px">فيه تعديلات مش متحفظة</span>' : '<span class="muted" style="font-size:13px">كل التعديلات متحفظة ✅</span>'}
+  </div>`;
+}
+window.addEventListener('beforeunload', e => { if (dsgDirty()) { e.preventDefault(); e.returnValue = ''; } });
 function dsgSet(field, val) {
   dsgCur()[field] = val;
   if ($('#modal').classList.contains('show')) { if (field === 'mid' || field === 'side') dsgRerenderPanel(); else dsgRedraw(); }
@@ -4607,7 +4642,7 @@ function dsgDel(id) {
   if (!confirm('تمسح التصميم ده؟')) return;
   const d = gd(); d.saved = d.saved.filter(x => x.id !== id);
   if (view.dsg && view.dsg.id === id) view.dsg = null;
-  save();
+  dsgChanged();
 }
 function dsgCanvasCfg() {
   const d = dsgCur();
@@ -4773,10 +4808,10 @@ function pickPitchImg(input) {
     if (JSON.stringify(gd()).length + u.length > 900000) return notify('الصورة كبيرة، جرب صورة أصغر');
     gd().pitchImg = u;
     notify('الأرضية اتضافت ✅', 'ok');
-    save(); dsgRerenderPanel();
+    dsgChanged();
   });
 }
-function clearPitchImg() { delete gd().pitchImg; save(); dsgRerenderPanel(); }
+function clearPitchImg() { delete gd().pitchImg; dsgChanged(); }
 async function dsgPreview() {
   const x = dsgMatch(); if (!x) return notify('اختار ماتش الأول');
   $('#modal').innerHTML = `<div class="sheet" style="max-width:980px"><h2>👁 معاينة التصميم</h2>
@@ -4784,7 +4819,7 @@ async function dsgPreview() {
       <canvas id="dgCv" width="1080" height="1440" style="flex:1 1 260px;max-width:420px;width:100%;height:auto;border-radius:14px;border:1px solid var(--line)"></canvas>
       <div id="dgPanel" style="flex:1 1 300px;min-width:260px;max-height:72vh;overflow:auto">${dsgPanelHTML()}</div>
     </div>
-    <div class="row" style="margin-top:10px;gap:6px;flex-wrap:wrap"><button class="ghost" onclick="closeModal()">إغلاق</button><button onclick="dsgExport()">⬇ تصدير وحفظ</button></div></div>`;
+    <div class="row" style="margin-top:10px;gap:6px;flex-wrap:wrap"><button class="ghost" onclick="closeModal()">إغلاق</button><button onclick="dsgCommit();dsgRerenderPanel()">💾 حفظ التعديلات</button><button onclick="dsgExport()">⬇ تصدير وحفظ</button></div></div>`;
   $('#modal').classList.add('show');
   dsgRedraw();
 }
@@ -4800,7 +4835,7 @@ async function dsgExport() {
   const i = store.saved.findIndex(r => r.id === rec.id);
   if (i >= 0) store.saved[i] = rec; else store.saved.push(rec);
   d.id = rec.id; d.name = name;
-  save();
+  dsgCommit();
   cv.toBlob(blob => {
     if (!blob) return notify('التصدير مانجحش، جرب تاني');
     const a = document.createElement('a');
@@ -4853,7 +4888,9 @@ function watchDesigns() {
       try {
         const data = JSON.parse((d.data() || {}).data || '{}');
         lastDesignSig = JSON.stringify(data);
+        if (dsgDirty()) return; // فيه تعديلات مش متحفظة، ما نكتبش فوقها
         db.designs = data;
+        dsgBase = null;
         localStorage.setItem(KEY, JSON.stringify(db));
         render();
       } catch (e) {}
