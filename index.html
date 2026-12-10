@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-title" content="Am Sport">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icons/icon-192.png">
-<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <title>Am Sport</title>
 <meta name="description" content="Am Sport: إدارة البطولات والنتايج والإحصائيات">
 <meta property="og:type" content="website">
@@ -84,9 +84,12 @@ tr.clickable{cursor:pointer}
 table tr:nth-child(2) td:first-child{color:var(--gold)}
 
 /* matches */
-.match{display:flex;align-items:center;gap:10px;padding:12px 10px;border-radius:14px;margin:4px 0;cursor:pointer;transition:background .2s,transform .2s}
+.match{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:12px 10px;border-radius:14px;margin:4px 0;cursor:pointer;transition:background .2s,transform .2s}
 .match:hover{background:rgba(255,255,255,.04);transform:translateX(-3px)}
 .match .t{flex:1;text-align:right;font-weight:700}
+.match .kick-edit{flex-basis:100%;order:9;cursor:default;margin-top:6px}
+.match .kick-edit label{display:flex;flex-direction:column;gap:4px;font-size:12px}
+.match .kick-edit input{width:100%}
 .match .t.l{text-align:left}
 .score{font-size:22px;font-weight:900;min-width:84px;text-align:center;direction:ltr;letter-spacing:2px;font-variant-numeric:tabular-nums}
 .tag{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.07);border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:11px;white-space:nowrap;font-weight:700}
@@ -152,6 +155,14 @@ table tr:nth-child(2) td:first-child{color:var(--gold)}
 .pl{width:74px;text-align:center;color:#fff;font-size:10px;font-weight:700;direction:rtl}
 .pl .b{width:32px;height:32px;margin:0 auto 3px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:13px;color:#fff;border:2px solid #fff;box-shadow:0 3px 8px rgba(0,0,0,.6)}
 .pl.gk .b{background:var(--gold)!important;color:#000}
+body.ro #app .cmp select{pointer-events:auto;opacity:1}
+.tcard{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+.tdots{padding:2px 12px;font-size:22px;line-height:1.2;font-weight:900}
+.pl .b img{width:100%;height:100%;border-radius:50%;object-fit:cover}
+.pl .cutw{position:relative;width:56px;height:64px;margin:0 auto 2px}
+.pl .cut{width:100%;height:100%;object-fit:contain;object-position:bottom;filter:drop-shadow(0 4px 5px rgba(0,0,0,.6))}
+.pl .cutw .sh{position:absolute;top:0;right:-4px;min-width:20px;height:20px;padding:0 4px;border-radius:10px;border:1.5px solid #fff;font-size:10px;font-weight:900;color:#fff;display:flex;align-items:center;justify-content:center;box-sizing:border-box}
+.pl.gk .cutw .sh{background:var(--gold)!important;color:#000}
 .pl .n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 3px #000}
 .pitch-empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;text-shadow:0 1px 4px #000;text-align:center;padding:12px}
 .bench{font-size:13px;color:var(--muted);margin:6px 0;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
@@ -949,6 +960,55 @@ function createT() {
   save();
 }
 function delT(id) { if (confirm('تحذف البطولة كلها؟')) { db.tournaments = db.tournaments.filter(t => t.id !== id); save(); } }
+// الضغط الطويل على البطولة (أو زرار ⋮) بيفتح نسخ وحذف
+let tPressTimer = null, tLongDone = false;
+function tPressStart(tid) {
+  tLongDone = false; clearTimeout(tPressTimer);
+  tPressTimer = setTimeout(() => { tLongDone = true; tMenu(tid); }, 550);
+}
+function tPressEnd() { clearTimeout(tPressTimer); }
+function tCardClick(tid) {
+  if (tLongDone) { tLongDone = false; return; }
+  openT(tid);
+}
+function tMenu(tid) {
+  const t = db.tournaments.find(x => x.id === tid);
+  if (!t) return;
+  const cp = can('tournament'), dl = canOn('tournament', t);
+  if (!cp && !dl) return;
+  $('#modal').innerHTML = `<div class="sheet">
+    <h2>${esc(t.name)}</h2>
+    <div class="row" style="flex-direction:column;align-items:stretch;gap:8px">
+      ${cp ? `<button onclick="copyTModal('${t.id}')">📋 نسخ البطولة</button>` : ''}
+      ${dl ? `<button class="ghost" style="color:var(--red)" onclick="closeModal();delT('${t.id}')">🗑️ حذف البطولة</button>` : ''}
+      <button class="ghost" onclick="closeModal()">إلغاء</button>
+    </div></div>`;
+  $('#modal').classList.add('show');
+}
+// تاريخ التنقل داخل التطبيق: الرجوع (زرار الموبايل أو السحب) بيرجعك للشاشة اللي كنت فيها بالظبط، زي نتايج البحث
+let navCur = null, navStack = [], navSkip = false;
+function navTrack() {
+  if (navCur === view) return;
+  if (!navSkip && navCur) {
+    navStack.push(navCur);
+    if (navStack.length > 50) navStack.shift();
+    try { history.pushState({ amNav: navStack.length }, '', location.href); } catch (e) {}
+  }
+  navSkip = false;
+  navCur = view;
+}
+function popBack() {
+  const prev = navStack.pop();
+  if (!prev) return;
+  navSkip = true;
+  view = prev; render();
+}
+function goBackApp() {
+  if (!navStack.length) return;
+  if (history.state && history.state.amNav) history.back(); else popBack();
+}
+window.addEventListener('popstate', () => { if (navStack.length) popBack(); });
+function cmpWith(pid) { view = { name: 'tournament', tid: view.tid, tab: 'stats', cmpA: pid }; snd('click'); render(); }
 function openT(id) { view = { name: 'tournament', tid: id, tab: 'info' }; snd('click'); render(); }
 function openM(id) { view = { name: 'match', tid: view.tid, mid: id }; snd('click'); render(); }
 function openTeam(id) { view = { name: 'team', tid: view.tid, teamId: id }; snd('click'); render(); }
@@ -1941,7 +2001,7 @@ function adminsView() {
 
 /* ---- صور: بتتضغط وتترفع علطول (من غير لينكات) ---- */
 const pend = {};
-function imgToData(file, max) {
+function imgToData(file, max, alpha) {
   return new Promise((res, rej) => {
     const r = new FileReader();
     r.onerror = rej;
@@ -1954,6 +2014,8 @@ function imgToData(file, max) {
         c.width = Math.max(1, Math.round(im.width * k));
         c.height = Math.max(1, Math.round(im.height * k));
         c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+        // alpha: الصورة بتحافظ على الشفافية (WebP لو المتصفح بيدعمه، غير كده PNG)
+        if (alpha) { const w = c.toDataURL('image/webp', 0.85); return res(w.startsWith('data:image/webp') ? w : c.toDataURL('image/png')); }
         res(c.toDataURL('image/jpeg', 0.65));
       };
       im.src = r.result;
@@ -1961,10 +2023,10 @@ function imgToData(file, max) {
     r.readAsDataURL(file);
   });
 }
-async function imgFrom(f, max) {
+async function imgFrom(f, max, alpha) {
   if (!f) return null;
   try {
-    const url = await imgToData(f, max);
+    const url = await imgToData(f, max, alpha);
     // الداتا على Firestore ليها حد 1MB للمستند الواحد (البطولة كلها)
     if (JSON.stringify(T() || {}).length + url.length > 900000) {
       notify('البطولة بقت كبيرة على السحاب. امسح صور قديمة أو اختار صور أصغر');
@@ -1981,6 +2043,14 @@ function pickFor(input, key, max) {
     input.parentElement.classList.add('picked');
     notify('الصورة اتاخدت ✅', 'ok');
   });
+}
+// صورة لاعب بدون خلفية: 160px عشان الداتا تفضل خفيفة على Firestore
+async function pickPlayerPhoto(input, target) {
+  const u = await imgFrom(input.files && input.files[0], 160, true);
+  if (!u) return;
+  pend[target] = u;
+  input.parentElement.classList.add('picked');
+  notify('الصورة اتاخدت ✅', 'ok');
 }
 function teamImg(input, field, teamId, max) {
   pickImage(input, max).then(u => {
@@ -2063,6 +2133,7 @@ function editPlayer(pid) {
   if (!can('teams')) return notify('مش مسموحلك تعدّل اللاعبين');
   const p = T().players.find(x => x.id === pid);
   if (!p) return;
+  delete pend.epPhoto;
   const posOpts = Object.entries(POS).map(([k, v]) => `<option value="${k}" ${k === p.position ? 'selected' : ''}>${v}</option>`).join('');
   $('#modal').innerHTML = `<div class="sheet">
     <h2>✏️ تعديل اللاعب</h2>
@@ -2070,6 +2141,7 @@ function editPlayer(pid) {
     <label style="margin-top:6px">رقم القميص<input id="epShirt" type="number" min="1" max="99" value="${esc(p.shirt || '')}"></label>
     <label style="margin-top:6px">المركز<select id="epPos">${posOpts}</select></label>
     <label style="margin-top:6px">سنة الميلاد<input id="epYear" type="number" min="1950" max="2100" value="${esc(p.birthYear || '')}"></label>
+    <div class="row" style="margin-top:8px"><label class="filebtn">📷 صورة اللاعب (بدون خلفية)<input type="file" accept="image/*" onchange="pickPlayerPhoto(this,'epPhoto')" style="display:none"></label><span class="muted" style="font-size:12px">PNG شفاف أحسن، وبتظهر في التشكيلة</span></div>
     <div class="row" style="margin-top:12px"><button onclick="savePlayerEdit('${pid}')">حفظ</button><button class="ghost" onclick="closeModal()">إلغاء</button></div>
   </div>`;
   $('#modal').classList.add('show');
@@ -2081,6 +2153,7 @@ function savePlayerEdit(pid) {
   if (!name) return notify('اكتب اسم اللاعب');
   if (playerNameTaken(t, name, pid)) return notify('فيه لاعب بنفس الاسم في البطولة دي');
   Object.assign(p, { name, shirt: $('#epShirt').value || null, position: $('#epPos').value, birthYear: +$('#epYear').value || null });
+  if (pend.epPhoto) { p.photo = pend.epPhoto; delete pend.epPhoto; }
   closeModal(); notify('اللاعب اتحفظ ✅', 'ok'); save();
 }
 function setPlayerPos(pid, pos) {
@@ -2207,6 +2280,7 @@ function formationLines(f, n) {
   return lines;
 }
 function render() {
+  navTrack();
   if (document.documentElement) { document.documentElement.dir = LANG === 'en' ? 'ltr' : 'rtl'; document.documentElement.lang = LANG; }
   if (!window.__deepLinkDone && location.hash.indexOf('#t=') === 0 && db.tournaments.length) {
     const tid = location.hash.slice(3);
@@ -2276,15 +2350,18 @@ function homeView() {
     const [st, col] = tStatus(t);
     const done = t.matches.filter(isPlayed).length;
     const pct = t.matches.length ? Math.round(done / t.matches.length * 100) : 0;
+    const menuOk = can('tournament') || canOn('tournament', t);
     return `
-    <div class="card tcard" onclick="openT('${t.id}')" style="border-right:4px solid ${esc(t.teams[0] ? (t.teams[0].color || 'var(--red)') : 'var(--red)')}">
+    <div class="card tcard" onclick="tCardClick('${t.id}')" onpointerdown="tPressStart('${t.id}')" onpointerup="tPressEnd()" onpointerleave="tPressEnd()" onpointercancel="tPressEnd()" style="border-right:4px solid ${esc(t.teams[0] ? (t.teams[0].color || 'var(--red)') : 'var(--red)')}">
       <div class="row" style="justify-content:space-between">
         <div><div style="font-size:18px;font-weight:900">${esc(t.name)}</div>
           <div class="muted">${esc(t.season)}${t.location ? ' · ' + esc(t.location) : ''} · ${t.teams.length} فريق · ${t.matches.length} مباراة</div></div>
-        <span class="tag" style="color:${col}">${st}</span>
+        <div class="row" style="gap:6px;flex-wrap:nowrap">
+          <span class="tag" style="color:${col}">${st}</span>
+          ${menuOk ? `<button class="ghost tdots" onclick="event.stopPropagation();tMenu('${t.id}')" aria-label="خيارات">⋮</button>` : ''}
+        </div>
       </div>
       <div class="bar"><i data-w="${pct}"></i></div>
-      ${canOn('tournament', t) ? `<div class="row" style="justify-content:flex-end;margin-top:10px">${can('tournament') ? `<button class="ghost" onclick="event.stopPropagation();copyTModal('${t.id}')">📋 نسخ</button>` : ''}<button class="ghost" onclick="event.stopPropagation();delT('${t.id}')">حذف</button></div>` : ''}
     </div>`;
   };
   const activeT = db.tournaments.filter(t => tStatus(t)[0] !== 'انتهت');
@@ -2298,7 +2375,6 @@ function homeView() {
     <h1>${admin ? 'يلا نبدأ بطولة 🔥' : 'بطولات Am Sport 🏆'}</h1>
     <p>${admin ? 'أنشئ البطولة وضيف الفرق واللاعبين، والباقي بيتحسب لوحده.' : 'اختار بطولتك وخليك متابع لحظة بلحظة.'}</p>
   </div>
-  ${admin ? `<div class="row" style="justify-content:flex-end;margin-bottom:10px"><label class="filebtn">⬆ استعادة نسخة احتياطية<input type="file" accept=".json,application/json" onchange="importBackup(this)" style="display:none"></label></div>` : ''}
   ${newBtn}
   ${cards}${finishedBlock}`;
 }
@@ -2551,7 +2627,7 @@ function teamView() {
       <input id="fPYear" type="number" min="1950" max="2100" placeholder="سنة الميلاد (اختياري)" style="width:170px">
       <input id="fPShirt" type="number" min="1" max="99" placeholder="رقم" style="width:80px">
       <select id="fPPos">${posOpts}</select>
-      <label class="filebtn">📷 صورة اللاعب<input type="file" accept="image/*" onchange="pickFor(this,'player',200)" style="display:none"></label>
+      <label class="filebtn">📷 صورة اللاعب<input type="file" accept="image/*" onchange="pickPlayerPhoto(this,'player')" style="display:none"></label>
       <button onclick="addPlayer()">إضافة</button></div>` : ''}
     <table><tr><th>رقم</th><th class="name">اللاعب</th><th>المركز</th><th>⚽</th><th>صناعات</th><th>🟨 / 🟥</th>${E ? '<th></th>' : ''}</tr>${rows}</table>
   </div>
@@ -2561,11 +2637,14 @@ function teamView() {
 function matchRow(t, m) {
   const meta = [fmtDate(m.kickoff), m.venue, m.round ? 'جولة ' + m.round : ''].filter(Boolean).map(esc).join(' · ');
   const played = isPlayed(m);
+  // المنظم يقدر يحدد تاريخ ومعاد الماتش بإيده من هنا
+  const kickEdit = can('matches') && !m.ended ? `<div class="kick-edit" onclick="event.stopPropagation()"><label>📅 التاريخ والساعة<input type="datetime-local" value="${esc(m.kickoff || '')}" onchange="setKickoff('${m.id}',this.value)"></label></div>` : '';
   return `<div class="match" onclick="openM('${m.id}')">
     <div class="t">${esc(teamName(t, m.homeTeamId))}</div>
     <div style="text-align:center"><div class="score">${played ? scoreOf(m, 'away') + ' - ' + scoreOf(m, 'home') : '- : -'}</div><div class="muted" style="font-size:12px">${meta}</div></div>
     <div class="t l">${esc(teamName(t, m.awayTeamId))}</div>
     ${statusTag(m)}
+    ${kickEdit}
   </div>`;
 }
 
@@ -2760,13 +2839,7 @@ function matchView() {
       ${liveAdminBlock(m)}
     </div>` : ''}
   </div>
-  ${m.startedAt && !m.ended && can('matches') ? liveStatsPanel(t, m) : ''}
-  ${lineupCard(t, m)}
-  ${calendarLink(t, m)}${storyBtn(t, m)}${matchStatsCard(t, m)}${ratingsCard(t, m)}
-  ${liveCard(m)}${m.videoUrl ? `<div class="card sub" style="margin-bottom:12px"><a class="ghost" href="${esc(m.videoUrl)}" target="_blank" rel="noopener" style="text-decoration:none">🎥 شوف فيديو الماتش</a></div>` : ''}
-  ${h2hCard(t, m)}
-  ${voteCard(t, m)}
-  ${matchClockCard(t, m, edit)}
+  ${liveCard(m)}
   <div class="card">
     <h3>الأحداث</h3>
     <table>${evRows || '<tr><td class="muted">مفيش أحداث لسه</td></tr>'}</table>
@@ -2777,7 +2850,15 @@ function matchView() {
       <input id="eMin" type="number" min="0" max="130" placeholder="الدقيقة" style="width:96px">
       <button onclick="addEv('${m.id}')">سجّل الحدث</button>
     </div>` : ''}
-  </div>`;
+  </div>
+  ${m.startedAt && !m.ended && can('matches') ? liveStatsPanel(t, m) : ''}
+  ${calendarLink(t, m)}${storyBtn(t, m)}${matchStatsCard(t, m)}${ratingsCard(t, m)}
+  ${m.videoUrl ? `<div class="card sub" style="margin-bottom:12px"><a class="ghost" href="${esc(m.videoUrl)}" target="_blank" rel="noopener" style="text-decoration:none">🎥 شوف فيديو الماتش</a></div>` : ''}
+  ${h2hCard(t, m)}
+  ${voteCard(t, m)}
+  ${matchClockCard(t, m, edit)}
+  ${lineupCard(t, m)}
+`;
 }
 
 const lineupOf = (m, tid) => (m.lineups && m.lineups[tid]) || { starters: [], subs: [] };
@@ -2805,7 +2886,15 @@ function pitchHTML(t, m, tid, L) {
   const rank = pid => { const p = t.players.find(x => x.id === pid); if (!p) return 1; return p.position === 'FWD' ? 2 : p.position === 'DEF' ? 0 : p.position === 'GK' ? -1 : 1; };
   const order = field.slice().sort((a, b) => rank(b) - rank(a));
   const top = lines.slice().reverse();
-  const dot = pid => `<div class="pl"><div class="b" style="background:${esc(tm.color || '#666')}">${esc((t.players.find(x => x.id === pid) || {}).shirt || '')}</div><div class="n">${esc(playerName(t, pid))}</div></div>`;
+  const dot = pid => {
+    const pl = t.players.find(x => x.id === pid) || {};
+    const name = `<div class="n">${esc(playerName(t, pid))}</div>`;
+    // صورة بدون خلفية (PNG/WebP): من غير دايرة، واللون بتاع الفريق في رقم القميص
+    if (pl.photo && /^data:image\/(png|webp)/.test(pl.photo))
+      return `<div class="pl"><div class="cutw"><img class="cut" src="${esc(pl.photo)}" alt=""><span class="sh" style="background:${esc(tm.color || '#666')}">${esc(pl.shirt || '')}</span></div>${name}</div>`;
+    const face = pl.photo ? `<img src="${esc(pl.photo)}" alt="">` : esc(pl.shirt || '');
+    return `<div class="pl"><div class="b" style="background:${esc(tm.color || '#666')}">${face}</div>${name}</div>`;
+  };
   const put = [];
   let idx = 0;
   top.forEach((cnt, r) => {
@@ -3592,8 +3681,8 @@ function playerView() {
   const stat = (k, v) => `<div style="text-align:center"><b style="font-size:20px">${v}</b><div class="muted" style="font-size:12px">${k}</div></div>`;
   return `
   <div class="row" style="justify-content:space-between;margin-bottom:10px">
-    <button class="ghost nav" onclick="openTeam('${tm.id}')">→ ${esc(tm.name || 'الفريق')}</button>
-    <span class="tag">${esc(POS[p.position] || '—')}</span>
+    <div class="row" style="gap:6px"><button class="ghost nav" onclick="openTeam('${tm.id}')">→ ${esc(tm.name || 'الفريق')}</button>${navStack.length ? '<button class="ghost nav" onclick="goBackApp()">↩ رجوع</button>' : ''}</div>
+    <div class="row" style="gap:6px"><button class="ghost nav" onclick="cmpWith('${p.id}')">🆚 قارن</button><span class="tag">${esc(POS[p.position] || '—')}</span></div>
   </div>
   <div class="card" style="text-align:center">
     ${p.photo ? `<img src="${esc(p.photo)}" alt="" style="width:110px;height:110px;border-radius:50%;object-fit:cover" data-zoom>` : '<div style="font-size:60px">👤</div>'}
@@ -4342,7 +4431,7 @@ function backupBlock() {
     <p class="muted">اختار البطولات اللي عايز تحفظها، أو احفظ البرنامج كله. الملف فيه أرقام الفرق والمدفوعات، فاحفظه في مكان أمين.</p>
     <div class="row" style="gap:6px"><button class="ghost" onclick="selectAllSt(true)">تحديد الكل</button><button class="ghost" onclick="selectAllSt(false)">إلغاء التحديد</button><button onclick="exportFullBackup()">⬇ حفظ المختار</button></div>
     <div style="margin-top:8px">${list}</div>
-    <h3 style="margin-top:18px">⬆ استعادة نسخة</h3>
+    <h3 style="margin-top:18px">⬆ استعادة نسخة احتياطية</h3>
     <p class="muted">ارفع ملف النسخة، واختار البطولات اللي عايز ترجعها. البطولة اللي موجودة أصلاً هتتكتب فوقها بعد تأكيدك.</p>
     <label class="filebtn">📂 اختار ملف النسخة<input type="file" accept=".json,application/json" onchange="loadRestoreFile(this)" style="display:none"></label>
     ${restore}
@@ -4425,7 +4514,7 @@ function compareBlock(t) {
   const keys = [['goals', 'أهداف'], ['assists', 'صناعات'], ['apps', 'مشاركات'], ['minutes', 'دقايق'], ['yellow', '🟨 صفرا'], ['red', '🟥 حمرا'], ['rating', '⭐ تقييم']];
   const fmt = v => v == null ? '—' : (typeof v === 'number' && !Number.isInteger(v) ? v.toFixed(1) : v);
   const table = A && B ? `<table><tr><th>${esc(A.name)}</th><th></th><th>${esc(B.name)}</th></tr>${keys.map(([k, l]) => `<tr><td><b>${fmt(A[k])}</b></td><td class="muted">${l}</td><td><b>${fmt(B[k])}</b></td></tr>`).join('')}</table>` : '<p class="muted">اختار لاعبين عشان تقارن بينهم.</p>';
-  return `<div class="card sub" style="margin-bottom:12px"><h3 style="margin-top:0">🆚 مقارنة لاعبين</h3>
+  return `<div class="card sub cmp" style="margin-bottom:12px"><h3 style="margin-top:0">🆚 مقارنة لاعبين</h3>
     <div class="row"><select onchange="view.cmpA=this.value;render()">${opts(a)}</select><select onchange="view.cmpB=this.value;render()">${opts(b)}</select></div>${table}</div>`;
 }
 
