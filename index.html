@@ -704,7 +704,7 @@ const T = () => db.tournaments.find(t => t.id === view.tid);
 const POS = { GK: 'حارس', DEF: 'مدافع', MID: 'وسط', FWD: 'مهاجم' };
 const STAGE = { group: 'مجموعات', r16: 'دور الـ16', qf: 'ربع النهائي', sf: 'نصف النهائي', third: 'المركز الثالث', final: 'النهائي' };
 const KO = ['r16', 'qf', 'sf', 'final'];
-const EV = { goal: '⚽ هدف', own_goal: 'هدف عكسي', yellow: '🟨 أصفر', red: '🟥 أحمر', save: '🧤 تصدية', sub: '🔁 تبديل' };
+const EV = { goal: '⚽ هدف', own_goal: 'هدف عكسي', yellow: '🟨 أصفر', red: '🟥 أحمر', save: '🧤 تصدية', sub: '🔁 تبديل', pen_goal: '⚽ ركلة جزاء (جول)', pen_miss: '❌ ركلة جزاء (ضاعت)' };
 const AW = { player_of_week: 'لاعب الأسبوع', player_of_month: 'لاعب الشهر', best_gk: 'أفضل حارس', mvp: 'لاعب الماتش', best_def: 'أفضل مدافع', best_u21: 'أفضل لاعب تحت 21' };
 const STAFF_ROLES = { organizer: 'منظم البطولة', photographer: 'مصور', commentator: 'معلق', media: 'مسؤول إعلامي', supervisor: 'مشرف البطولة', sponsor: 'راعي البطولة', broadcast: 'مسؤول البث' };
 
@@ -1394,14 +1394,14 @@ function setPens(mid, side, v) {
 function addEv(mid) {
   const t = T(), m = t.matches.find(x => x.id === mid);
   if (lockedM(m)) return render();
-  const pid = $('#ePlayer').value, type = $('#eType').value, min = +$('#eMin').value || (m.startedAt ? currentMinute(m) : 0);
+  const pid = $('#ePlayer').value, raw = $('#eType').value, pen = raw === 'pen_goal', type = pen ? 'goal' : raw, min = +$('#eMin').value || (m.startedAt ? currentMinute(m) : 0);
   if (!pid) return notify('اختار اللاعب');
   const involved = [pid, type === 'goal' || type === 'sub' ? $('#eAssist').value : ''].filter(Boolean);
   if (involved.some(x => isBlockedIn(t, x, m))) return notify('اللاعب ده موقوف في المباراة دي، ومينفعش يشارك فيها غير لما يخلص الإيقاف أو المنظم يرفعه');
   const p = t.players.find(x => x.id === pid);
-  m.events.push({ id: uid(), type, playerId: pid, teamId: p.teamId, minute: min,
-    assistPlayerId: (type === 'goal' || type === 'sub') ? ($('#eAssist').value || null) : null });
-  logAct(t, `${EV[type]} · ${playerName(t, pid)} (${min}') — ${pairOf(t, m)}`, { type: 'event', mid });
+  m.events.push({ id: uid(), type, playerId: pid, teamId: p.teamId, minute: min, ...(pen ? { pen: true } : {}),
+    assistPlayerId: (type === 'goal' && !pen) || type === 'sub' ? ($('#eAssist').value || null) : null });
+  logAct(t, `${evLabel({ type, pen })} · ${playerName(t, pid)} (${min}') — ${pairOf(t, m)}`, { type: 'event', mid });
   // الكروت بتعمل إيقاف تلقائي: كل N صفرا أو أي أحمر (مباراة واحدة)
   if (type === 'red' || (type === 'yellow' && playerStats(t).find(x => x.id === pid).yellow % cardsLimit(t) === 0)) {
     addSusRecord(t, pid, 'cards', 1, '', teamSeq(t, p.teamId).indexOf(m));
@@ -1628,7 +1628,7 @@ function renderLiveBar() {
   const typeOpts = Object.entries(EV).map(([k, v]) => `<option value="${k}" ${k === LB.type ? 'selected' : ''}>${v}</option>`).join('');
   const recent = [...m.events].slice(-4).reverse().map(e => {
     const p = t.players.find(x => x.id === e.playerId);
-    return `<span class="lb-ev">${EV[e.type] || e.type} ${e.minute ? e.minute + "'" : ''} ${esc(p ? p.name : '')} <button class="ghost" onclick="liveDel('${e.id}')">×</button></span>`;
+    return `<span class="lb-ev">${evLabel(e) || e.type} ${e.minute ? e.minute + "'" : ''} ${esc(p ? p.name : '')} <button class="ghost" onclick="liveDel('${e.id}')">×</button></span>`;
   }).join('');
   el.innerHTML = `
     <div class="lb-head" onclick="liveToggle()">
@@ -2689,7 +2689,7 @@ function matchView() {
   const pOpts = (list, cur, blank) => (blank ? `<option value="">${blank}</option>` : '') +
     list.map(p => `<option value="${p.id}" ${p.id === cur ? 'selected' : ''}>${esc(p.name)} (${esc(teamName(t, p.teamId))})</option>`).join('');
   const evRows = [...m.events].sort((a, b) => a.minute - b.minute).map(e => `
-    <tr><td>${tsLink(m.videoUrl, e.minute)}</td><td>${EV[e.type]}</td>
+    <tr><td>${tsLink(m.videoUrl, e.minute)}</td><td>${evLabel(e)}</td>
     <td class="name">${esc(playerName(t, e.playerId))} <span class="muted">(${esc(teamName(t, e.teamId))})</span></td>
     <td>${e.assistPlayerId ? esc(playerName(t, e.assistPlayerId)) : ''}</td>
     ${edit ? `<td><button class="ghost" onclick="delEv('${m.id}','${e.id}')">×</button></td>` : ''}</tr>`).join('');
@@ -2725,6 +2725,7 @@ function matchView() {
       -
       <input type="number" min="0" style="width:64px" value="${m.penalties ? m.penalties.away : ''}" onchange="setPens('${m.id}','away',this.value)">
     </div>` : ''}
+    ${isKO && edit ? shootoutBlock(t, m) : ''}
     <div class="row" style="justify-content:center;margin-top:12px">
       <button class="ghost" onclick="forfeit('${m.id}','home')">🚫 ${esc(hn)} انسحب</button>
       <button class="ghost" onclick="forfeit('${m.id}','away')">🚫 ${esc(an)} انسحب</button>
@@ -3378,6 +3379,76 @@ function matchStatsCard(t, m) {
   const body = rows.map(([label, fn]) => `<tr><td><b>${fn('home')}</b></td><td class="muted">${label}</td><td><b>${fn('away')}</b></td></tr>`).join('');
   return `<div class="card sub" style="margin-bottom:12px"><h3 style="margin-top:0">📊 إحصائيات الماتش</h3><table>${body}</table></div>`;
 }
+// ===== تحديثات: تقييم بالنجوم، تسجيل التسديدات لكل لاعب، ركلات الجزاء والترجيح، صورة الستوري بالهدافين =====
+function evLabel(e) { return e && e.pen && e.type === 'goal' ? EV.pen_goal : (EV[e.type] || e.type); }
+function playerOpts(t, list, cur, blank) {
+  return (blank ? `<option value="">${blank}</option>` : '') + list.map(p => `<option value="${p.id}" ${p.id === cur ? 'selected' : ''}>${esc(p.name)}</option>`).join('');
+}
+const avgStars = v => v == null ? '—' : (v / 2).toFixed(1) + ' ★';
+function starsRow(mid, pid, cur, E) {
+  const n = cur == null ? 0 : Math.round(cur / 2);
+  if (!E) return `<span style="color:#ffd166;letter-spacing:2px">${n ? '★'.repeat(n) : '—'}</span>`;
+  const btns = [1, 2, 3, 4, 5].map(i => `<button class="ghost" style="padding:2px 6px;margin:0;color:${i <= n ? '#ffd166' : 'var(--muted)'}" onclick="setPRating('${mid}','${pid}',${i * 2})" aria-label="${i} نجوم">★</button>`).join('');
+  return btns + (cur != null ? `<button class="ghost" style="padding:2px 6px;margin:0" onclick="setPRating('${mid}','${pid}','')" aria-label="امسح التقييم">×</button>` : '');
+}
+function shotsByLine(t, m, sd) {
+  const c = {};
+  (m.shotLog || []).filter(x => x.side === sd).forEach(x => { c[x.playerId] = (c[x.playerId] || 0) + 1; });
+  const ks = Object.keys(c);
+  return ks.length ? `<div class="muted" style="font-size:12px;margin-top:4px">المسددين: ${ks.map(k => `${esc(playerName(t, k))} (${c[k]})`).join(' · ')}</div>` : '';
+}
+function scorersOf(t, m, side) {
+  const tid = side === 'home' ? m.homeTeamId : m.awayTeamId;
+  return [...m.events].sort((a, b) => a.minute - b.minute)
+    .filter(e => (e.type === 'goal' && e.teamId === tid) || (e.type === 'own_goal' && e.teamId !== tid))
+    .map(e => { const p = t.players.find(x => x.id === e.playerId); return `${p ? p.name : '—'} ${e.minute ? e.minute + "'" : ''}${e.pen ? ' (ركلة)' : ''}${e.type === 'own_goal' ? ' (عكسي)' : ''}`.trim(); });
+}
+function loadImg(src) {
+  return new Promise(res => { if (!src) return res(null); const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = src; });
+}
+function setKickShooter(mid, side, pid) {
+  const m = T().matches.find(x => x.id === mid);
+  if (!m) return;
+  m.kickShooter = { ...(m.kickShooter || {}), [side]: pid || '' };
+  save();
+}
+function syncShootout(m) {
+  const K = m.shootout || [];
+  m.penalties = { home: K.filter(k => k.side === 'home' && k.goal).length, away: K.filter(k => k.side === 'away' && k.goal).length };
+}
+function shootKick(mid, side, goal) {
+  const t = T(), m = t.matches.find(x => x.id === mid);
+  if (!m || lockedM(m)) return render();
+  const pid = (m.kickShooter || {})[side] || '';
+  if (!pid) return notify('اختار اللاعب اللي هيسدد الأول');
+  m.shootout = [...(m.shootout || []), { id: uid(), side, playerId: pid, goal: !!goal }];
+  syncShootout(m);
+  save();
+}
+function shootUndo(mid) {
+  const m = T().matches.find(x => x.id === mid);
+  if (!m || lockedM(m)) return render();
+  m.shootout = (m.shootout || []).slice(0, -1);
+  syncShootout(m);
+  save();
+}
+function shootoutBlock(t, m) {
+  const K = m.shootout || [];
+  const sideBox = (sd, tid) => {
+    const list = t.players.filter(p => p.teamId === tid);
+    return `<div class="row" style="gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px"><b style="min-width:90px">${esc(teamName(t, tid))}</b>
+      <select onchange="setKickShooter('${m.id}','${sd}',this.value)" style="flex:1;min-width:160px">${playerOpts(t, list, (m.kickShooter || {})[sd] || '', '— اللاعب —')}</select>
+      <button onclick="shootKick('${m.id}','${sd}',true)">⚽ جول</button>
+      <button class="ghost" onclick="shootKick('${m.id}','${sd}',false)">❌ ضاعت</button></div>`;
+  };
+  const log = K.map((k, i) => `${i + 1}. ${k.goal ? '⚽' : '❌'} ${esc(playerName(t, k.playerId))} (${esc(teamName(t, k.side === 'home' ? m.homeTeamId : m.awayTeamId))})`).join('<br>');
+  return `<div class="card sub" style="margin-top:12px"><h3 style="margin-top:0">🎯 ركلات الترجيح</h3>
+    ${sideBox('home', m.homeTeamId)}${sideBox('away', m.awayTeamId)}
+    <div class="muted" style="margin-top:10px">${log || 'لسه ماتسجلتش ركلات.'}</div>
+    ${K.length ? `<button class="ghost" style="margin-top:8px" onclick="shootUndo('${m.id}')">↩ شيل آخر ركلة</button>` : ''}
+  </div>`;
+}
+
 // ===== التسجيل المباشر: تسديدات، ركنيات، تصديات، واستحواذ بالوقت =====
 function bumpStat(mid, side, key, d) {
   const m = T().matches.find(x => x.id === mid);
@@ -3385,15 +3456,29 @@ function bumpStat(mid, side, key, d) {
   m.stats = m.stats || { home: {}, away: {} };
   const S = m.stats[side] || (m.stats[side] = {});
   S[key] = Math.max(0, (S[key] || 0) + d);
+  if (d < 0 && (key === 'shots' || key === 'shotsOn')) {
+    const L = [...(m.shotLog || [])];
+    for (let i = L.length - 1; i >= 0; i--) if (L[i].side === side && (key === 'shots' || L[i].onTarget)) { L.splice(i, 1); break; }
+    m.shotLog = L;
+  }
   save();
 }
 function addShot(mid, side, onTarget) {
   const m = T().matches.find(x => x.id === mid);
   if (!m || lockedM(m)) return render();
+  const pid = (m.shooter || {})[side] || '';
+  if (!pid) return notify('اختار اللاعب اللي سدد الأول');
   m.stats = m.stats || { home: {}, away: {} };
   const S = m.stats[side] || (m.stats[side] = {});
   S.shots = (S.shots || 0) + 1;
   if (onTarget) S.shotsOn = (S.shotsOn || 0) + 1;
+  m.shotLog = [...(m.shotLog || []), { id: uid(), side, playerId: pid, onTarget: !!onTarget, minute: m.startedAt ? currentMinute(m) : 0 }];
+  save();
+}
+function setShooter(mid, side, pid) {
+  const m = T().matches.find(x => x.id === mid);
+  if (!m) return;
+  m.shooter = { ...(m.shooter || {}), [side]: pid || '' };
   save();
 }
 // التصدي بيتسجل كحدث على حارس الفريق (لو محدد)، ويظهر في إحصائيات الحراس
@@ -3436,12 +3521,13 @@ function liveStatsPanel(t, m) {
     return `<div class="ls-team" style="flex:1;min-width:240px">
       <div class="row" style="gap:8px;align-items:center">${teamCrest(teamOf(t, tid))}<b>${esc(teamName(t, tid))}</b></div>
       <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:8px">
+        <select onchange="setShooter('${m.id}','${sd}',this.value)" style="flex:1;min-width:160px">${playerOpts(t, t.players.filter(p => p.teamId === tid), (m.shooter || {})[sd] || '', '— اللاعب اللي سدد —')}</select>
         <button onclick="addShot('${m.id}','${sd}',false)">🎯 تسديدة</button>
         <button onclick="addShot('${m.id}','${sd}',true)">🥅 على المرمى</button>
         <button onclick="bumpStat('${m.id}','${sd}','corners',1)">⛳ ركنية</button>
         <button onclick="addSave('${m.id}','${sd}')">🧤 تصدي</button>
       </div>
-      <div class="muted" style="margin-top:6px">تسديدات <b>${s.shots || 0}</b> · على المرمى <b>${s.shotsOn || 0}</b> · ركنيات <b>${s.corners || 0}</b></div>
+      <div class="muted" style="margin-top:6px">تسديدات <b>${s.shots || 0}</b> · على المرمى <b>${s.shotsOn || 0}</b> · ركنيات <b>${s.corners || 0}</b></div>${shotsByLine(t, m, sd)}
       <div class="row" style="gap:6px;margin-top:4px;font-size:12px">
         <button class="ghost" onclick="bumpStat('${m.id}','${sd}','shots',-1)">− تسديدة</button>
         <button class="ghost" onclick="bumpStat('${m.id}','${sd}','shotsOn',-1)">− على المرمى</button>
@@ -3494,7 +3580,7 @@ function playerView() {
   </div>
   <div class="card"><h3>الإحصائيات</h3>
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:10px">
-      ${stat('مشاركات', apps)}${stat('⭐ تقييم', avgRating(t, p.id).avg == null ? '—' : avgRating(t, p.id).avg.toFixed(1))}${stat('دقايق', minutesOf(t)[p.id] || 0)}${stat('تصديات', t.matches.filter(isPlayed).reduce((n, m) => n + (m.events || []).filter(e => e.type === 'save' && e.playerId === p.id).length, 0))}${stat('أهداف', st.goals)}${stat('صناعات', st.assists)}${stat('🟨 أصفر', st.yellow)}${stat('🟥 أحمر', st.red)}${stat('رجل الماتش', mvps)}
+      ${stat('مشاركات', apps)}${stat('⭐ تقييم', avgStars(avgRating(t, p.id).avg))}${stat('دقايق', minutesOf(t)[p.id] || 0)}${stat('تصديات', t.matches.filter(isPlayed).reduce((n, m) => n + (m.events || []).filter(e => e.type === 'save' && e.playerId === p.id).length, 0))}${stat('أهداف', st.goals)}${stat('صناعات', st.assists)}${stat('🟨 أصفر', st.yellow)}${stat('🟥 أحمر', st.red)}${stat('رجل الماتش', mvps)}
     </div>
     ${gk ? `<h3 style="margin-top:14px">🧤 إحصائيات الحارس</h3><p class="muted">ماتشات: ${gk.matches} · شباك نضيفة: ${gk.clean} · أهداف متلقاة: ${gk.conceded}</p>` : ''}
   </div>
@@ -3952,7 +4038,7 @@ function matchSheetRows(t, m) {
     ['الأحداث'],
     ['الدقيقة', 'الحدث', 'اللاعب', 'الفريق', 'الصناعة']
   ];
-  [...m.events].sort((x, y) => x.minute - y.minute).forEach(e => rows.push([e.minute + "'", EV[e.type] || e.type, playerName(t, e.playerId), teamName(t, e.teamId), e.assistPlayerId ? playerName(t, e.assistPlayerId) : '']));
+  [...m.events].sort((x, y) => x.minute - y.minute).forEach(e => rows.push([e.minute + "'", evLabel(e) || e.type, playerName(t, e.playerId), teamName(t, e.teamId), e.assistPlayerId ? playerName(t, e.assistPlayerId) : '']));
   if (!m.events.length) rows.push(['—', 'لسه مفيش أحداث']);
   rows.push([]);
   rows.push(['التشكيلة الأساسية']);
@@ -4292,13 +4378,13 @@ function ratingsCard(t, m) {
   if (!E && !hasAny) return '';
   const squad = [...t.players.filter(p => p.teamId === m.homeTeamId), ...t.players.filter(p => p.teamId === m.awayTeamId)];
   if (!squad.length) return '';
-  const rows = squad.map(p => `<div class="row" style="justify-content:space-between;padding:4px 0;border-bottom:1px solid var(--line)"><span>${esc(p.name)} <span class="muted" style="font-size:12px">(${esc(teamName(t, p.teamId))})</span></span>${E ? `<input type="number" min="1" max="10" step="0.5" value="${(m.pRatings || {})[p.id] ?? ''}" style="width:80px" onchange="setPRating('${m.id}','${p.id}',this.value)">` : `<b>${(m.pRatings || {})[p.id] ?? '—'}</b>`}</div>`).join('');
-  return `<div class="card sub" style="margin-bottom:12px"><h3 style="margin-top:0">⭐ تقييم اللاعبين (من 10)</h3>${rows}</div>`;
+  const rows = squad.map(p => `<div class="row" style="justify-content:space-between;align-items:center;padding:4px 0;border-bottom:1px solid var(--line)"><span>${esc(p.name)} <span class="muted" style="font-size:12px">(${esc(teamName(t, p.teamId))})</span></span>${starsRow(m.id, p.id, (m.pRatings || {})[p.id], E)}</div>`).join('');
+  return `<div class="card sub" style="margin-bottom:12px"><h3 style="margin-top:0">⭐ تقييم اللاعبين بالنجوم</h3>${rows}</div>`;
 }
 function topRatedBlock(t) {
   const rows = t.players.map(p => ({ p, ...avgRating(t, p.id) })).filter(x => x.n > 0).sort((a, b) => b.avg - a.avg || b.n - a.n).slice(0, 5);
   if (!rows.length) return '';
-  return `<div class="card sub" style="margin-bottom:12px"><h3 style="margin-top:0">⭐ أعلى اللاعبين تقييماً</h3>${rows.map((r, i) => `<div class="row" style="justify-content:space-between;padding:4px 0"><span>${i + 1}. <b>${esc(r.p.name)}</b> <span class="muted" style="font-size:12px">(${r.n} ماتش)</span></span><span class="tag">${r.avg.toFixed(1)}</span></div>`).join('')}</div>`;
+  return `<div class="card sub" style="margin-bottom:12px"><h3 style="margin-top:0">⭐ أعلى اللاعبين تقييماً</h3>${rows.map((r, i) => `<div class="row" style="justify-content:space-between;padding:4px 0"><span>${i + 1}. <b>${esc(r.p.name)}</b> <span class="muted" style="font-size:12px">(${r.n} ماتش)</span></span><span class="tag">${avgStars(r.avg)}</span></div>`).join('')}</div>`;
 }
 
 // مقارنة لاعبين جنب بعض
@@ -4332,23 +4418,44 @@ function clashWarn(t, m) {
 // صورة ستوري (9:16) للماتش
 async function storyBlob(t, m) {
   try { await document.fonts.load('900 72px Cairo'); await document.fonts.load('600 36px Cairo'); } catch (e) {}
-  const W = 1080, H = 1920, C = 540;
+  const W = 1080, H = 1920, C = 540, LX = C - 260, RX = C + 260;
   const c = document.createElement('canvas'); c.width = W; c.height = H;
   const x = c.getContext('2d');
   const bg = x.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#1a070b'); bg.addColorStop(1, '#070709');
   x.fillStyle = bg; x.fillRect(0, 0, W, H);
   x.fillStyle = '#e11d1d'; x.fillRect(0, 0, W, 16);
   x.textAlign = 'center'; x.textBaseline = 'alphabetic';
-  const put = (txt, y, size, color, weight = 700) => { x.font = `${weight} ${size}px Cairo, Tahoma, Arial, sans-serif`; x.fillStyle = color; x.fillText(String(txt), C, y); };
-  put(t.name, 170, 58, '#ffffff', 900);
-  put(STAGE[m.stage] || '', 240, 36, '#ffb3b3', 600);
-  put(teamName(t, m.homeTeamId), 640, 56, '#ffffff', 800);
-  put(teamName(t, m.awayTeamId), 1200, 56, '#ffffff', 800);
-  if (isPlayed(m)) put(`${scoreOf(m, 'home')} - ${scoreOf(m, 'away')}`, 960, 230, '#ffffff', 900);
-  else put('ضد', 960, 100, '#aaaaaa', 800);
-  put(fmtDate(m.kickoff) || '', 1390, 40, '#dddddd', 600);
-  if (m.venue) put(m.venue, 1460, 36, '#aaaaaa', 600);
-  x.textAlign = 'center'; x.font = '900 40px Cairo, Tahoma, Arial, sans-serif'; x.fillStyle = '#e11d1d'; x.fillText('Am Sport', C, 1830);
+  const font = (size, weight) => `${weight} ${size}px Cairo, Tahoma, Arial, sans-serif`;
+  const put = (txt, cx, y, size, color, weight = 700) => { x.font = font(size, weight); x.fillStyle = color; x.fillText(String(txt), cx, y); };
+  put(t.name, C, 170, 58, '#ffffff', 900);
+  put(STAGE[m.stage] || '', C, 240, 36, '#ffb3b3', 600);
+  const ht = teamOf(t, m.homeTeamId), at = teamOf(t, m.awayTeamId);
+  const [hImg, aImg] = await Promise.all([loadImg(ht && ht.logo), loadImg(at && at.logo)]);
+  const crest = (img, cx, tm) => {
+    const r = 120, cy = 440;
+    x.save(); x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2); x.closePath();
+    x.fillStyle = (tm && tm.color) || '#333'; x.fill();
+    x.clip();
+    if (img) x.drawImage(img, cx - r, cy - r, r * 2, r * 2);
+    else put(((tm && (tm.short || tm.name)) || '?').charAt(0), cx, cy + 40, 110, '#ffffff', 900);
+    x.restore();
+  };
+  crest(hImg, LX, ht); crest(aImg, RX, at);
+  put(teamName(t, m.homeTeamId), LX, 640, 44, '#ffffff', 800);
+  put(teamName(t, m.awayTeamId), RX, 640, 44, '#ffffff', 800);
+  if (isPlayed(m)) put(`${scoreOf(m, 'home')} - ${scoreOf(m, 'away')}`, C, 480, 120, '#ffffff', 900);
+  else put('ضد', C, 480, 90, '#aaaaaa', 800);
+  const listSc = (names, cx) => {
+    const shown = names.slice(0, 9);
+    shown.forEach((n, i) => put(n, cx, 740 + i * 50, 32, '#e6e6e6', 600));
+    if (names.length > 9) put(`+${names.length - 9}`, cx, 740 + 9 * 50, 32, '#ffb3b3', 700);
+  };
+  listSc(scorersOf(t, m, 'home'), LX);
+  listSc(scorersOf(t, m, 'away'), RX);
+  if (m.penalties && (m.penalties.home || m.penalties.away)) put(`ركلات الترجيح: ${m.penalties.home} - ${m.penalties.away}`, C, 1270, 40, '#ffd166', 800);
+  put(fmtDate(m.kickoff) || '', C, 1390, 40, '#dddddd', 600);
+  if (m.venue) put(m.venue, C, 1460, 36, '#aaaaaa', 600);
+  x.font = font(40, 900); x.fillStyle = '#e11d1d'; x.fillText('Am Sport', C, 1830);
   return new Promise(res => c.toBlob(res, 'image/png'));
 }
 function storyBtn(t, m) {
