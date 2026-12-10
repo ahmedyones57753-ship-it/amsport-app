@@ -2479,7 +2479,7 @@ function tournamentView() {
   const t = T();
   if (!t) { view = { name: 'home' }; return homeView(); }
   if (!view.tab) view.tab = 'news';
-  const tabs = [['news', tr('tab_news')], ['standings', tr('tab_standings')], ['today', tr('tab_today')], ['teams', tr('tab_teams')], ['manage', '🛠️ إدارة البطولة'], ['matches', tr('tab_matches')], ['bracket', tr('tab_bracket')],
+  const tabs = [['news', tr('tab_news')], ['standings', tr('tab_standings')], ['today', tr('tab_today')], ['teams', tr('tab_teams')], ['manage', '🧩 المجموعات'], ['matches', tr('tab_matches')], ['bracket', tr('tab_bracket')],
                 ['stats', tr('tab_stats')], ['susp', tr('tab_susp')], ['referees', tr('tab_referees')], ['videos', tr('tab_videos')], ['awards', tr('tab_awards')], ['staff', tr('tab_staff')], ['fans', tr('tab_fans')]];
   if (can('teams')) tabs.push(['finance', tr('tab_finance')]);
   tabs.push(['info', tr('tab_info')]);
@@ -2750,6 +2750,8 @@ function groupScheduleCard(t) {
 // إدارة البطولة: توزيع المجموعات فوق، وبعدين العجلة، وبعدين الأيام المستبعدة، وجدول المجموعات، كلهم في صفحة واحدة
 function manageTab(t) {
   const E = can('teams');
+  // للزوار: المجموعات والفرق اللي فيها بس
+  if (!E) return `<h3 style="margin-top:0">🧩 المجموعات</h3>${groupBoard(t)}`;
   const lock = t.matches.length > 0;
   const btns = E ? `<div class="row" style="margin-top:8px;gap:6px;flex-wrap:wrap">
     ${t.matches.length && !startedLock(t) ? '<button class="ghost" onclick="reopenGroups()">🔓 افتح التوزيع عشان أكمل</button>' : ''}
@@ -2757,7 +2759,7 @@ function manageTab(t) {
   </div>` : '';
   const wheelTop = E ? `<div class="card sub" style="margin-bottom:12px"><h3 style="margin:0 0 8px">🎡 توزيع إلكتروني للمجموعات</h3>
     <button class="ghost" onclick="openDraw()" ${lock || !t.teams.some(x => !x.groupId) ? 'disabled' : ''}>🎡 ابدأ التوزيع الإلكتروني</button></div>` : '';
-  return `${wheelTop}<h3 style="margin-top:0">🧩 توزيع المجموعات</h3>
+  return `${wheelTop}<h3 style="margin-top:0">🧩 المجموعات</h3>
     ${E ? '<p class="muted">اختار الفريق لكل خانة بإيدك، أو استخدم العجلة. تقدر تشيل فريق من خانته أو تفتح التوزيع تاني قبل ما تتلعب أي مباراة.</p>' : ''}
     ${groupBoard(t)}
     ${btns}
@@ -3115,7 +3117,9 @@ function lineupCard(t, m) {
     </div>`;
   }).join('');
   const hint = E ? '<p class="muted">اختار طريقة اللعب، وبعدين دوس على اللاعب: مرة لأساسي، ومرة لبديل، ومرة تاني يتشال. اللاعبين بيتوزعوا على الخطوط حسب مركزهم (المهاجمين فوق، والمدافعين تحت).</p>' : '';
-  const exportBtn = `<div class="row" style="justify-content:flex-end;margin-bottom:6px"><button class="ghost" onclick="exportLineups('${m.id}')">⬇ تصدير تشكيلة الفريقين</button></div>`;
+  const exportBtn = `<div class="row" style="justify-content:flex-end;gap:6px;flex-wrap:wrap;margin-bottom:6px">
+    <button class="ghost" onclick="exportLineups('${m.id}','home')">⬇ تصدير تشكيلة ${esc(teamName(t, m.homeTeamId))}</button>
+    <button class="ghost" onclick="exportLineups('${m.id}','away')">⬇ تصدير تشكيلة ${esc(teamName(t, m.awayTeamId))}</button></div>`;
   return `<div class="card"><h3>التشكيلة</h3>${exportBtn}${hint}${blocks}</div>`;
 }
 
@@ -4852,24 +4856,20 @@ async function drawLineupDesign(cv, t, m, side, cfg) {
   }
   return cv;
 }
-// تصدير تشكيلة الفريقين: صورة لكل فريق بنفس تصميم قسم التصميمات
-async function exportLineups(mid) {
+// تصدير تشكيلة فريق واحد: صورة بنفس تصميم قسم التصميمات
+async function exportLineups(mid, side) {
   const t = T(), m = t && t.matches.find(x => x.id === mid);
   if (!m || !m.homeTeamId || !m.awayTeamId) return notify('الماتش ده مش جاهز للتصدير');
-  for (const side of ['home', 'away']) {
-    const tid = side === 'home' ? m.homeTeamId : m.awayTeamId;
-    const cv = await drawLineupDesign(dsgCanvas(), t, m, side, dsgCanvasCfg());
-    await new Promise(res => cv.toBlob(blob => {
-      if (blob) {
-        const a = document.createElement('a');
-        a.href = URL.createObjectURL(blob);
-        a.download = (teamName(t, tid) + ' - ' + matchLabel(t, m.id)).replace(/[\\/:*?"<>|]/g, ' ') + '.png';
-        document.body.appendChild(a); a.click(); a.remove();
-      }
-      res();
-    }, 'image/png'));
-  }
-  notify('التشكيلتين اتصدروا ✅', 'ok');
+  const tid = side === 'away' ? m.awayTeamId : m.homeTeamId;
+  const cv = await drawLineupDesign(dsgCanvas(), t, m, side === 'away' ? 'away' : 'home', dsgCanvasCfg());
+  cv.toBlob(blob => {
+    if (!blob) return notify('التصدير مانجحش، جرب تاني');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = (teamName(t, tid) + ' - ' + matchLabel(t, m.id)).replace(/[\\/:*?"<>|]/g, ' ') + '.png';
+    document.body.appendChild(a); a.click(); a.remove();
+    notify('التشكيلة اتصدرت ✅', 'ok');
+  }, 'image/png');
 }
 function dsgCanvas() { const c = document.createElement('canvas'); c.width = 1080; c.height = 1440; return c; }
 // المعاينة: الرسمة وجنبها كل الإعدادات، تعدّل وتشوف النتيجة على طول من غير ما ترجع
