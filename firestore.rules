@@ -2,35 +2,42 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // المشرف الرئيسي: إيميله ثابت هنا، ولازم يكون مفعّل
-    function superAdmin() {
-      return request.auth != null
-        && request.auth.token.email_verified == true
-        && request.auth.token.email == 'ahmedyones57753@gmail.com';
+    // هوية المستخدم: الإيميل (لو متأكد منه: مفعّل، أو دخول بجوجل/فيسبوك)، أو رقم الموبايل. لو مفيش هوية متأكد منها يرجع ''
+    function ident() {
+      return ('phone_number' in request.auth.token)
+        ? request.auth.token.phone_number
+        : (('email' in request.auth.token) && (
+            (('email_verified' in request.auth.token) && request.auth.token.email_verified == true)
+            || request.auth.token.firebase.sign_in_provider in ['google.com', 'facebook.com']))
+          ? request.auth.token.email.lower()
+          : '';
     }
 
-    // بيانات قائمة المشرفين (الإيميلات وصلاحياتهم)
+    // المشرف الرئيسي: إيميله ثابت هنا، ولازم يكون مفعّل
+    function superAdmin() {
+      return request.auth != null && ident() == 'ahmedyones57753@gmail.com';
+    }
+
+    // بيانات قائمة المشرفين (الإيميلات/الموبايلات وصلاحياتهم)
     function adminDoc() {
       return get(/databases/$(database)/documents/config/admins).data;
     }
 
-    // المشرف: مفعّل الإيميل، وإيميله موجود في قائمة المشرفين
+    // المشرف: هويته متأكدة، وموجودة في قائمة المشرفين
     function isAdmin() {
-      return request.auth != null
-        && request.auth.token.email_verified == true
-        && request.auth.token.email in adminDoc().emails;
+      return request.auth != null && ident() != '' && ident() in adminDoc().emails;
     }
 
     // صلاحيات المشرف (على مستوى الموقع كله). لو مفيش صلاحيات متسجلة ليه يبقى عنده الكل
     function canDo(area) {
-      return area in adminDoc().get('perms', {}).get(request.auth.token.email, ['tournament', 'teams', 'matches', 'media', 'photos']);
+      return area in adminDoc().get('perms', {}).get(ident(), ['tournament', 'teams', 'matches', 'media', 'photos']);
     }
 
     // المشرف على البطولة دي: المشرف الرئيسي، أو صاحب البطولة، أو مشرف ضافه المشرف الرئيسي ليها
     function isTourMgr() {
       return superAdmin()
-        || request.auth.token.email.lower() == resource.data.get('owner', '')
-        || request.auth.token.email.lower() in resource.data.get('managers', []);
+        || ident() == resource.data.get('owner', '')
+        || ident() in resource.data.get('managers', []);
     }
 
     // الحقول اللي اتغيرت في الكتابة دي
@@ -43,9 +50,9 @@ service cloud.firestore {
 
       // صلاحيات المشرف داخل البطولة دي: المالك ليه كل حاجة، ولو المشرف ليه صلاحيات محددة بتتطبق عليه
       function tourCan(area) {
-        return request.auth.token.email.lower() == resource.data.get('owner', '')
-          || !(request.auth.token.email.lower() in resource.data.get('mgrPerms', {}))
-          || area in resource.data.get('mgrPerms', {})[request.auth.token.email.lower()];
+        return ident() == resource.data.get('owner', '')
+          || !(ident() in resource.data.get('mgrPerms', {}))
+          || area in resource.data.get('mgrPerms', {})[ident()];
       }
 
       // المشرف الرئيسي يكتب أي حاجة في أي بطولة
@@ -54,7 +61,7 @@ service cloud.firestore {
 
       // المشرف العادي يعمل بطولة باسمه (هو صاحبها)
       allow create: if isAdmin() && canDo('tournament')
-        && request.resource.data.owner == request.auth.token.email.lower();
+        && request.resource.data.owner == ident();
 
       // باقي المشرفين: بس على البطولات اللي هو مشرف عليها، وكل صلاحية تعدّل حقولها بس
       allow delete: if isAdmin() && canDo('tournament') && tourCan('tournament') && isTourMgr();
@@ -77,8 +84,8 @@ service cloud.firestore {
       // الرسوم المالية للفرق: مشرف البطولة (أو المشرف الرئيسي) اللي عنده صلاحية الفرق بس، ومحدش من الزوار يقراها
       match /finance/{doc} {
         allow read, write: if superAdmin() || (isAdmin() && canDo('teams') && tourCan('teams') && (
-          request.auth.token.email.lower() == get(/databases/$(database)/documents/tournaments/$(tid)).data.get('owner', '')
-          || request.auth.token.email.lower() in get(/databases/$(database)/documents/tournaments/$(tid)).data.get('managers', [])));
+          ident() == get(/databases/$(database)/documents/tournaments/$(tid)).data.get('owner', '')
+          || ident() in get(/databases/$(database)/documents/tournaments/$(tid)).data.get('managers', [])));
       }
 
       // أصوات رجل المباراة: أي حد يقدر يسجل صوته مرة واحدة (الـ id = جهاز + ماتش)، ومحدش يعدّل أو يمسح
@@ -96,8 +103,8 @@ service cloud.firestore {
       match /internal/{doc} {
         allow read: if superAdmin() || (isAdmin() && canDo('media'));
         allow write: if superAdmin() || (isAdmin() && canDo('media') && (
-          request.auth.token.email.lower() == get(/databases/$(database)/documents/tournaments/$(tid)).data.get('owner', '')
-          || request.auth.token.email.lower() in get(/databases/$(database)/documents/tournaments/$(tid)).data.get('managers', [])));
+          ident() == get(/databases/$(database)/documents/tournaments/$(tid)).data.get('owner', '')
+          || ident() in get(/databases/$(database)/documents/tournaments/$(tid)).data.get('managers', [])));
       }
     }
 
@@ -107,15 +114,15 @@ service cloud.firestore {
       allow write: if superAdmin();
     }
 
-    // طلبات الانضمام كمشرف: أي حساب مفعّل يقدر يكتب طلب باسم إيميله بس،
+    // طلبات الانضمام كمشرف: أي حساب هويته متأكدة يقدر يكتب طلب باسم هويته بس،
     // والمشرف الرئيسي يشوف الطلبات كلها ويقبل أو يرفض
     match /adminRequests/{em} {
-      allow read: if superAdmin() || (request.auth != null && request.auth.token.email.lower() == em);
+      allow read: if superAdmin() || (request.auth != null && ident() == em);
       allow create, update: if request.auth != null
-        && request.auth.token.email_verified == true
-        && request.auth.token.email.lower() == em
+        && ident() != ''
+        && ident() == em
         && request.resource.data.keys().hasOnly(['email', 'at']);
-      allow delete: if superAdmin() || (request.auth != null && request.auth.token.email.lower() == em);
+      allow delete: if superAdmin() || (request.auth != null && ident() == em);
     }
   }
 }

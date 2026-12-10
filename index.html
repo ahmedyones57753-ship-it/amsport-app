@@ -451,8 +451,14 @@ function dropFees() {
   Object.keys(FEES).forEach(id => { try { if (FEES[id].unsub) FEES[id].unsub(); } catch (e) {} delete FEES[id]; });
 }
 const clone = o => JSON.parse(JSON.stringify(o));
-const isSuper = () => !!cloudUser && cloudUser.emailVerified && cloudUser.email === SUPER_ADMIN;
-const isAdmin = () => !!cloudUser && cloudUser.emailVerified && (isSuper() || adminEmails.includes(cloudUser.email));
+// هوية المستخدم: الإيميل (لو متأكد منه: إيميل/باسوورد متفعّل، أو جوجل، أو فيسبوك)، أو رقم الموبايل
+const SOCIAL_IDS = ['google.com', 'facebook.com'];
+const trusted = u => !!u && ((!!u.phoneNumber) || (!!u.email && (!!u.emailVerified || (u.providerData || []).some(p => SOCIAL_IDS.includes(p.providerId)))));
+const idOf = u => !u ? '' : (u.email && trusted(u) && !u.phoneNumber ? String(u.email).toLowerCase() : String(u.phoneNumber || '').toLowerCase());
+// اللي بيتضاف كمشرف: إيميل، أو رقم موبايل بصيغة +كود الدولة
+const isIdentity = s => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s) || /^\+\d{8,15}$/.test(s);
+const isSuper = () => trusted(cloudUser) && idOf(cloudUser) === SUPER_ADMIN;
+const isAdmin = () => trusted(cloudUser) && (isSuper() || adminEmails.includes(idOf(cloudUser)));
 const canWrite = () => !CLOUD_ON || (isAdmin() && !viewerMode && (!T() || isMgr(T())));
 // ترتيب المفاتيح عشان المقارنة تبقى ثابتة (Firestore بيرتب المفاتيح)
 const canon = v => Array.isArray(v) ? v.map(canon)
@@ -539,7 +545,16 @@ const AUTH_ERR = {
   'auth/invalid-email': 'الإيميل مش صح', 'auth/user-not-found': 'الحساب ده مش موجود',
   'auth/wrong-password': 'الباسوورد غلط', 'auth/invalid-credential': 'الإيميل أو الباسوورد غلط',
   'auth/email-already-in-use': 'الإيميل ده عنده حساب بالفعل', 'auth/weak-password': 'الباسوورد لازم يكون 6 حروف على الأقل',
-  'auth/too-many-requests': 'محاولات كتير، استنى شوية وحاول تاني'
+  'auth/too-many-requests': 'محاولات كتير، استنى شوية وحاول تاني',
+  'auth/invalid-phone-number': 'رقم الموبايل مش صح، اكتبه بكود الدولة زي +201001234567',
+  'auth/missing-phone-number': 'اكتب رقم الموبايل',
+  'auth/invalid-verification-code': 'الكود غلط، اتأكد منه وحاول تاني',
+  'auth/code-expired': 'الكود انتهى، ابعت كود جديد',
+  'auth/quota-exceeded': 'الرسايل خلصت لليوم ده، حاول بكرة',
+  'auth/captcha-check-failed': 'التحقق من الأمان فشل، حدّث الصفحة وحاول تاني',
+  'auth/account-exists-with-different-credential': 'الإيميل ده مسجل بطريقة دخول تانية، ادخل بالإيميل والباسوورد',
+  'auth/unauthorized-domain': 'الدومين ده مش متسجل في فايربيس، لازم يتضاف في Authorized domains',
+  'auth/operation-not-allowed': 'طريقة الدخول دي لسه متفعلتش في فايربيس'
 };
 const authErr = e => AUTH_ERR[e.code] || e.message;
 const DESK = () => (window.amsportDesktop && window.amsportDesktop.getCreds ? window.amsportDesktop : null);
@@ -580,9 +595,64 @@ function openLogin() {
     <div class="row" style="margin-top:12px"><button onclick="authLogin()">دخول</button><button class="ghost" onclick="authRegister()">إنشاء حساب مشرف</button></div>
     <div class="row"><button class="ghost" onclick="authReset()">نسيت الباسوورد</button><button class="ghost" onclick="closeModal()">إغلاق</button></div>
     <p class="muted" id="lMsg" style="margin-top:10px"></p>
+    <p class="muted" style="margin:10px 0 6px">أو ادخل بـ:</p>
+    <div class="row"><button class="ghost" onclick="socialLogin('google')">🔵 جوجل</button><button class="ghost" onclick="socialLogin('facebook')">📘 فيسبوك</button><button class="ghost" onclick="openPhoneLogin()">📱 رقم الموبايل</button></div>
   </div>`;
   $('#modal').classList.add('show');
   prefillLogin();
+}
+
+// دخول بجوجل أو فيسبوك: بنافذة منبثقة، ولو المتصفح منعها بنروح على صفحة الدخول مباشرة
+async function socialLogin(kind) {
+  const p = kind === 'google' ? new firebase.auth.GoogleAuthProvider() : new firebase.auth.FacebookAuthProvider();
+  try {
+    await fauth.signInWithPopup(p);
+    closeModal(); notify('أهلاً بيك 👋', 'ok');
+  } catch (e) {
+    if (e.code === 'auth/popup-blocked' || e.code === 'auth/operation-not-supported-in-this-environment') {
+      try { await fauth.signInWithRedirect(p); return; } catch (e2) { return setLoginMsg(authErr(e2)); }
+    }
+    if (e.code !== 'auth/popup-closed-by-user' && e.code !== 'auth/cancelled-popup-request') setLoginMsg(authErr(e));
+  }
+}
+
+// دخول برقم الموبايل: كود SMS
+let phoneConf = null, phoneVerifier = null;
+function openPhoneLogin() {
+  phoneConf = null;
+  $('#modal').innerHTML = `<div class="sheet">
+    <h2>📱 دخول برقم الموبايل</h2>
+    <p class="muted">اكتب الرقم بكود الدولة، مثال: +201001234567</p>
+    <label>رقم الموبايل<input id="pPhone" type="tel" inputmode="tel" placeholder="+20..." dir="ltr"></label>
+    <div class="row" style="margin-top:10px"><button id="pSend" onclick="sendPhoneCode()">ابعت الكود</button></div>
+    <div id="pCodeBox" style="display:none;margin-top:10px">
+      <label>الكود اللي وصلك<input id="pCode" inputmode="numeric" autocomplete="one-time-code" dir="ltr"></label>
+      <div class="row" style="margin-top:10px"><button onclick="confirmPhoneCode()">تأكيد</button></div>
+    </div>
+    <div id="recaptcha-box"></div>
+    <div class="row" style="margin-top:12px"><button class="ghost" onclick="openLogin()">رجوع</button><button class="ghost" onclick="closeModal()">إغلاق</button></div>
+    <p class="muted" id="lMsg" style="margin-top:10px"></p>
+  </div>`;
+  $('#modal').classList.add('show');
+}
+async function sendPhoneCode() {
+  const ph = ($('#pPhone').value || '').replace(/\s|-/g, '');
+  if (!/^\+\d{8,15}$/.test(ph)) return setLoginMsg('اكتب الرقم بكود الدولة، زي +201001234567');
+  try {
+    if (phoneVerifier) { try { phoneVerifier.clear(); } catch (e) {} }
+    phoneVerifier = new firebase.auth.RecaptchaVerifier('recaptcha-box', { size: 'invisible' });
+    phoneConf = await fauth.signInWithPhoneNumber(ph, phoneVerifier);
+    $('#pCodeBox').style.display = 'block';
+    $('#pSend').disabled = true;
+    setLoginMsg('بعتنالك الكود على الموبايل ✅');
+  } catch (e) { setLoginMsg(authErr(e)); }
+}
+async function confirmPhoneCode() {
+  if (!phoneConf) return setLoginMsg('ابعت الكود الأول');
+  try {
+    await phoneConf.confirm(($('#pCode').value || '').trim());
+    closeModal(); notify('أهلاً بيك 👋', 'ok');
+  } catch (e) { setLoginMsg(authErr(e)); }
 }
 function closeModal() { $('#modal').classList.remove('show'); $('#modal').innerHTML = ''; }
 const setLoginMsg = m => { const el = $('#lMsg'); if (el) el.textContent = m; };
@@ -946,7 +1016,7 @@ function addSubManager(tid) {
 function grantSubManager(tid, em, areas) {
   const t = db.tournaments.find(x => x.id === tid);
   if (!t || !canOn('managers', t)) return notify('مش مسموحلك تضيف مشرفين في البطولة دي');
-  if (!em || !em.includes('@')) return notify('اكتب إيميل المشرف');
+  if (!em || !isIdentity(em)) return notify('اكتب إيميل المشرف أو رقم موبايله');
   if (!adminEmails.includes(em) && em !== SUPER_ADMIN) return notify('الإيميل ده لازم يكون مشرف مسجل عند المشرف الرئيسي الأول');
   if (em === t.owner) return notify('ده مدير البطولة نفسه');
   if (!areas.length) return notify('اختار صلاحية واحدة على الأقل');
@@ -1707,7 +1777,7 @@ const PERM = {
 const canPhotos = () => can('photos') || can('teams');
 const canVideos = () => can('media') || can('photos');
 // المشرف الرئيسي عنده كل حاجة. المشرف التاني بياخد الصلاحيات اللي اتحددت له
-const me = () => (cloudUser && cloudUser.email ? String(cloudUser.email).toLowerCase() : '');
+const me = () => (trusted(cloudUser) ? idOf(cloudUser) : '');
 const permOK = p => isSuper() || !adminPerms[me()] || adminPerms[me()].includes(p);
 // المشرف على البطولة: صاحبها، أو مشرف المشرف الرئيسي ضافه ليها
 const isMgr = t => !!t && (isSuper() || (!!me() && (t.owner === me() || (t.managers || []).includes(me()))));
@@ -1730,7 +1800,7 @@ function watchAdmins() {
     const data = d.data() || {};
     adminEmails = (data.emails || []).map(e => String(e).toLowerCase());
     adminPerms = data.perms || {};
-    if (cloudUser && cloudUser.emailVerified && !isAdmin()) notify('الحساب ده مش مشرف على البطولات');
+    if (trusted(cloudUser) && !isAdmin()) notify('الحساب ده مش مشرف على البطولات');
     renderAuthBar(); render();
   }, () => {});
 }
@@ -1753,8 +1823,8 @@ function unwatchRequests() {
   reqUnsub = null; adminReqs = [];
 }
 function requestAdmin() {
-  if (!cloudUser || !cloudUser.emailVerified) return notify('لازم تفعّل إيميلك الأول');
-  const em = cloudUser.email.toLowerCase();
+  if (!trusted(cloudUser)) return notify('لازم تسجّل دخول بحساب متأكد منه الأول');
+  const em = idOf(cloudUser);
   fdb.collection('adminRequests').doc(em).set({ email: em, at: Date.now() })
     .then(() => notify('بعتنا طلبك للمشرف الرئيسي ✅ استنى الموافقة', 'ok'))
     .catch(e => notify('فشل إرسال الطلب: ' + e.message));
@@ -1777,7 +1847,7 @@ function rejectRequest(em) {
 }
 function addAdmin() {
   const em = $('#admEmail').value.trim().toLowerCase();
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) return notify('اكتب إيميل صح');
+  if (!isIdentity(em)) return notify('اكتب إيميل صح أو رقم موبايل بكود الدولة (+20...)');
   if (em === SUPER_ADMIN) return notify('ده المشرف الرئيسي أصلاً');
   if (adminEmails.includes(em)) return notify('الإيميل ده مضاف قبل كده');
   fdb.collection('config').doc('admins').set({
@@ -1852,7 +1922,7 @@ function adminsView() {
     <h2>المشرفين والصلاحيات</h2>
     <p class="muted">أي حد يعمل حساب مشرف بيتبعتلك طلب، ومش بيدخل غير لما توافق عليه. تقدر تضيف إيميل مباشرة من هنا كمان.</p>
     <div class="row">
-      <input id="admEmail" type="email" placeholder="إيميل المشرف" style="flex:1;min-width:220px">
+      <input id="admEmail" type="text" dir="ltr" placeholder="إيميل المشرف أو +20..." style="flex:1;min-width:220px">
       <button onclick="addAdmin()">➕ إضافة مشرف</button>
     </div>
     <h3>طلبات الانضمام (${pending.length})</h3>
@@ -4144,7 +4214,7 @@ function setStatTid(id) { view.tid = id || undefined; render(); }
 function settingsView() {
   const account = !CLOUD_ON ? '<p class="muted">التطبيق شغال محلياً من غير حساب.</p>'
     : !cloudUser ? `<p class="muted">انت دلوقتي مشاهد. سجّل دخول لو انت مشرف.</p><button onclick="openLogin()">🔐 ${tr('login')}</button>`
-    : `<p><b>${esc(cloudUser.email)}</b> ${isSuper() ? '<span class="tag">👑 مدير</span>' : isAdmin() ? '<span class="tag">🛡️ مشرف</span>' : '<span class="tag">بدون صلاحية</span>'}</p>
+    : `<p><b>${esc(idOf(cloudUser))}</b> ${isSuper() ? '<span class="tag">👑 مدير</span>' : isAdmin() ? '<span class="tag">🛡️ مشرف</span>' : '<span class="tag">بدون صلاحية</span>'}</p>
        <div class="row" style="gap:6px;flex-wrap:wrap">
          ${isSuper() ? `<button class="ghost" onclick="goAdmins()">👥 ${tr('admins')}</button>` : ''}
          ${!isAdmin() ? `<button class="ghost" onclick="requestAdmin()">🙋 ${tr('request_admin')}</button>` : ''}
