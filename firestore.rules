@@ -109,6 +109,12 @@ service cloud.firestore {
     }
 
     // قائمة المشرفين: بيقراها أي حد داخل بحساب، والمشرف الرئيسي بس يعدّلها
+    // تصميمات التشيرت: كل المنظمين يقدروا يعدّلوها، والكل يشوفها
+    match /config/designs {
+      allow read: if request.auth != null;
+      allow write: if isAdmin();
+    }
+
     match /config/{doc} {
       allow read: if request.auth != null;
       allow write: if superAdmin();
