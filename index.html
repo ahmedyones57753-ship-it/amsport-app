@@ -40,6 +40,8 @@ header{position:static;padding:12px 14px;display:flex;flex-wrap:wrap;align-items
 .logo .am{background:var(--red);color:#fff;padding:4px 10px 4px 12px;transform:skewX(-8deg);box-shadow:0 0 18px rgba(225,29,29,.5)}
 .logo .sport{background:#fff;color:#000;padding:4px 12px;margin-right:-2px;transform:skewX(-8deg);font-style:italic}
 .head-title{color:var(--text);font-size:19px;font-weight:900;white-space:nowrap;letter-spacing:.5px}
+.head-title.on{color:#22c55e}
+.head-title.off{color:#e11d1d}
 main{position:relative;z-index:1;padding:18px;max-width:1000px;margin:auto}
 canvas#fx{position:fixed;inset:0;pointer-events:none;z-index:999}
 
@@ -325,10 +327,11 @@ img,video,canvas{max-width:100%;height:auto}
 </head>
 <body>
 <header>
-  <div class="head-title">Am Sport <span id="cloud" class="cloud-st"></span></div>
+  <div class="head-title" id="hTitle">Am Sport</div>
   <div class="hbtns">
     <div id="authbar" class="row" style="gap:4px;margin:0"></div>
     <button class="ghost" id="install" style="display:none" onclick="installApp()">📲 ثبّت</button>
+    <button class="ghost" id="srchBtn" onclick="goSearch()" title="بحث" aria-label="بحث">🔎</button>
     <button class="ghost" id="gear" onclick="goSettings()" title="الإعدادات" aria-label="الإعدادات">⚙</button>
     <button class="ghost" id="mute" onclick="toggleSfx()" title="الصوت">🔊</button>
   </div>
@@ -507,9 +510,10 @@ function pushCloud() {
     }
   });
 }
+// لون اسم التطبيق بيوضح الحالة: أخضر متصل، أحمر غير متصل
+function setConn(on) { const h = $('#hTitle'); if (h) h.className = 'head-title ' + (on ? 'on' : 'off'); }
 function initCloud() {
-  const el = $('#cloud');
-  if (!CLOUD_ON) { el.textContent = '📴 محلي'; renderAuthBar(); return; }
+  if (!CLOUD_ON) { setConn(false); renderAuthBar(); return; }
   firebase.initializeApp(FIREBASE_CONFIG);
   fdb = firebase.firestore();
   fauth = firebase.auth();
@@ -536,9 +540,9 @@ function initCloud() {
     remoteTs = clone(list);
     db.tournaments.forEach(applyFees);
     localStorage.setItem(KEY, JSON.stringify(db));
-    el.textContent = snap.metadata.fromCache ? '📴 مؤقت' : '☁️ متصل';
+    setConn(!snap.metadata.fromCache);
     render();
-  }, err => { el.textContent = '⚠️ السحاب'; notify('مشكلة في الاتصال بالسحاب: ' + err.message); });
+  }, err => { setConn(false); notify('مشكلة في الاتصال بالسحاب: ' + err.message); });
 }
 
 /* ================= Admin auth ================= */
@@ -2290,7 +2294,6 @@ function homeView() {
   const finishedBlock = finishedT.length ? `<h3 style="margin-top:18px">🏁 بطولات انتهت (${finishedT.length})</h3>${finishedT.map(cardOf).join('')}` : '';
   const newBtn = can('tournament') ? `<div class="row" style="margin-bottom:12px"><button onclick="goNewT()">➕ بطولة جديدة</button></div>` : '';
   return `
-  <div class="row" style="justify-content:flex-end;margin-bottom:6px"><button class="ghost" onclick="goFixtures()">${tr('nav_fixtures')}</button><button class="ghost" onclick="goSearch()">${tr('nav_search')}</button><button class="ghost" onclick="goSettings()" aria-label="${tr('settings')}" title="${tr('settings')}" style="font-size:20px;padding:6px 14px">⚙</button></div>
   <div class="hero">
     <h1>${admin ? 'يلا نبدأ بطولة 🔥' : 'بطولات Am Sport 🏆'}</h1>
     <p>${admin ? 'أنشئ البطولة وضيف الفرق واللاعبين، والباقي بيتحسب لوحده.' : 'اختار بطولتك وخليك متابع لحظة بلحظة.'}</p>
@@ -3614,7 +3617,8 @@ function scheduleHTML(t) {
   const table = ms => `<table><tr><th>الميعاد</th><th>الفريق</th><th>النتيجة</th><th>الفريق</th><th>الملعب</th></tr>${rows(ms)}</table>`;
   const groups = groupLetters(t).map(g => { const ms = t.matches.filter(m => m.stage === 'group' && m.groupId === g); return ms.length ? `<h2>المجموعة ${g}</h2>${table(ms)}` : ''; }).join('');
   const ko = ['r16', 'qf', 'sf', 'third', 'final'].map(s => { const ms = t.matches.filter(m => m.stage === s); return ms.length ? `<h2>${STAGE[s]}</h2>${table(ms)}` : ''; }).join('');
-  return `<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>${esc(t.name)}</title><style>body{font-family:Tahoma,Arial,sans-serif;margin:24px;color:#000}h1{font-size:20px}h2{font-size:16px;margin:16px 0 6px}table{width:100%;border-collapse:collapse;font-size:13px}td,th{border:1px solid #999;padding:5px;text-align:right}td.c{text-align:center;white-space:nowrap}</style></head><body><h1>${esc(t.name)} · الجدول</h1>${groups}${ko}</body></html>`;
+  const css = `@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap');*{-webkit-print-color-adjust:exact;print-color-adjust:exact}body{font-family:Cairo,Tahoma,Arial,sans-serif;margin:24px;background:#0b0d12;color:#fff}.hd{position:relative;text-align:center;border-bottom:2px solid #e11d1d;padding-bottom:12px;margin-bottom:16px;min-height:44px}.brand{position:absolute;left:0;top:4px;color:#e11d1d;font-weight:900;font-size:22px}.tn{font-size:26px;font-weight:900;color:#fff;padding-top:4px}h2{background:#e11d1d;color:#fff;font-size:16px;padding:6px 12px;border-radius:8px;margin:18px 0 8px}table{width:100%;border-collapse:separate;border-spacing:0;font-size:13px;overflow:hidden;border-radius:10px;border:1px solid #2a2f3a}th{background:#262a35;color:#ffd166;font-weight:800;padding:7px;text-align:right}td{padding:7px;text-align:right;border-top:1px solid #2a2f3a;background:rgba(255,255,255,.03)}td.c{text-align:center;white-space:nowrap;font-weight:900;color:#fff}tr:nth-child(even) td{background:rgba(255,255,255,.06)}</style>`;
+  return `<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>${esc(t.name)}</title><style>${css}</head><body><div class="hd"><span class="brand">Am Sport</span><div class="tn">${esc(t.name)}</div></div>${groups}${ko}</body></html>`;
 }
 function printSchedule() {
   const html = scheduleHTML(T());
@@ -4521,10 +4525,10 @@ function downloadTeamICS(tid, teamId) {
 
 // البحث: بطولات وفرق ولاعبين وحكام
 function goSearch() { view = { name: 'search', q: '' }; snd('click'); render(); }
-function searchView() {
+function searchResultsHTML() {
   const q = (view.q || '').trim().toLowerCase();
   const has = s => String(s || '').toLowerCase().includes(q);
-  let html = '<p class="muted">اكتب اسم وافتح Enter.</p>';
+  let html = '<p class="muted">اكتب اسم وهتظهر النتايج وانت بتكتب.</p>';
   if (q) {
     const tours = db.tournaments.filter(t => has(t.name) || has(t.season));
     const teams = [], players = [], refs = [];
@@ -4541,10 +4545,14 @@ function searchView() {
       + sec('🧑‍⚖️ حكام', refs, x => item(x.r.name, x.t.name, `view={name:'tournament',tid:'${x.t.id}',tab:'referees'};render()`))
       || '<p class="muted">مفيش نتايج.</p>';
   }
+  return html;
+}
+function searchType(v) { view.q = v; const el = $('#sRes'); if (el) el.innerHTML = searchResultsHTML(); }
+function searchView() {
   return `<div class="row" style="justify-content:space-between;margin-bottom:6px"><button class="ghost nav" onclick="back()">→ البطولات</button></div>
     <div class="hero"><h1>🔎 بحث</h1><p>دور على بطولة أو فريق أو لاعب أو حكم.</p></div>
-    <div class="card"><input id="srch" value="${esc(view.q || '')}" placeholder="اكتب الاسم..." style="width:100%" onchange="view.q=this.value;render()">
-    <div style="margin-top:10px">${html}</div></div>`;
+    <div class="card"><input id="srch" value="${esc(view.q || '')}" placeholder="اكتب الاسم..." style="width:100%" oninput="searchType(this.value)">
+    <div id="sRes" style="margin-top:10px">${searchResultsHTML()}</div></div>`;
 }
 
 // نسخة احتياطية يومية تلقائية (على الكمبيوتر بس، من برنامج الديسك توب)
