@@ -156,6 +156,27 @@ table tr:nth-child(2) td:first-child{color:var(--gold)}
 .pl .b{width:32px;height:32px;margin:0 auto 3px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:13px;color:#fff;border:2px solid #fff;box-shadow:0 3px 8px rgba(0,0,0,.6)}
 .pl.gk .b{background:var(--gold)!important;color:#000}
 body.ro #app .cmp select{pointer-events:auto;opacity:1}
+.cmp .av{width:84px;height:84px;margin:0 auto;display:block}
+.pitch2{position:relative;width:100%;max-width:360px;aspect-ratio:3/4;margin:10px auto;border-radius:14px;overflow:hidden;border:2px solid #b91c1c;background:repeating-linear-gradient(0deg,#1f0b0b 0 46px,#2a1010 46px 92px);box-shadow:inset 0 0 40px rgba(0,0,0,.6),0 6px 18px rgba(0,0,0,.4)}
+.pitch2::before{content:"";position:absolute;left:4%;right:4%;top:50%;border-top:2px solid rgba(255,255,255,.3)}
+.pitch2::after{content:"";position:absolute;left:50%;top:50%;width:84px;height:84px;margin:-42px 0 0 -42px;border:2px solid rgba(255,255,255,.3);border-radius:50%}
+.pbox{position:absolute;left:24%;right:24%;height:16%;border:2px solid rgba(255,255,255,.3)}
+.pbox.t{top:0;border-top:0}
+.pbox.b{bottom:0;border-bottom:0}
+.ptm,.pfm{position:absolute;top:8px;z-index:2;padding:4px 10px;border-radius:10px;font-weight:900;font-size:13px;color:#fff;box-shadow:0 3px 8px rgba(0,0,0,.5);max-width:44%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ptm{left:8px;background:linear-gradient(90deg,#b91c1c,#ef4444)}
+.pfm{right:8px;background:#0b0b0d;border:1px solid #ef4444;direction:ltr}
+.pl2{width:72px;text-align:center}
+.pj{position:relative;width:58px;height:58px;margin:0 auto}
+.pj svg{width:100%;height:100%;display:block;filter:drop-shadow(0 4px 5px rgba(0,0,0,.6))}
+.pj path.b{fill:var(--c);stroke:#dc2626;stroke-width:2.5;stroke-linejoin:round}
+.pj path.nk{fill:none;stroke:#0b0b0d;stroke-width:3;stroke-linecap:round}
+.pl2.gk .pj path.b{stroke:#f5b841}
+.pj-txt{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding-top:8px;font-weight:900;color:#fff;text-shadow:0 1px 2px #000;pointer-events:none}
+.pj-txt b{font-size:8px;max-width:84%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.2}
+.pj-txt i{font-style:normal;font-size:22px;line-height:1;margin-top:3px;text-shadow:0 2px 3px #000}
+.pjp{width:58px;height:70px;object-fit:contain;display:block;margin:0 auto;filter:drop-shadow(0 4px 5px rgba(0,0,0,.6))}
+.pl2 .pn{margin:3px auto 0;max-width:72px;background:#0b0b0d;border:1.5px solid #dc2626;border-bottom-width:3px;border-radius:6px;color:#fff;font-size:10px;font-weight:800;padding:2px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 2px 6px rgba(0,0,0,.5)}
 .tcard{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
 .tdots{padding:2px 12px;font-size:22px;line-height:1.2;font-weight:900}
 .pl .b img{width:100%;height:100%;border-radius:50%;object-fit:cover}
@@ -1114,6 +1135,7 @@ function saveInfo() {
   t.settings.winPts = +$('#iWin').value || 0;
   t.settings.drawPts = +$('#iDraw').value || 0;
   t.settings.cardsForSuspension = +$('#iCards').value || 2;
+  t.settings.teamSize = +$('#iSize').value || 11;
   t.settings.accent = $('#iAcc').value || null;
   t.settings.contact = ($('#iWa').value || '').trim() || null;
   t.settings.qualifiersPerGroup = +$('#iQ').value;
@@ -2044,9 +2066,9 @@ function pickFor(input, key, max) {
     notify('الصورة اتاخدت ✅', 'ok');
   });
 }
-// صورة لاعب بدون خلفية: 160px عشان الداتا تفضل خفيفة على Firestore
+// صورة لاعب عادية: بتظهر في صفحة اللاعب ومقارنة اللاعبين (مش في التشكيلة)
 async function pickPlayerPhoto(input, target) {
-  const u = await imgFrom(input.files && input.files[0], 160, true);
+  const u = await imgFrom(input.files && input.files[0], 200);
   if (!u) return;
   pend[target] = u;
   input.parentElement.classList.add('picked');
@@ -2141,7 +2163,7 @@ function editPlayer(pid) {
     <label style="margin-top:6px">رقم القميص<input id="epShirt" type="number" min="1" max="99" value="${esc(p.shirt || '')}"></label>
     <label style="margin-top:6px">المركز<select id="epPos">${posOpts}</select></label>
     <label style="margin-top:6px">سنة الميلاد<input id="epYear" type="number" min="1950" max="2100" value="${esc(p.birthYear || '')}"></label>
-    <div class="row" style="margin-top:8px"><label class="filebtn">📷 صورة اللاعب (بدون خلفية)<input type="file" accept="image/*" onchange="pickPlayerPhoto(this,'epPhoto')" style="display:none"></label><span class="muted" style="font-size:12px">PNG شفاف أحسن، وبتظهر في التشكيلة</span></div>
+    <div class="row" style="margin-top:8px"><label class="filebtn">📷 صورة اللاعب<input type="file" accept="image/*" onchange="pickPlayerPhoto(this,'epPhoto')" style="display:none"></label><span class="muted" style="font-size:12px">بتظهر في صفحة اللاعب والمقارنات</span></div>
     <div class="row" style="margin-top:12px"><button onclick="savePlayerEdit('${pid}')">حفظ</button><button class="ghost" onclick="closeModal()">إلغاء</button></div>
   </div>`;
   $('#modal').classList.add('show');
@@ -2269,6 +2291,11 @@ function saveRefEdit(id) {
 /* ================= Views ================= */
 const ADMIN = () => canWrite();
 const FORMATIONS = ['4-3-3', '4-4-2', '4-2-3-1', '4-1-4-1', '3-5-2', '3-4-3', '5-3-2', '5-4-1'];
+// نظام البطولة: خماسي (5) وسباعي (7) و11. الأساسيين بيتحدد عدهم حسب النظام
+const FORMATIONS_BY = { 5: ['1-2-1', '2-2', '1-3', '2-1-1'], 7: ['2-3-1', '3-2-1', '2-2-2', '1-3-2', '3-1-2', '2-1-2-1'], 11: FORMATIONS };
+const teamSizeOf = t => ([5, 7, 11].includes(+(t && t.settings && t.settings.teamSize)) ? +t.settings.teamSize : 11);
+const formationsFor = size => FORMATIONS_BY[size] || FORMATIONS;
+const defaultFormation = size => formationsFor(size)[0];
 // توزيع الأساسيين على الخطوط حسب الطريقة (من الدفاع للهجوم)
 function formationLines(f, n) {
   if (n <= 0) return [];
@@ -2442,6 +2469,7 @@ function infoTab(t) {
       <div><span class="muted">النهاية</span><b>${esc(t.endDate || '—')}</b></div>
       <div><span class="muted">عدد المجموعات</span><b>${s.groupsCount}</b></div>
       <div><span class="muted">المتأهلين من كل مجموعة</span><b>${s.qualifiersPerGroup}</b></div>
+      <div><span class="muted">نظام اللعب</span><b>${teamSizeOf(t) === 11 ? '11' : teamSizeOf(t) === 7 ? 'سباعي' : 'خماسي'}</b></div>
     </div>
     <h3>لائحة البطولة</h3>
     <p style="white-space:pre-line;line-height:1.9">${esc(t.rules || 'مفيش لائحة لسه.')}</p>
@@ -2465,6 +2493,7 @@ function infoTab(t) {
     <label>واتساب المنظم<input id="iWa" placeholder="01xxxxxxxxx" value="${esc(s.contact || '')}" style="width:150px"></label>
     <label>عدد المجموعات<select id="iG" ${t.matches.length ? 'disabled' : ''}>${[1,2,3,4,5,6,7,8].map(n => `<option value="${n}" ${s.groupsCount === n ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
     <label>المتأهلين من كل مجموعة<select id="iQ">${[1,2,3,4].map(n => `<option value="${n}" ${s.qualifiersPerGroup === n ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+    <label>نظام اللعب (عدد اللاعبين في الملعب)<select id="iSize">${[[5,'خماسي'],[7,'سباعي'],[11,'11 لاعب']].map(([n, l]) => `<option value="${n}" ${teamSizeOf(t) === n ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
   </div>
   <label style="margin-top:6px">لائحة البطولة<textarea id="iRules" rows="4" style="width:100%">${esc(t.rules || '')}</textarea></label>
   <div class="row" style="margin-top:8px"><button onclick="saveInfo()">حفظ المعلومات</button></div>
@@ -2875,51 +2904,64 @@ function cycleLineup(mid, pid) {
   // أساسي ← بديل ← يتشال
   if (cur.starters.includes(pid)) { cur.starters = cur.starters.filter(x => x !== pid); cur.subs.push(pid); }
   else if (cur.subs.includes(pid)) cur.subs = cur.subs.filter(x => x !== pid);
-  else cur.starters.push(pid);
+  else {
+    const size = teamSizeOf(t);
+    if (cur.starters.length >= size) return notify(`الأساسيين خلصوا (${size}). شيل واحد الأول`);
+    cur.starters.push(pid);
+  }
   save();
 }
+// شكل الملعب: قميص بلون الفريق واسمه عليه، واسم اللاعب تحته، واللوجو متغيّر لاسم الفريق. لو اللاعب عنده صورة بدون خلفية بتظهر بدل القميص
+const SHIRT_BODY = 'M32 10 Q50 22 68 10 L92 24 L84 44 L74 40 L74 92 L26 92 L26 40 L16 44 L8 24 Z';
 function pitchHTML(t, m, tid, L) {
   const tm = teamOf(t, tid);
+  const size = teamSizeOf(t);
+  const formation = L.formation || defaultFormation(size);
   const gkId = tid === m.homeTeamId ? m.homeGkId : m.awayGkId;
   const gk = L.starters.includes(gkId) ? gkId : L.starters[0];
   const field = L.starters.filter(x => x !== gk);
-  const lines = formationLines(L.formation, field.length).filter(n => n > 0);
+  const lines = formationLines(formation, field.length).filter(n => n > 0);
   // المهاجمين فوق والمدافعين تحت، حسب مركز كل لاعب
   const rank = pid => { const p = t.players.find(x => x.id === pid); if (!p) return 1; return p.position === 'FWD' ? 2 : p.position === 'DEF' ? 0 : p.position === 'GK' ? -1 : 1; };
   const order = field.slice().sort((a, b) => rank(b) - rank(a));
   const top = lines.slice().reverse();
-  const dot = pid => {
+  const card = (pid, isGk) => {
     const pl = t.players.find(x => x.id === pid) || {};
-    const name = `<div class="n">${esc(playerName(t, pid))}</div>`;
-    // صورة بدون خلفية (PNG/WebP): من غير دايرة، واللون بتاع الفريق في رقم القميص
-    if (pl.photo && /^data:image\/(png|webp)/.test(pl.photo))
-      return `<div class="pl"><div class="cutw"><img class="cut" src="${esc(pl.photo)}" alt=""><span class="sh" style="background:${esc(tm.color || '#666')}">${esc(pl.shirt || '')}</span></div>${name}</div>`;
-    const face = pl.photo ? `<img src="${esc(pl.photo)}" alt="">` : esc(pl.shirt || '');
-    return `<div class="pl"><div class="b" style="background:${esc(tm.color || '#666')}">${face}</div>${name}</div>`;
+    // التشكيلة بالتشيرت من ضهره بس: اسم الفريق فوق ورقم القميص كبير
+    const face = `<div class="pj" style="--c:${esc(tm.color || '#666')}"><svg viewBox="0 0 100 100" aria-hidden="true"><path class="b" d="${SHIRT_BODY}"/><path class="nk" d="M36 12 Q50 20 64 12"/></svg>
+          <div class="pj-txt"><b>${esc(tm.name || '')}</b><i>${esc(pl.shirt || '')}</i></div></div>`;
+    return `<div class="pl2${isGk ? ' gk' : ''}">${face}<div class="pn">${esc(playerName(t, pid))}</div></div>`;
   };
   const put = [];
   let idx = 0;
+  const R = top.length;
   top.forEach((cnt, r) => {
-    const y = 14 + r * (74 / top.length);
+    const y = R > 1 ? 26 + r * (56 / (R - 1)) : 50;
     for (let j = 0; j < cnt; j++) put.push({ pid: order[idx++], x: (j + 1) * 100 / (cnt + 1), y });
   });
-  if (gk) put.push({ pid: gk, x: 50, y: 88, gk: true });
-  const items = put.map(p => `<div style="position:absolute;left:${p.x}%;top:${p.y}%;transform:translate(-50%,-50%)">${p.gk ? dot(p.pid).replace('class="pl"', 'class="pl gk"') : dot(p.pid)}</div>`).join('');
+  if (gk) put.push({ pid: gk, x: 50, y: 90, gk: true });
+  const items = put.map(p => `<div style="position:absolute;left:${p.x}%;top:${p.y}%;transform:translate(-50%,-50%)">${card(p.pid, p.gk)}</div>`).join('');
   const empty = can('matches') ? 'ضيف الأساسيين من تحت' : 'التشكيلة لسه منزلتش';
-  return `<div class="pitch">${items || `<div class="pitch-empty">${empty}</div>`}</div>`;
+  return `<div class="pitch2">
+    <div class="pbox t"></div><div class="pbox b"></div>
+    <div class="ptm">${esc(tm.name || '—')}</div><div class="pfm">${esc(formation)}</div>
+    ${items || `<div class="pitch-empty">${empty}</div>`}
+  </div>`;
 }
 function lineupCard(t, m) {
   const E = can('matches') && !m.ended;
   const blocks = [m.homeTeamId, m.awayTeamId].map(tid => {
     const tm = teamOf(t, tid), L = lineupOf(m, tid);
-    const cur = L.formation || '4-3-3';
+    const size = teamSizeOf(t);
+    const cur = L.formation || defaultFormation(size);
+    const fOpts = formationsFor(size).includes(cur) ? formationsFor(size) : [cur, ...formationsFor(size)];
     const roster = t.players.filter(p => p.teamId === tid);
     const chips = E ? roster.map(p => {
       const st = L.starters.includes(p.id) ? 'st' : L.subs.includes(p.id) ? 'sb' : '';
       return `<button class="chip ${st}" onclick="cycleLineup('${m.id}','${p.id}')">${p.shirt ? '<b>' + esc(p.shirt) + '</b> ' : ''}${esc(p.name)}${isBlockedIn(t, p.id, m) ? ' ⛔' : ''}</button>`;
     }).join('') || '<span class="muted">مفيش لاعبين للفريق ده</span>' : '';
     const fmt = E
-      ? `<select onchange="setFormation('${m.id}','${tid}',this.value)">${FORMATIONS.map(f => `<option ${f === cur ? 'selected' : ''}>${f}</option>`).join('')}</select>`
+      ? `<select onchange="setFormation('${m.id}','${tid}',this.value)">${fOpts.map(f => `<option ${f === cur ? 'selected' : ''}>${f}</option>`).join('')}</select>`
       : `<span class="tag">${esc(cur)}</span>`;
     const bench = L.subs.map(pid => `<span class="bench-p">${esc(playerName(t, pid))}</span>`).join('') || '<span class="muted">مفيش بدلاء</span>';
     return `<div class="lu">
@@ -2928,7 +2970,7 @@ function lineupCard(t, m) {
         <div class="fm-row">${fmt}<span class="tag">أساسي ${L.starters.length} · بديل ${L.subs.length}</span></div>
       </div>
       ${pitchHTML(t, m, tid, L)}
-      ${E && L.starters.length && L.starters.length < 11 ? `<div class="forfeit-note">⚠️ الأساسيين ${L.starters.length} من 11</div>` : ''}
+      ${E && L.starters.length && L.starters.length < size ? `<div class="forfeit-note">⚠️ الأساسيين ${L.starters.length} من ${size}</div>` : ''}
       <div class="bench"><b>🪑 البدلاء:</b> ${bench}</div>
       ${chips ? `<div class="chips">${chips}</div>` : ''}
     </div>`;
@@ -4515,7 +4557,8 @@ function compareBlock(t) {
   const A = a && cmpStats(t, a), B = b && cmpStats(t, b);
   const keys = [['goals', 'أهداف'], ['assists', 'صناعات'], ['apps', 'مشاركات'], ['minutes', 'دقايق'], ['yellow', '🟨 صفرا'], ['red', '🟥 حمرا'], ['rating', '⭐ تقييم']];
   const fmt = v => v == null ? '—' : (typeof v === 'number' && !Number.isInteger(v) ? v.toFixed(1) : v);
-  const table = A && B ? `<table><tr><th>${esc(A.name)}</th><th></th><th>${esc(B.name)}</th></tr>${keys.map(([k, l]) => `<tr><td><b>${fmt(A[k])}</b></td><td class="muted">${l}</td><td><b>${fmt(B[k])}</b></td></tr>`).join('')}</table>` : '<p class="muted">اختار لاعبين عشان تقارن بينهم.</p>';
+  const av = id => { const pl = t.players.find(x => x.id === id); return pl && pl.photo ? `<img class="av" src="${esc(pl.photo)}" alt="">` : '<div style="font-size:36px">👤</div>'; };
+  const table = A && B ? `<table><tr><th>${esc(A.name)}</th><th></th><th>${esc(B.name)}</th></tr><tr><td style="text-align:center">${av(a)}</td><td></td><td style="text-align:center">${av(b)}</td></tr>${keys.map(([k, l]) => `<tr><td><b>${fmt(A[k])}</b></td><td class="muted">${l}</td><td><b>${fmt(B[k])}</b></td></tr>`).join('')}</table>` : '<p class="muted">اختار لاعبين عشان تقارن بينهم.</p>';
   return `<div class="card sub cmp" style="margin-bottom:12px"><h3 style="margin-top:0">🆚 مقارنة لاعبين</h3>
     <div class="row"><select onchange="view.cmpA=this.value;render()">${opts(a)}</select><select onchange="view.cmpB=this.value;render()">${opts(b)}</select></div>${table}</div>`;
 }
