@@ -2643,12 +2643,13 @@ function matchView() {
       <label>حارس ${esc(an)}<select onchange="setField('${m.id}','awayGkId',this.value||null)">${pOpts(t.players.filter(p => p.teamId === m.awayTeamId), m.awayGkId, '—')}</select></label>
       <label>لاعب الماتش<select onchange="setField('${m.id}','mvpId',this.value||null)">${pOpts(squad, m.mvpId, '—')}</select></label>
       <label>رابط الفيديو<input value="${esc(m.videoUrl || '')}" placeholder="https://..." onchange="setVideoUrl('${m.id}',this.value)"></label>
+      ${liveAdminBlock(m)}
     </div>` : ''}
   </div>
   ${m.startedAt && !m.ended && can('matches') ? liveStatsPanel(t, m) : ''}
   ${lineupCard(t, m)}
   ${calendarLink(t, m)}${storyBtn(t, m)}${matchStatsCard(t, m)}${ratingsCard(t, m)}
-  ${m.videoUrl ? `<div class="card sub" style="margin-bottom:12px"><a class="ghost" href="${esc(m.videoUrl)}" target="_blank" rel="noopener" style="text-decoration:none">🎥 شوف فيديو الماتش</a></div>` : ''}
+  ${liveCard(m)}${m.videoUrl ? `<div class="card sub" style="margin-bottom:12px"><a class="ghost" href="${esc(m.videoUrl)}" target="_blank" rel="noopener" style="text-decoration:none">🎥 شوف فيديو الماتش</a></div>` : ''}
   ${h2hCard(t, m)}
   ${voteCard(t, m)}
   ${matchClockCard(t, m, edit)}
@@ -2899,6 +2900,52 @@ function addNotice() {
 }
 function delNotice(id) { const t = T(); t.notices = (t.notices || []).filter(n => n.id !== id); save(); }
 // رابط فيديو الماتش (من غير قفز لدقيقة معينة)
+// ===== البث المباشر داخل صفحة الماتش (يوتيوب أو فيسبوك) =====
+// المنظم بيحط لينك البث ويشغّل زرار "البث شغال"، والجمهور بيشوفه جوه الماتش
+function embedUrl(u) {
+  let x;
+  try { x = new URL(String(u || '').trim()); } catch (e) { return ''; }
+  const h = x.hostname.replace(/^www\./, '').replace(/^m\./, '');
+  if (h === 'youtube.com' || h === 'youtube-nocookie.com') {
+    if (x.pathname === '/watch' && x.searchParams.get('v')) return `https://www.youtube.com/embed/${x.searchParams.get('v')}?autoplay=1`;
+    const mm = x.pathname.match(/^\/(live|embed|shorts)\/([\w-]+)/);
+    if (mm) return `https://www.youtube.com/embed/${mm[2]}?autoplay=1`;
+  }
+  if (h === 'youtu.be') {
+    const id = x.pathname.slice(1).split('/')[0];
+    if (id) return `https://www.youtube.com/embed/${id}?autoplay=1`;
+  }
+  if (h === 'facebook.com' || h === 'fb.watch' || h === 'fb.com') {
+    return `https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(x.href)}&show_text=false&autoplay=true`;
+  }
+  return '';
+}
+function setLiveUrl(mid, v) {
+  const t = T(), m = t.matches.find(x => x.id === mid);
+  if (!m || !can('matches')) return;
+  const u = String(v || '').trim();
+  if (u && !embedUrl(u)) return notify('الرابط لازم يكون من يوتيوب أو فيسبوك');
+  m.liveUrl = u || null;
+  if (!u) m.liveOn = false;
+  save();
+}
+function setLiveOn(mid, on) {
+  const t = T(), m = t.matches.find(x => x.id === mid);
+  if (!m || !can('matches')) return;
+  if (on && !m.liveUrl) return notify('حط لينك البث الأول');
+  m.liveOn = !!on;
+  save();
+}
+function liveAdminBlock(m) {
+  return `<div class="row" style="margin-top:10px;flex-wrap:wrap"><label style="flex:1;min-width:220px">رابط البث المباشر (يوتيوب أو فيسبوك)<input value="${esc(m.liveUrl || '')}" placeholder="https://..." onchange="setLiveUrl('${m.id}',this.value)"></label><label style="flex-direction:row;align-items:center"><input type="checkbox" ${m.liveOn ? 'checked' : ''} onchange="setLiveOn('${m.id}',this.checked)"> 🔴 البث شغال دلوقتي</label></div>`;
+}
+function liveCard(m) {
+  if (!m.liveOn || !m.liveUrl) return '';
+  const emb = embedUrl(m.liveUrl);
+  if (!emb) return `<div class="card sub" style="margin-bottom:12px"><a class="ghost" href="${esc(m.liveUrl)}" target="_blank" rel="noopener" style="text-decoration:none">🔴 شوف البث</a></div>`;
+  return `<div class="card" style="margin-bottom:12px"><div class="row" style="justify-content:space-between"><b>🔴 مباشر الآن</b><span class="tag live">LIVE</span></div>
+    <div style="position:relative;aspect-ratio:16/9;margin-top:8px;border-radius:12px;overflow:hidden;background:#000"><iframe src="${esc(emb)}" style="position:absolute;inset:0;width:100%;height:100%;border:0" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe></div></div>`;
+}
 function setVideoUrl(mid, v) {
   const m = T().matches.find(x => x.id === mid);
   if (!m) return;
@@ -3933,7 +3980,7 @@ function fxRow(t, m) {
   const tail = isPlayed(m) ? `${m.homeScore} - ${m.awayScore}` : new Date(m.kickoff).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
   return `<div class="match" style="cursor:pointer" onclick="view={name:'match',tid:'${t.id}',mid:'${m.id}'};render()">
     <div class="t"><b>${esc(matchLabel(t, m.id))}</b><div class="muted" style="font-size:12px">${esc(t.name)}${m.venue ? ' · ' + esc(m.venue) : ''}</div></div>
-    <span class="tag">${esc(tail)}</span></div>`;
+    <span class="tag">${m.liveOn ? '🔴 مباشر · ' : ''}${esc(tail)}</span></div>`;
 }
 function fixturesView() {
   const today = dayKey(Date.now());
