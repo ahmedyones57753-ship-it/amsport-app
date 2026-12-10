@@ -2205,7 +2205,7 @@ function homeView() {
     <p class="muted">عدد المتأهلين الكلي (المجموعات × المتأهلين) لازم يكون قوة 2 (2، 4، 8...) عشان الإقصاء يمشي.</p>
   </div>` : '';
   return `
-  <div class="row" style="justify-content:flex-end;margin-bottom:6px"><button class="ghost" onclick="goFixtures()">${tr('nav_fixtures')}</button><button class="ghost" onclick="goSearch()">${tr('nav_search')}</button><button class="ghost" onclick="goSettings()">${tr('nav_settings')}</button></div>
+  <div class="row" style="justify-content:flex-end;margin-bottom:6px"><button class="ghost" onclick="goFixtures()">${tr('nav_fixtures')}</button><button class="ghost" onclick="goSearch()">${tr('nav_search')}</button><button class="ghost" onclick="goSettings()" aria-label="${tr('settings')}" title="${tr('settings')}" style="font-size:20px;padding:6px 14px">⚙</button></div>
   <div class="hero">
     <h1>${admin ? 'يلا نبدأ بطولة 🔥' : 'بطولات Am Sport 🏆'}</h1>
     <p>${admin ? 'أنشئ البطولة وضيف الفرق واللاعبين، والباقي بيتحسب لوحده.' : 'اختار بطولتك وخليك متابع لحظة بلحظة.'}</p>
