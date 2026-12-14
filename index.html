@@ -1332,6 +1332,41 @@ header.ph{background:rgba(5,5,8,.82)!important;backdrop-filter:blur(14px);-webki
 .tg-adm .tg-ic{width:28px;height:28px;background:rgba(226,184,93,.12);color:var(--gold)}
 .tg-adm .tg-b.on .tg-ic{color:#fff;background:rgba(255,255,255,.2)}
 @media (min-width:700px){.tgrid{grid-template-columns:repeat(6,minmax(0,1fr))}.tg-b{flex-direction:column!important;text-align:center;padding:12px 6px}}
+/* صفحة تسجيل الفرق */
+.rg-page{max-width:640px;margin:0 auto;padding-bottom:30px}
+.rg-brand{text-align:center;margin:4px 0 10px}.rg-brand .am-logo{font-size:30px;cursor:default}
+.rg-banner{min-height:120px!important}
+.rg-banner .t-banner-logo{width:76px;height:76px}
+.rg-banner h1{font-size:24px;margin:2px 0}
+.rg-card h3{display:flex;align-items:center;gap:8px;margin-top:0}
+.rg-card h3 svg{color:var(--red2)}
+.rg-team{display:flex;gap:14px;align-items:center}
+.rg-logo{flex:0 0 auto;width:96px;height:96px;border-radius:18px;display:flex!important;flex-direction:column!important;align-items:center;justify-content:center;gap:4px;cursor:pointer;border:2px dashed rgba(255,54,86,.55);background:rgba(255,54,86,.06);color:var(--red2);overflow:hidden}
+.rg-logo img{width:100%;height:100%;object-fit:contain}
+.rg-logo small{font-size:11px;color:var(--muted)}
+.rg-tf{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px}
+.rg-tf input{width:100%}
+.rg-color input{width:64px;height:36px;padding:2px}
+.rg-two{display:grid;grid-template-columns:1fr 1fr;gap:8px}.rg-two input{width:100%}
+.rg-prow{display:grid;grid-template-columns:40px minmax(0,1fr) 52px 78px 30px;gap:6px;align-items:center;margin-bottom:6px}
+.rg-prow input,.rg-prow select{width:100%;margin:0;padding:8px 8px;font-size:13.5px}
+.rg-pph{width:40px;height:40px;border-radius:50%;display:grid!important;place-items:center;overflow:hidden;cursor:pointer;background:var(--surface2);border:1px dashed rgba(255,255,255,.2);color:var(--muted)}
+.rg-pph img{width:100%;height:100%;object-fit:cover}
+.rg-pdel{width:30px;height:30px;min-height:0;padding:0;border-radius:50%;background:transparent;border:1px solid rgba(255,255,255,.15);color:#aaa;box-shadow:none;font-size:18px;line-height:1}
+.rg-add{width:100%;margin-top:4px;display:flex;align-items:center;justify-content:center;gap:6px}
+.rg-send{width:100%!important;margin-top:6px}
+.rg-done{text-align:center;padding:30px 16px}
+.rg-ok{width:76px;height:76px;margin:0 auto 10px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#22c779,#13985a);color:#fff;box-shadow:0 0 30px -6px rgba(34,199,121,.8)}
+.rg-ok svg{stroke-width:3}
+.rg-spin{display:inline-block;width:22px;height:22px;border-radius:50%;border:3px solid rgba(255,255,255,.2);border-top-color:var(--red2);animation:hbspin .9s linear infinite;vertical-align:middle;margin-inline-end:8px}
+.rg-adm{padding:12px;border-radius:14px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);margin-bottom:6px}
+.rg-on{color:#22c779;margin-inline-start:6px}.rg-off{color:#ff5c77;margin-inline-start:6px}
+.rg-plist{display:flex;flex-wrap:wrap;gap:5px;margin-top:10px}
+.rg-pchip{display:inline-flex;align-items:center;gap:5px;padding:3px 9px 3px 4px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);font-size:12px;font-weight:700}
+.rg-pchip img{width:20px;height:20px;border-radius:50%;object-fit:cover}
+.rg-pchip i{font-style:normal;min-width:18px;height:18px;border-radius:5px;display:grid;place-items:center;background:var(--red2);color:#fff;font-size:10.5px}
+.rg-pchip small{color:var(--muted);font-size:10.5px}
+@media (max-width:420px){.rg-two{grid-template-columns:1fr}.rg-prow{grid-template-columns:36px minmax(0,1fr) 44px 68px 26px;gap:4px}.rg-pph{width:36px;height:36px}}
 </style>
 <body>
 <header class="ph">
@@ -1735,6 +1770,7 @@ function initCloud() {
     // الجلسة المجهولة (anonymous) القديمة مش دخول مشرف، نعاملها كأنها مفيش دخول
     cloudUser = (u && !u.isAnonymous) ? u : null; authChecked = true;
     if (cloudUser) watchAdmins(); else unwatchAdmins();
+    if (isAdmin()) watchRegs(); else unwatchRegs();
     if (cloudUser) watchDesigns();
     if (isSuper()) watchRequests(); else unwatchRequests();
     // لو الكلاود كان فاضي وعندك بيانات محلية والمشرف دخل، نرفعها
@@ -3648,6 +3684,10 @@ function render() {
     dsgBase = null;
   }
   dsgPrevView = view.name;
+  // رابط تسجيل الفرق
+  if (!window.__regLink && location.hash.indexOf('#reg=') === 0) { window.__regLink = true; view = { name: 'reg', tid: decodeURIComponent(location.hash.slice(5)) }; }
+  // الفورم مفتوح والفريق بيكتب: ما نعيدش رسمه مع كل تحديث من السحاب
+  if (view.name === 'reg' && !window.__regForce && document.getElementById('regForm') && REG && REG.tid === view.tid) return;
   navTrack();
   if (document.documentElement) { document.documentElement.dir = LANG === 'en' ? 'ltr' : 'rtl'; document.documentElement.lang = LANG; }
   if (!window.__deepLinkDone && location.hash.indexOf('#t=') === 0 && db.tournaments.length) {
@@ -3661,10 +3701,10 @@ function render() {
   applyAccent(view.tid && view.name !== 'home' && view.name !== 'admins' ? db.tournaments.find(x => x.id === view.tid) : null);
   const animate = key !== lastKey;
   lastKey = key;
-  const f = { home: homeView, tournament: tournamentView, match: matchView, team: teamView, player: playerView, fan: fanView, admins: adminsView, display: displayView, fixtures: fixturesView, settings: settingsView, export: exportView, designs: designsView, newT: newTView, search: searchView, overview: overviewView, watch: watchView }[view.name] || homeView;
+  const f = { home: homeView, tournament: tournamentView, match: matchView, team: teamView, player: playerView, fan: fanView, admins: adminsView, display: displayView, fixtures: fixturesView, settings: settingsView, export: exportView, designs: designsView, newT: newTView, search: searchView, overview: overviewView, watch: watchView, reg: regView }[view.name] || homeView;
   const app = $('#app');
   // الصفحات العامة (الرئيسية، المباريات، البحث، الإعدادات، التصدير) الأزرار فيها ظاهرة للكل، والباقي للقراءة بس لغير المشرف
-  const PUBLIC_VIEWS = ['home', 'overview', 'watch', 'fixtures', 'search', 'settings', 'export'];
+  const PUBLIC_VIEWS = ['home', 'overview', 'watch', 'fixtures', 'search', 'settings', 'export', 'reg'];
   document.body.classList.toggle('ro', !ADMIN() && !PUBLIC_VIEWS.includes(view.name));
   app.classList.toggle('anim', animate);
   app.innerHTML = f();
@@ -3672,7 +3712,7 @@ function render() {
   countUp();
   renderLiveBar();
   document.querySelectorAll('.gnav').forEach(x => x.remove());
-  if (view.name !== 'display') document.body.insertAdjacentHTML('beforeend', globalNav());
+  if (view.name !== 'display' && view.name !== 'reg') document.body.insertAdjacentHTML('beforeend', globalNav());
 }
 function countUp() {
   document.querySelectorAll('[data-count]').forEach(el => {
@@ -3772,7 +3812,7 @@ function tournamentView() {
   const al = TAB_ALIAS[view.tab];
   if (al) { view.tab = al[0]; if (al[1]) view[al[1]] = al[2]; }
   if (!view.tab || !tabs.some(([k]) => k === view.tab)) view.tab = 'standings';
-  const bodyFns = { news: newsTab, today: todayTab, info: infoTab, teams: teamsTab, manage: manageTab, finance: financeTab, fans: fansTab, matches: matchesTab, standings: standingsTab, bracket: bracketTab,
+  const bodyFns = { reg: regTab, news: newsTab, today: todayTab, info: infoTab, teams: teamsTab, manage: manageTab, finance: financeTab, fans: fansTab, matches: matchesTab, standings: standingsTab, bracket: bracketTab,
                  stats: statsTab, referees: t => refereesTab(t) + '<div class="sec-title">المنظمين</div>' + (ADMIN() ? staffTab(t) : staffTabBase(t)), susp: t => suspendedBlock(t) || '<p class="muted">مفيش لاعبين موقوفين دلوقتي.</p>', videos: videosTab, awards: awardsTab, staff: staffTab };
   const body = (bodyFns[view.tab] || newsTab)(t);
   const ti = Math.max(0, db.tournaments.indexOf(t));
@@ -3795,6 +3835,7 @@ function tournamentTabs() {
   const tabs = [['standings', tr('tab_standings'), 'table'], ['matches', tr('tab_matches'), 'calendar'], ['teams', tr('tab_teams'), 'users'],
     ['stats', tr('tab_stats'), 'chart'], ['videos', tr('tab_videos'), 'video'], ['referees', 'الحكام والمنظمين', 'whistle']];
   if (admin && can('teams')) tabs.push(['manage', 'توزيع المجموعات', 'grid', 1]);
+  if (admin && can('teams')) { const t = T(), n = t ? (REGS[t.id] || []).length : 0; tabs.push(['reg', `طلبات التسجيل${n ? ` (${n})` : ''}`, 'plus', 1]); }
   if (admin) tabs.push(['news', 'الأخبار', 'newspaper', 1]);
   if (admin && can('teams')) tabs.push(['finance', 'الرسوم', 'wallet', 1]);
   if (admin) tabs.push(['info', 'المعلومات', 'clipboard', 1]);
@@ -3869,6 +3910,145 @@ function homeUpCard(t, m) {
     <div class="up-row">${side(m.homeTeamId)}<div class="up-mid"><small>${hmDay(m.kickoff)}</small><b>${hmTime(m.kickoff)}</b></div>${side(m.awayTeamId)}</div>
   </div>`;
 }
+// ===== تسجيل الفرق بنفسها: رابط لكل بطولة (#reg=ID)، والطلبات بتوصل للمنظم يقبلها أو يرفضها =====
+let REG = null;                 // بيانات الفورم اللي الفريق بيملاها
+const REGS = {};                // الطلبات اللي مستنية، لكل بطولة
+let regUnsub = null;
+const regLink = t => location.origin + location.pathname + '#reg=' + encodeURIComponent(t.id);
+function regInit(t) {
+  if (REG && REG.tid === t.id) return;
+  const n = Math.max(5, teamSizeOf(t));
+  REG = { tid: t.id, name: '', color: '#e11d33', logo: '', cname: '', phone: '', players: Array.from({ length: n }, () => ({ name: '', num: '', pos: 'MID', photo: '' })), sending: false, done: false };
+}
+function regRerender() { window.__regForce = true; render(); window.__regForce = false; }
+async function regLogo(input) {
+  const f = input.files && input.files[0]; if (!f) return;
+  try { REG.logo = await imgToData(f, 320, true); } catch (e) { return notify('الصورة ما اتقراتش'); }
+  regRerender();
+}
+async function regPhoto(i, input) {
+  const f = input.files && input.files[0]; if (!f) return;
+  try { REG.players[i].photo = await imgToData(f, 360, false); } catch (e) { return notify('الصورة ما اتقراتش'); }
+  regRerender();
+}
+function regAddRow() { REG.players.push({ name: '', num: '', pos: 'MID', photo: '' }); regRerender(); setTimeout(() => { const el = document.querySelectorAll('.rg-pname'); if (el.length) el[el.length - 1].focus(); }, 50); }
+function regDelRow(i) { REG.players.splice(i, 1); regRerender(); }
+async function regSubmit() {
+  const t = T();
+  if (!t || !REG || REG.sending) return;
+  const name = REG.name.trim(), cname = REG.cname.trim(), phone = REG.phone.replace(/[^\d+]/g, '');
+  const players = REG.players.map(p => ({ name: p.name.trim(), num: String(p.num || '').replace(/\D/g, '').slice(0, 2), pos: POS[p.pos] ? p.pos : 'MID', photo: p.photo || '' })).filter(p => p.name);
+  const min = Math.max(1, teamSizeOf(t));
+  if (!name) return notify('اكتب اسم الفريق');
+  if (teamNameTaken(t, name)) return notify('فيه فريق بنفس الاسم في البطولة، اختار اسم تاني');
+  if (!cname || phone.length < 8) return notify('اكتب اسم المسؤول ورقم موبايل صحيح');
+  if (players.length < min) return notify(`لازم تكتب ${min} لاعيبة على الأقل`);
+  const nums = players.map(p => p.num).filter(Boolean);
+  if (new Set(nums).size !== nums.length) return notify('فيه رقمين قمصان متكررين');
+  const doc = { tid: t.id, team: { name: name.slice(0, 60), color: REG.color, logo: REG.logo || '' }, contact: { name: cname.slice(0, 60), phone: phone.slice(0, 20) }, players: players.slice(0, 40), at: Date.now() };
+  if (JSON.stringify(doc).length > 950000) return notify('الصور كبيرة على بعض، شيل شوية صور لاعيبة');
+  if (!CLOUD_ON || !fdb) return notify('التسجيل محتاج التطبيق يكون متوصل بالسحاب');
+  REG.sending = true; regRerender();
+  try {
+    await fdb.collection('registrations').add(doc);
+    REG.done = true; REG.sending = false; confetti && confetti(80); regRerender();
+  } catch (e) {
+    REG.sending = false; regRerender();
+    notify(/permission/i.test(e.message || '') ? 'التسجيل مقفول دلوقتي، كلم المنظم' : 'ما اتبعتش: ' + e.message);
+  }
+}
+function regView() {
+  const t = T();
+  const shell = body => `<div class="rg-page"><div class="rg-brand"><span class="am-logo"><b>AM</b><i>Sport</i></span></div>${body}</div>`;
+  if (!t) return shell(CLOUD_ON && !remoteTs ? '<div class="card empty"><i class="spin rg-spin"></i>جاري التحميل...</div>' : '<div class="card empty">الرابط ده مش شغال، اتأكد منه مع المنظم.</div>');
+  const ti = Math.max(0, db.tournaments.indexOf(t));
+  const banner = `<section class="t-banner rg-banner" style="--tb:${TL_TINT[ti % TL_TINT.length]}"><div class="t-banner-logo">${t.logo ? `<img src="${esc(t.logo)}" alt="">` : ico('trophy', 60)}</div><div class="t-banner-txt"><small>تسجيل فريق في</small><h1>${esc(t.name)}</h1>${t.season || t.location ? `<small>${esc([t.season, t.location].filter(Boolean).join(' · '))}</small>` : ''}</div></section>`;
+  if (!t.regOpen) return shell(banner + `<div class="card empty"><span class="ico">${ico('lock', 40)}</span>التسجيل في البطولة دي مقفول دلوقتي.</div>`);
+  regInit(t);
+  if (REG.done) return shell(banner + `<div class="card rg-done"><span class="rg-ok">${ico('check', 40)}</span><h2>طلبك وصل!</h2><p>فريق <b>${esc(REG.name)}</b> اتسجل، والمنظم هيراجع الطلب ويأكده.</p></div>`);
+  const posOpts = cur => Object.entries(POS).map(([k, v]) => `<option value="${k}" ${k === cur ? 'selected' : ''}>${v}</option>`).join('');
+  const rows = REG.players.map((p, i) => `<div class="rg-prow">
+      <label class="rg-pph" title="صورة اللاعب">${p.photo ? `<img src="${esc(p.photo)}" alt="">` : ico('camera', 18)}<input type="file" accept="image/*" onchange="regPhoto(${i},this)" style="display:none"></label>
+      <input class="rg-pname" placeholder="اسم اللاعب ${i + 1}" value="${esc(p.name)}" oninput="REG.players[${i}].name=this.value">
+      <input class="rg-pnum" placeholder="رقم" inputmode="numeric" value="${esc(p.num)}" oninput="this.value=this.value.replace(/\\D/g,'').slice(0,2);REG.players[${i}].num=this.value">
+      <select class="rg-ppos" onchange="REG.players[${i}].pos=this.value">${posOpts(p.pos)}</select>
+      <button class="rg-pdel" onclick="regDelRow(${i})" aria-label="شيل">×</button>
+    </div>`).join('');
+  return shell(banner + `<div id="regForm">
+    <div class="card rg-card"><h3>${ico('shield', 18)} بيانات الفريق</h3>
+      <div class="rg-team">
+        <label class="rg-logo">${REG.logo ? `<img src="${esc(REG.logo)}" alt="">` : `${ico('camera', 26)}<small>لوجو الفريق</small>`}<input type="file" accept="image/*" onchange="regLogo(this)" style="display:none"></label>
+        <div class="rg-tf">
+          <label>اسم الفريق<input value="${esc(REG.name)}" placeholder="مثلاً: نسور المنصورة" oninput="REG.name=this.value"></label>
+          <label class="rg-color">لون الفريق<input type="color" value="${esc(REG.color)}" oninput="REG.color=this.value"></label>
+        </div>
+      </div>
+    </div>
+    <div class="card rg-card"><h3>${ico('user', 18)} المسؤول عن الفريق</h3>
+      <div class="rg-two"><label>الاسم<input value="${esc(REG.cname)}" oninput="REG.cname=this.value"></label>
+      <label>رقم الموبايل<input value="${esc(REG.phone)}" inputmode="tel" dir="ltr" placeholder="01xxxxxxxxx" oninput="REG.phone=this.value"></label></div>
+    </div>
+    <div class="card rg-card"><h3>${ico('users', 18)} اللاعيبة <small class="muted">(صورة اللاعب اختياري)</small></h3>
+      ${rows}
+      <button class="ghost rg-add" onclick="regAddRow()">${ico('plus', 16)} زوّد لاعب</button>
+    </div>
+    <button class="dr-spin rg-send" onclick="regSubmit()" ${REG.sending ? 'disabled' : ''}>${REG.sending ? 'جاري الإرسال...' : `${ico('check', 20)} ابعت طلب التسجيل`}</button>
+  </div>`);
+}
+// ناحية المنظم
+function watchRegs() {
+  if (!CLOUD_ON || !fdb || regUnsub || !isAdmin()) return;
+  regUnsub = fdb.collection('registrations').onSnapshot(snap => {
+    Object.keys(REGS).forEach(k => delete REGS[k]);
+    snap.forEach(d => { const x = { id: d.id, ...d.data() }; (REGS[x.tid] = REGS[x.tid] || []).push(x); });
+    Object.values(REGS).forEach(a => a.sort((p, q) => (p.at || 0) - (q.at || 0)));
+    if (view.name === 'tournament' && !imgTyping()) render();
+  }, () => { regUnsub = null; });
+}
+function unwatchRegs() { if (regUnsub) { try { regUnsub(); } catch (e) {} regUnsub = null; } Object.keys(REGS).forEach(k => delete REGS[k]); }
+function toggleReg() { const t = T(); if (!t || !can('teams')) return; t.regOpen = !t.regOpen; notify(t.regOpen ? 'التسجيل اتفتح، ابعت الرابط للفرق' : 'التسجيل اتقفل', 'ok'); save(); }
+function shareReg() { const t = T(); if (!t) return; window.open('https://wa.me/?text=' + encodeURIComponent(`سجّل فريقك في ${t.name} من هنا:\n${regLink(t)}`), '_blank', 'noopener'); }
+function acceptReg(rid) {
+  const t = T(), r = (REGS[t.id] || []).find(x => x.id === rid);
+  if (!t || !r || !can('teams')) return;
+  let name = r.team.name;
+  if (teamNameTaken(t, name)) { name = prompt('فيه فريق بنفس الاسم، اكتب اسم تاني:', name + ' 2'); if (!name || teamNameTaken(t, name)) return notify('الاسم لسه متكرر'); }
+  const tid = uid();
+  t.teams.push({ id: tid, name, short: '', area: '', manager: r.contact.name + ' · ' + r.contact.phone, color: r.team.color || '#666', logo: r.team.logo || '', photo: '', gallery: [], groupId: null, slot: null, news: [] });
+  (r.players || []).forEach(p => {
+    let pn = p.name; if (playerNameTaken(t, pn)) pn = pn + ' (' + name + ')';
+    t.players.push({ id: uid(), teamId: tid, name: pn, position: POS[p.pos] ? p.pos : 'MID', shirt: p.num || null, photo: p.photo || '', birthYear: null });
+  });
+  save();
+  fdb.collection('registrations').doc(rid).delete().catch(() => {});
+  notify(`فريق ${name} اتضاف بـ ${(r.players || []).length} لاعب`, 'ok');
+}
+function rejectReg(rid) {
+  if (!confirm('ترفض الطلب ده وتمسحه؟')) return;
+  fdb.collection('registrations').doc(rid).delete().then(() => notify('الطلب اترفض'), e => notify('ما اتمسحش: ' + e.message));
+}
+function regTab(t) {
+  const link = regLink(t), list = REGS[t.id] || [];
+  const head = `<div class="rg-adm">
+    <div class="row" style="justify-content:space-between;align-items:center;gap:8px">
+      <div><b style="font-size:16px">التسجيل ${t.regOpen ? '<span class="rg-on">مفتوح</span>' : '<span class="rg-off">مقفول</span>'}</b><div class="muted" style="font-size:12px">الفرق بتسجل اسمها ولوجوها ولاعيبتها بنفسها من الرابط</div></div>
+      <button class="${t.regOpen ? 'ghost' : ''}" onclick="toggleReg()">${t.regOpen ? 'اقفل التسجيل' : 'افتح التسجيل'}</button>
+    </div>
+    <input readonly dir="ltr" value="${esc(link)}" onclick="this.select()" style="width:100%;margin:10px 0 6px">
+    <div class="row" style="gap:6px"><button class="ghost" onclick="copyLink('${esc(link)}')">${ico('clipboard', 16)} انسخ الرابط</button><button class="ghost" onclick="shareReg()">${ico('share', 16)} ابعته واتساب</button></div>
+    ${!CLOUD_ON ? '<p class="muted" style="font-size:12px">التسجيل بالرابط بيشتغل بس لما التطبيق يكون متوصل بالسحاب.</p>' : ''}
+  </div>`;
+  const cards = list.map(r => `<div class="card sub rg-req">
+      <div class="row" style="gap:10px;align-items:center;flex-wrap:nowrap">
+        <span class="sr-av sq">${teamBadge({ name: r.team.name, color: r.team.color, logo: r.team.logo })}</span>
+        <div class="sr-txt"><b>${esc(r.team.name)}</b><small>${esc(r.contact.name)} · <a href="tel:${esc(r.contact.phone)}" dir="ltr" style="color:var(--red2)">${esc(r.contact.phone)}</a> · ${(r.players || []).length} لاعب</small></div>
+      </div>
+      <div class="rg-plist">${(r.players || []).map(p => `<span class="rg-pchip">${p.photo ? `<img src="${esc(p.photo)}" alt="">` : ''}${p.num ? `<i>${esc(p.num)}</i>` : ''}${esc(p.name)}<small>${POS[p.pos] || ''}</small></span>`).join('')}</div>
+      <div class="row" style="gap:6px;margin-top:8px"><button onclick="acceptReg('${r.id}')">${ico('check', 16)} قبول وإضافة الفريق</button><button class="ghost" onclick="rejectReg('${r.id}')">رفض</button></div>
+    </div>`).join('');
+  return head + `<h3>الطلبات (${list.length})</h3>` + (cards || '<p class="muted">مفيش طلبات جديدة.</p>');
+}
+
 // ===== بانر الرئيسية: المدير يختار صورة أو فيديو (يرفعه أو يحط رابطه) =====
 // بيتحفظ على السحاب في images/home_banner (الكل يقدر يقراه)، ومحلياً على الجهاز.
 // d = صورة (data:image...) أو وصف فيديو JSON: {k:'vlink',url} رابط، {k:'vfile',id,n,mime} فيديو مرفوع مقسوم لأجزاء في images/hbv_<id>_<i>

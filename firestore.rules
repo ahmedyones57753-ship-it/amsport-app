@@ -160,6 +160,21 @@ service cloud.firestore {
 
     // طلبات الانضمام كمشرف: أي حساب هويته متأكدة يقدر يكتب طلب باسم هويته بس،
     // والمشرف الرئيسي يشوف الطلبات كلها ويقبل أو يرفض
+    // تسجيل الفرق بنفسها من رابط البطولة: أي حد يبعت طلب لبطولة التسجيل فيها مفتوح،
+    // والمشرفين بس اللي يشوفوا الطلبات ويقبلوها أو يمسحوها
+    match /registrations/{rid} {
+      allow create: if request.resource.data.keys().hasOnly(['tid', 'team', 'contact', 'players', 'at'])
+        && request.resource.data.tid is string
+        && exists(/databases/$(database)/documents/tournaments/$(request.resource.data.tid))
+        && get(/databases/$(database)/documents/tournaments/$(request.resource.data.tid)).data.get('regOpen', false) == true
+        && request.resource.data.team.name is string
+        && request.resource.data.team.name.size() > 0
+        && request.resource.data.team.name.size() <= 60
+        && request.resource.data.players is list
+        && request.resource.data.players.size() <= 40;
+      allow read, delete: if isAdmin() || superAdmin();
+    }
+
     match /adminRequests/{em} {
       allow read: if superAdmin() || (request.auth != null && ident() == em);
       allow create, update: if request.auth != null
