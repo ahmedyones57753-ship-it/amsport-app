@@ -2932,6 +2932,7 @@ function addVideo() {
   const t = T(), title = $('#vTitle').value.trim(), mid = $('#vMatch').value, url = $('#vUrl').value.trim();
   const pid = ($('#vPlayer') || {}).value || '';
   if (!title || !mid || !url) return notify('اكتب العنوان واختار الماتش والرابط');
+  if (fbShortLink(url)) return notify('ده رابط مشاركة مختصر وفيسبوك مش بيسمح يشتغل برا. افتح الفيديو من متصفح الموبايل وانسخ الرابط الكامل اللي فيه /videos/');
   if (!embedUrl(url)) return notify('الرابط لازم يكون من فيسبوك (أو يوتيوب)');
   const m = t.matches.find(x => x.id === mid);
   const h = { id: uid(), title, matchId: mid, url };
@@ -3793,7 +3794,7 @@ function openHomeBg() {
     <p class="muted" style="margin-top:0">الكلام بيتشال من على البانر، فخلي الكلام اللي عايزه جوه الصورة أو الفيديو نفسه.</p>
     <label class="hb-opt">${ico('camera', 22)}<span><b>صورة</b><small>من الجهاز</small></span><input type="file" accept="image/*" onchange="closeModal();setHomeBg(this)" style="display:none"></label>
     <label class="hb-opt">${ico('video', 22)}<span><b>فيديو من الجهاز</b><small>لحد ${HB_MAX_MB} ميجا · بيشتغل من غير صوت ويعيد نفسه</small></span><input type="file" accept="video/*" onchange="closeModal();setHomeVideo(this)" style="display:none"></label>
-    <div class="hb-opt hb-link">${ico('play', 22)}<span><b>رابط فيديو</b><small>يوتيوب أو فيسبوك أو رابط مباشر (mp4)</small>
+    <div class="hb-opt hb-link">${ico('play', 22)}<span><b>رابط فيديو</b><small>يوتيوب (الأفضل) أو فيسبوك أو رابط مباشر (mp4). رابط المشاركة المختصر من فيسبوك مش بيشتغل</small>
       <span class="row" style="margin-top:8px;gap:6px;flex-wrap:nowrap"><input id="hbUrl" dir="ltr" placeholder="https://..." style="flex:1;min-width:0"><button onclick="setHomeLink()">حفظ</button></span></span></div>
     ${HOME_BG ? `<button class="ghost" style="width:100%;margin-top:8px" onclick="closeModal();resetHomeBg()">${ico('trash', 16)} رجوع للخلفية الأصلية</button>` : ''}
     <button class="ghost" style="width:100%;margin-top:8px" onclick="closeModal()">إغلاق</button>
@@ -3809,10 +3810,13 @@ async function setHomeBg(input) {
   if (u.length > 950000) return notify('الصورة كبيرة قوي، اختار صورة أصغر');
   saveHomeBg(u, 'الخلفية اتغيرت ');
 }
+// روابط المشاركة المختصرة من فيسبوك (share/v أو fb.watch) فيسبوك مش بيسمح بتشغيلها جوه أي موقع
+function fbShortLink(u) { return /facebook\.com\/share\/|fb\.watch\//i.test(u || ''); }
 function hbDirectVideo(u) { return /\.(mp4|webm|mov|m4v)(\?|#|$)/i.test(u); }
 function setHomeLink() {
   const u = ($('#hbUrl') || {}).value ? $('#hbUrl').value.trim() : '';
   if (!/^https?:\/\//i.test(u)) return notify('حط رابط صحيح بيبدأ بـ https://');
+  if (fbShortLink(u)) return notify('ده رابط مشاركة مختصر من فيسبوك وفيسبوك مش بيسمح يشتغل برا. نزّل الفيديو على موبايلك وارفعه من "فيديو من الجهاز"، أو حطه على يوتيوب وحط رابطه');
   if (!embedUrl(u) && !hbDirectVideo(u)) return notify('الرابط لازم يكون يوتيوب أو فيسبوك أو فيديو مباشر (mp4)');
   closeModal();
   saveHomeBg(JSON.stringify({ k: 'vlink', url: u }), 'فيديو الخلفية اتحفظ ');
@@ -4984,6 +4988,9 @@ function embedUrl(u) {
     if (id) return `https://www.youtube.com/embed/${id}?autoplay=1`;
   }
   if (h === 'facebook.com' || h === 'fb.watch' || h === 'fb.com') {
+    // الريلز: نحولها لرابط الفيديو العادي اللي فيسبوك بيسمح بتشغيله
+    const rl = x.pathname.match(/^\/reels?\/(\d+)/);
+    if (rl) return `https://www.facebook.com/plugins/video.php?href=${encodeURIComponent('https://www.facebook.com/watch/?v=' + rl[1])}&show_text=false&autoplay=true`;
     return `https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(x.href)}&show_text=false&autoplay=true`;
   }
   return '';
