@@ -1539,7 +1539,7 @@ function persistLocal() {
 }
 let db = JSON.parse(localStorage.getItem(KEY) || '{"tournaments":[]}');
 hydrate(db);
-let view = { name: 'home' };
+let view = { name: 'overview' };  // التطبيق بيفتح على الرئيسية
 let viewerMode = localStorage.getItem('am_viewer') === '1';
 // ===== اللغة: عربي وإنجليزي (الشاشات الأساسية، والباقي عربي لحد ما يتترجم) =====
 let LANG = localStorage.getItem('am_lang') === 'en' ? 'en' : 'ar';
@@ -3654,11 +3654,6 @@ function render() {
     const tid = location.hash.slice(3);
     if (db.tournaments.some(x => x.id === tid)) view = { name: 'tournament', tid, tab: 'standings' };
     window.__deepLinkDone = true;
-  }
-  // أول ما البرنامج يفتح: صفحة أخبار البطولة اللي فيها ماتشات النهارده (أو البطولة الشغالة)
-  if (!window.__startDone && db.tournaments.length) {
-    window.__startDone = true;
-    if (view.name === 'home' && !location.hash) { const st = startTournament(); if (st) view = { name: 'tournament', tid: st.id, tab: 'standings' }; }
   }
   if (CLOUD_ON) watchAllFees();
   autoBackupDaily();
