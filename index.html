@@ -1229,6 +1229,37 @@ header.ph{background:rgba(5,5,8,.82)!important;backdrop-filter:blur(14px);-webki
 .ad-tile b{font-size:13.5px;font-weight:800}
 .ad-badge{position:absolute;top:8px;left:8px;min-width:20px;height:20px;padding:0 6px;border-radius:999px;display:grid;place-items:center;background:var(--red2);color:#fff;font-size:11px;font-style:normal;font-weight:900}
 @media (min-width:700px){.ad-grid{grid-template-columns:repeat(4,1fr)}}
+/* ===== صفحة اللاعب: مقاس ثابت زي التصميم بالظبط ===== */
+.player-cover{position:relative!important;isolation:isolate;overflow:hidden;min-height:0!important;margin:2px 0 0!important;padding:0!important;border-radius:22px!important;border:1px solid rgba(140,120,220,.16)!important;background:radial-gradient(ellipse 70% 80% at 28% 30%,#3a1d4e,#1a1630 55%,#0c0b16)!important;box-shadow:none!important}
+.player-cover-shards{position:absolute;inset:0;z-index:-3;pointer-events:none;background:linear-gradient(122deg,transparent 0 6%,rgba(237,27,59,.85) 6% 10%,transparent 10%),linear-gradient(122deg,transparent 0 13%,rgba(237,27,59,.35) 13% 15%,transparent 15%),linear-gradient(58deg,transparent 0 58%,rgba(120,60,190,.28) 58% 66%,transparent 66%),linear-gradient(122deg,transparent 0 78%,rgba(237,27,59,.18) 78% 80%,transparent 80%)}
+.player-cover-art{position:absolute!important;inset:0 auto 0 0!important;width:60%!important;height:100%!important;z-index:-1!important;overflow:hidden}
+.player-cover-art img{position:absolute;inset:0;width:100%!important;height:100%!important;max-height:none!important;object-fit:cover!important;object-position:center top!important;opacity:1!important;mask-image:linear-gradient(90deg,#000 62%,transparent 100%)!important;-webkit-mask-image:linear-gradient(90deg,#000 62%,transparent 100%)!important}
+.player-cover-placeholder{position:absolute;inset:0;display:grid;place-items:center;color:rgba(255,255,255,.22)}
+.player-cover-art.lowres::after{top:8px;bottom:auto;left:8px;max-width:68%;font-size:10px;padding:2px 7px;white-space:normal;line-height:1.5}
+.player-performance .pf-grid{grid-template-columns:1fr 104px}
+.player-performance .pf-ring{order:2}
+@media (max-width:380px){.player-performance .pf-grid{grid-template-columns:1fr 86px}}
+.player-cover-shade{position:absolute!important;inset:0!important;z-index:-1!important;pointer-events:none;background:linear-gradient(270deg,rgba(16,14,30,.88) 0%,rgba(16,14,30,.55) 36%,rgba(16,14,30,0) 58%),linear-gradient(0deg,rgba(9,9,16,.95) 0%,rgba(9,9,16,0) 32%)!important}
+.player-cover-info{position:relative!important;z-index:1!important;width:52%!important;min-height:400px!important;margin:0 0 0 auto!important;padding:20px 16px 74px 6px!important;display:flex!important;flex-direction:column!important;align-items:stretch!important;justify-content:flex-start!important;gap:8px;text-align:right}
+.player-cover-info h1{font-size:clamp(25px,7.4vw,44px)!important;line-height:1.15!important;margin:0 0 2px!important;font-weight:900;word-break:break-word}
+.player-role{font-size:14px;margin-bottom:4px}
+.player-cover-info .player-club{display:flex!important;align-items:center;gap:10px;margin:0!important;padding:7px 12px!important;border-radius:999px!important;background:rgba(18,16,34,.72)!important;border:1px solid rgba(255,255,255,.14)!important;font-size:14px!important;font-weight:800;min-width:0}
+.player-cover-info .player-club span:last-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.player-cover-info .player-club .tbadge{width:30px!important;height:30px!important;flex:0 0 auto}
+.player-cover-info .pc-num{min-width:30px;height:30px;border-radius:50%}
+.player-cover-info .player-rating{display:flex!important;flex-direction:column!important;align-items:center!important;gap:2px!important;min-width:0!important;margin:6px 0 0!important;padding:10px 8px!important;border-radius:16px!important;background:linear-gradient(135deg,rgba(214,22,58,.9),rgba(90,12,40,.92))!important;border:1.5px solid rgba(255,80,105,.75)!important;box-shadow:0 12px 30px -12px rgba(237,27,59,.8)!important}
+.player-rating strong{font-size:34px!important;line-height:1!important;font-weight:900;grid-row:auto!important}
+.player-rating span{font-size:12px!important;color:#fbe3e8!important}
+.player-rating div{direction:ltr;font-size:20px;letter-spacing:3px;line-height:1.1;color:#f5b82e}
+.player-rating i{opacity:1!important;color:rgba(255,255,255,.25)!important;font-style:normal}
+.player-rating i.filled{color:#f5b82e!important}
+.player-stat-strip{position:relative;z-index:2;display:grid!important;grid-template-columns:repeat(3,1fr)!important;gap:8px!important;margin:-62px 8px 16px!important}
+.player-stat-strip>div{display:flex;flex-direction:column;align-items:center;gap:3px;padding:12px 4px!important;border-radius:16px!important;background:linear-gradient(160deg,rgba(40,36,70,.9),rgba(20,18,36,.94))!important;border:1px solid rgba(150,140,230,.28)!important;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.player-stat-strip span{color:#fff!important;display:grid}
+.player-stat-strip b{font-size:26px!important;font-weight:900;line-height:1.1}
+.player-stat-strip small{color:#d0d2de!important;font-size:12.5px!important;white-space:nowrap}
+@media (min-width:700px){.player-cover-info{min-height:470px!important;width:50%!important;padding:30px 28px 84px 10px!important}.player-cover-art{width:55%!important}.player-stat-strip{margin:-70px 24px 18px!important}.player-cover-info .player-rating{max-width:300px}}
+@media (max-width:360px){.player-cover-info{min-height:370px!important;width:54%!important}.player-stat-strip b{font-size:22px!important}}
 </style>
 <body>
 <header class="ph">
@@ -5358,19 +5389,19 @@ function playerView() {
   ${pgTop('', navStack.length ? 'goBackApp()' : `openTeam('${tm.id}')`, `<button class="ph-btn" onclick="cmpWith('${p.id}')" title="قارن" aria-label="قارن">${ico('users', 20)}</button>`)}
   <section class="player-cover">
     <div class="player-cover-art">${p.photo ? `<img src="${esc(p.photo)}" alt="${esc(p.name)}" data-zoom${lowResAttr()}>` : `<div class="player-cover-placeholder">${ico('user', 110)}</div>`}</div>
-    <div class="player-cover-shade"></div>
+    <div class="player-cover-shade"></div><div class="player-cover-shards"></div>
     <div class="player-cover-info">
       <h1>${esc(p.name)}</h1>
       <div class="player-role"><i></i>${esc(POS[p.position] || 'لاعب')}</div>
       <div class="player-club" onclick="openTeam('${tm.id}')">${teamBadge(tm)}<span>${esc(tm.name || '—')}</span></div>
       ${p.shirt ? `<div class="player-club"><span class="pc-num">${esc(p.shirt)}</span><span>رقم القميص</span></div>` : ''}
-      <div class="player-rating"><strong>${avgRating(t, p.id).avg != null ? (avgRating(t, p.id).avg / 2).toFixed(1) : '—'}</strong><span>التقييم العام</span><div>${[1,2,3,4,5].map(n => `<i class="${avgRating(t, p.id).avg != null && n <= Math.round(avgRating(t, p.id).avg / 2) ? 'filled' : ''}">★</i>`).join('')}</div></div>
+      <div class="player-rating"><strong>${rt != null ? (rt / 2).toFixed(1) : '0.0'}</strong><span>التقييم العام</span><div>${[1,2,3,4,5].map(n => `<i class="${avgRating(t, p.id).avg != null && n <= Math.round(avgRating(t, p.id).avg / 2) ? 'filled' : ''}">★</i>`).join('')}</div></div>
     </div>
   </section>
   <div class="player-stat-strip">
-    <div><span>${ico('shirt', 22)}</span><b>${apps}</b><small>مشاركة</small></div>
-    <div><span>${ico('boot', 22)}</span><b>${st.assists}</b><small>صناعة أهداف</small></div>
-    <div><span>${ico('ball', 22)}</span><b>${st.goals}</b><small>هدف</small></div>
+    <div><span>${ico('ball', 24)}</span><b>${st.goals}</b><small>هدف</small></div>
+    <div><span>${ico('boot', 24)}</span><b>${st.assists}</b><small>صناعة أهداف</small></div>
+    <div><span>${ico('shirt', 24)}</span><b>${apps}</b><small>مشاركة</small></div>
   </div>
   <div class="card player-performance"><h3>مؤشرات الأداء</h3>
     <div class="pf-grid">
