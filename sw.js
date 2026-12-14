@@ -1,4 +1,4 @@
-const CACHE = 'amsport-v118';
+const CACHE = 'amsport-v119';
 const SHELL = ['./', './index.html', './manifest.json', './assets/fonts/cairo-arabic-wght-normal.woff2', './assets/fonts/cairo-latin-wght-normal.woff2',
   './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png'];
 
@@ -16,8 +16,10 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== location.origin) return;
+  // الصفحة نفسها وملفات الكود: من غير كاش المتصفح خالص، عشان التحديث يوصل علطول
+  const fresh = e.request.mode === 'navigate' || /\.(html|js|json)$/.test(url.pathname) || url.pathname.endsWith('/');
   e.respondWith(
-    fetch(e.request).then(res => {
+    (fresh ? fetch(url.href, { cache: 'no-store', credentials: 'same-origin' }) : fetch(e.request)).then(res => {
       const copy = res.clone();
       caches.open(CACHE).then(c => c.put(e.request, copy));
       return res;

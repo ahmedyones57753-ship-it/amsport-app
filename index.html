@@ -7500,7 +7500,22 @@ function installApp() {
   deferredPrompt.userChoice.then(() => { deferredPrompt = null; $('#install').style.display = 'none'; });
 }
 addEventListener('appinstalled', () => { $('#install').style.display = 'none'; notify('اتثبّت التطبيق ', 'ok'); });
-if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+// التحديثات: التطبيق بيدوّر على نسخة جديدة لما يتفتح أو يرجع من الخلفية، ولو لقى بيعيد تحميل نفسه لوحده
+if ('serviceWorker' in navigator) {
+  const hadCtrl = !!navigator.serviceWorker.controller;
+  let swReloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadCtrl || swReloaded) return;
+    swReloaded = true;
+    if (dsgPrevView === 'designs' && typeof dsgDirty === 'function' && dsgDirty()) return; // فيه تصميم مش متحفظ
+    location.reload();
+  });
+  addEventListener('load', () => navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(reg => {
+    const check = () => reg.update().catch(() => {});
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(); });
+    setInterval(check, 5 * 60 * 1000);
+  }).catch(() => {}));
+}
 
 /* ---- عرض الصورة بالحجم الكامل مع التكبير (إصبعين، دبل تاب، عجلة الماوس) ---- */
 const zoomDist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
