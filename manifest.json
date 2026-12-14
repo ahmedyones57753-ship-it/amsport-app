@@ -1,4 +1,5 @@
 {
+  "id": "./",
   "name": "Am Sport",
   "short_name": "Am Sport",
   "description": "إدارة البطولات والنتايج والإحصائيات",
@@ -29,5 +30,8 @@
       "type": "image/png",
       "purpose": "maskable"
     }
+  ],
+  "categories": [
+    "sports"
   ]
 }
