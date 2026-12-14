@@ -872,12 +872,223 @@ table tr:hover td{background:rgba(255,255,255,.035)}
 @media(max-width:700px){.vid-grid{grid-template-columns:1fr}}
 /* البار السفلي: 4 خانات بعد حذف المزيد (القائمة من الهامبرجر فوق) */
 .gnav{grid-template-columns:repeat(4,minmax(0,1fr))}
+
+/* ===== AM SPORT 2027: مطابقة التصميم المرجعي (الطبقة الأخيرة، بتغلب اللي قبلها) ===== */
+:root{--bg:#07080b;--surface:#111319;--surface2:#171a22;--line:rgba(255,255,255,.08);--text:#f7f7fa;--muted:#a2a6b2;--red:#ed1b3b;--red2:#ff3656;--burgundy:#650d25;--gold:#e2b85d;--green:#22c779}
+html,body{background:radial-gradient(900px 420px at 50% -120px,rgba(237,27,59,.16),transparent 70%),var(--bg)}
+body::before{display:none}
+/* الشعار */
+.am-logo{display:inline-flex;align-items:baseline;gap:6px;position:relative;font-family:'CairoLocal','Cairo',Arial,sans-serif;font-weight:900;font-size:27px;line-height:1;letter-spacing:-.5px;transform:skewX(-10deg);cursor:pointer;padding:4px 4px 8px;direction:ltr;user-select:none}
+.am-logo b{color:#fff;font-weight:900}
+.am-logo i{color:var(--red2);font-style:normal;font-weight:900;text-shadow:0 0 18px rgba(255,54,86,.35)}
+.am-logo::before{content:"";position:absolute;right:-6px;top:-4px;width:58%;height:16px;border-top:3px solid var(--red2);border-radius:60% 60% 0 0;transform:rotate(-5deg)}
+.am-logo::after{content:"";position:absolute;left:8%;right:2%;bottom:1px;height:2px;border-radius:2px;background:linear-gradient(90deg,transparent,var(--red2) 30%,var(--red2) 75%,transparent)}
+@media (max-width:640px){.am-logo{font-size:24px}}
+/* الهيدر */
+header.ph{background:rgba(7,8,11,.9);border-bottom-color:rgba(255,255,255,.06)}
+.ph-btn{border-radius:50%;background:#14161d;border-color:rgba(255,255,255,.1)}
+.ph-dot{background:var(--red2)!important;box-shadow:0 0 0 2px #14161d}
+/* عنوان القسم: شرطة حمرا مايلة */
+.sec-title{display:flex;align-items:center;font-size:17px;font-weight:900;margin:22px 2px 11px}
+.sec-title::before{display:none!important}
+.sec-title::after{content:"";width:4px;height:17px;border-radius:2px;background:var(--red2);transform:skewX(-22deg);box-shadow:0 0 12px rgba(255,54,86,.5);margin-inline-start:8px}
+/* الشريط السفلي */
+.gnav{background:rgba(9,10,14,.96);border-top-color:rgba(255,255,255,.08)}
+.gnav button{background:none!important;color:#aeb2bf;font-weight:700}
+.gnav button.on,.gnav button.on span{color:var(--red2)}
+/* الأقسام السريعة */
+.qcat{background:linear-gradient(160deg,#1a1c25,#111319);border:1px solid rgba(255,255,255,.09);border-radius:14px}
+.qcat svg{color:#fff}
+/* مباشر الآن */
+.lv-card{position:relative;overflow:hidden;border:1.5px solid rgba(255,54,86,.9);border-radius:18px;background:#0b0c11;box-shadow:0 0 28px -10px rgba(255,54,86,.7)}
+.lv-art{position:absolute;inset:0;opacity:.55;pointer-events:none}
+.lv-art svg{width:100%;height:100%;display:block}
+.lv-card::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(8,9,13,.25),rgba(8,9,13,.8));pointer-events:none}
+.lv-body{position:relative;z-index:1}
+.lv-team{font-weight:800;color:#fff}
+.lv-team .tbadge{background:transparent;border:0}
+.lv-pill{display:inline-flex;align-items:center;gap:6px;border-radius:8px;background:linear-gradient(135deg,#ff3150,#c3112f)}
+.lv-pill .ldot{background:#fff}
+.lv-score{font-style:italic;text-shadow:0 4px 18px rgba(0,0,0,.6)}
+.lv-score i{font-style:normal;margin:0 8px;opacity:.9}
+.lv-clock{border-radius:999px;padding:3px 16px;font-size:14px;letter-spacing:.5px}
+/* المباريات القادمة: كارتين جنب بعض */
+.up-card{flex:0 0 calc(50% - 5px)!important;padding:12px 8px;border-radius:14px;background:#111319;border:1px solid rgba(255,255,255,.09)}
+.up-side .tbadge{width:40px;height:40px}
+.up-side span{font-size:11px;font-weight:700}
+.up-mid small{color:#c9ccd5;font-size:11px}
+.up-mid b{font-size:17px;font-weight:900}
+/* أبرز البطولات: 4 كروت مربعة */
+.ft-card{flex:0 0 calc(25% - 7px)!important;aspect-ratio:.9!important;border-radius:12px;padding:8px 6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center}
+.ft-card::after{background:linear-gradient(to top,rgba(0,0,0,.55),transparent 60%)!important}
+.ft-logo{width:52px!important;height:52px!important;background:none!important;border:0!important;backdrop-filter:none!important;color:#fff}
+.ft-logo svg{width:38px;height:38px}
+.ft-txt{position:relative!important;inset:auto!important;z-index:1;align-items:center;width:100%}
+.ft-txt b{font-size:10.5px!important;font-weight:800;line-height:1.3;white-space:normal!important;text-align:center;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.ft-logo{margin-top:0!important}
+.ft-txt small{display:none}
+@media (min-width:700px){.ft-card{flex-basis:calc(25% - 8px)!important;aspect-ratio:1.3!important}.ft-txt b{font-size:13px!important}.ft-logo{width:70px!important;height:70px!important}.ft-logo svg{width:50px;height:50px}.up-card{flex-basis:calc(33% - 6px)!important}}
+/* شعار الفريق من غير صورة: درع بلون الفريق */
+.tbadge.tb-sh{border-radius:0!important;clip-path:polygon(50% 0,100% 12%,100% 55%,50% 100%,0 55%,0 12%);font-weight:900;letter-spacing:.3px;box-shadow:none}
+.lv-team .tbadge.tb-sh{background:inherit}
+/* شريط عنوان الصفحات الداخلية */
+.pg-top{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;margin:2px 0 12px;min-height:42px}
+.pg-top h1{margin:0;font-size:20px;font-weight:900;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:60vw}
+.pg-top .pg-act{display:flex;gap:6px;justify-content:flex-start;align-items:center}
+.pg-top .pg-back{justify-self:end}
+.pg-title{display:flex;align-items:center;justify-content:center;position:relative;margin:4px 0 14px}
+.pg-title h1{margin:0;font-size:24px;font-weight:900}
+.pg-title .fx-calbtn{position:absolute;left:0}
+.ph-btn.on{color:var(--red2);border-color:rgba(255,54,86,.6)}
+/* تبويبات حبوب (البطولة، المباراة، الفريق) */
+.mtabs.pill-tabs,.seg{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:5px;margin:12px 0;border-radius:999px;background:#0f1116;border:1px solid rgba(255,255,255,.08)}
+.mtabs.pill-tabs::-webkit-scrollbar,.seg::-webkit-scrollbar{display:none}
+.mtabs.pill-tabs .mtab-b,.seg button{flex:1 0 auto;white-space:nowrap;border:0;border-radius:999px;padding:8px 16px;font-size:13px;font-weight:800;background:#1a1c24;color:#c5c8d2;box-shadow:none;min-height:0}
+.mtabs.pill-tabs .mtab-b::after{display:none!important}
+.mtabs.pill-tabs .mtab-b.on,.seg button.on{background:linear-gradient(135deg,#ff3656,#d0122f);color:#fff;box-shadow:0 6px 18px -6px rgba(255,54,86,.75)}
+.seg{border-radius:999px}
+.seg button{flex:1 1 0;background:transparent}
+/* المباريات */
+.fx-chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:-4px 0 10px}
+.fx-chips button{flex:0 0 auto;padding:5px 12px;border-radius:999px;font-size:12px;font-weight:700;background:#14161d;color:#c5c8d2;border:1px solid rgba(255,255,255,.1);box-shadow:none;min-height:0}
+.fx-chips button.on{border-color:var(--red2);color:#fff;background:rgba(255,54,86,.14)}
+.fx-day{display:flex;align-items:center;gap:8px;margin:16px 0 8px;padding:9px 12px;border-radius:12px;background:#111319;border:1px solid rgba(255,255,255,.07);font-weight:800;font-size:14px;color:#e6e7ec}
+.fx-day svg{color:#c9ccd5}
+.fx-list{display:flex;flex-direction:column;gap:8px}
+.fx-card{position:relative;display:grid;grid-template-columns:1fr 1.15fr 1fr 18px;align-items:center;gap:4px;padding:10px 8px;border-radius:14px;background:linear-gradient(160deg,#171922,#111319);border:1px solid rgba(255,255,255,.08);cursor:pointer;transition:border-color .2s,transform .2s}
+.fx-card:hover{border-color:rgba(255,255,255,.18);transform:translateY(-1px)}
+.fx-card.is-live{border-color:rgba(255,54,86,.45)}
+.fx-side{display:flex;flex-direction:column;align-items:center;gap:5px;min-width:0}
+.fx-side .tbadge{width:40px;height:40px;font-size:12px}
+.fx-side span{font-size:12px;font-weight:800;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fx-mid{display:flex;flex-direction:column;align-items:center;gap:5px;text-align:center}
+.fx-sc{font-size:24px;font-weight:900;letter-spacing:1px}
+.fx-time{font-size:18px;font-weight:900}
+.fx-mid small{font-size:12px;color:var(--muted);font-weight:700}
+.fx-pill{display:inline-flex;align-items:center;gap:3px;padding:2px 10px;border-radius:6px;font-size:11.5px;font-weight:800;background:#1d2029;color:#c9ccd5;white-space:nowrap}
+.fx-pill.live{background:linear-gradient(135deg,#ff3150,#c3112f);color:#fff}
+.fx-pill.done{background:rgba(34,199,121,.16);color:#22c779}
+.fx-go{color:#8c909c;display:flex;justify-content:center}
+.fx-cal{padding:12px}
+.fx-cgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;font-size:12px}
+.fx-cd{position:relative;padding:7px 0;border-radius:10px;background:#14161d;border:1px solid rgba(255,255,255,.07);color:#e6e7ec;font-weight:800;box-shadow:none;min-height:0}
+.fx-cd.today{color:var(--gold)}
+.fx-cd.on{border-color:var(--red2);background:rgba(255,54,86,.15)}
+.fx-cd i{position:absolute;top:2px;left:3px;font-style:normal;font-size:9px;color:var(--red2)}
+/* صفحة البطولة */
+.t-banner{position:relative;overflow:hidden;display:flex;align-items:center;gap:16px;min-height:150px;padding:18px;border-radius:18px;border:1px solid rgba(255,255,255,.1);background:radial-gradient(ellipse at 15% 50%,color-mix(in srgb,var(--tb) 80%,transparent),transparent 65%),linear-gradient(120deg,#0b0d18 0%,color-mix(in srgb,var(--tb) 35%,#090a12) 100%)}
+.t-banner::after{content:"";position:absolute;inset:auto -10% -40% 30%;height:80%;background:radial-gradient(ellipse,rgba(255,255,255,.08),transparent 70%);pointer-events:none}
+.t-banner-logo{flex:0 0 auto;width:96px;height:96px;display:grid;place-items:center;color:#e9ecff;filter:drop-shadow(0 6px 18px rgba(0,0,0,.5))}
+.t-banner-logo img{width:100%;height:100%;object-fit:contain}
+.t-banner-txt{position:relative;z-index:1;min-width:0;display:flex;flex-direction:column;gap:4px;align-items:flex-start}
+.t-banner-txt h1{margin:0;font-size:24px;font-weight:900;line-height:1.25}
+.t-banner-txt small{color:#d4d7e3;font-size:12px;font-weight:700;letter-spacing:.3px}
+.t-banner-txt .filebtn{margin-top:6px;font-size:12px}
+/* جدول الترتيب */
+.st-h{display:flex;align-items:center;gap:8px;font-size:16px!important;margin:4px 0 10px!important}
+.st-wrap{overflow-x:auto;border-radius:12px}
+.st-table{width:100%;border-collapse:separate;border-spacing:0 6px;font-size:13px}
+.st-table th{background:none!important;color:var(--muted);font-weight:700;font-size:12px;padding:4px 6px;text-align:center;border:0}
+.st-table th.name{text-align:right}
+.st-table td{background:#14161d;padding:9px 6px;text-align:center;border:0;font-weight:700;cursor:pointer}
+.st-table tr td:first-child{border-radius:0 10px 10px 0}
+.st-table tr td:last-child{border-radius:10px 0 0 10px}
+.st-table td.name{text-align:right;white-space:nowrap}
+.st-table td.name .tbadge{width:24px;height:24px;font-size:8px;vertical-align:middle;margin-inline-end:8px}
+.st-table td.name span:last-child{vertical-align:middle}
+.st-table td.rk{color:#fff;font-weight:900;width:28px}
+.st-table tr.q td.rk{color:var(--green);box-shadow:inset 3px 0 0 var(--green)}
+.st-table tr.hi td{background:rgba(255,54,86,.14)}
+.st-table td b{font-size:15px;font-weight:900}
+.st-note{font-size:11px!important;display:flex;align-items:center;gap:6px}
+.st-note i{width:10px;height:10px;border-radius:3px;background:var(--green)}
+/* صفحة المباراة */
+.mh-card{padding:16px 12px 12px;border-radius:18px;background:radial-gradient(ellipse at 50% 0,rgba(255,54,86,.14),transparent 60%),linear-gradient(160deg,#171922,#0f1116)}
+.mh-card.is-live{border:1.5px solid rgba(255,54,86,.75);box-shadow:0 0 26px -12px rgba(255,54,86,.8)}
+.mh-row{display:grid;grid-template-columns:1fr 1.2fr 1fr;align-items:center;gap:6px}
+.mh-team{display:flex;flex-direction:column;align-items:center;gap:8px;cursor:pointer;min-width:0}
+.mh-team .tbadge{width:62px;height:62px;font-size:17px;background-color:transparent}
+.mh-team .tbadge.tb-sh{background-color:inherit}
+.mh-team span{font-size:14px;font-weight:800;text-align:center}
+.mh-mid{display:flex;flex-direction:column;align-items:center;gap:8px}
+.mh-score{font-size:44px;font-weight:900;font-style:italic;line-height:1}
+.mh-score i{font-style:normal;margin:0 8px}
+.mh-score small{font-size:22px;color:var(--muted)}
+.mh-meta{text-align:center;margin-top:12px;font-size:12px;color:var(--muted)}
+.ms-card h3{text-align:center}
+.sbar{display:grid;grid-template-columns:42px 1fr 42px;align-items:end;gap:10px;padding:7px 0}
+.sbar>b{font-size:16px;font-weight:900;text-align:center;padding-bottom:0}
+.sbar-mid{display:flex;flex-direction:column;align-items:center;gap:6px}
+.sbar-mid span{font-size:12.5px;font-weight:700;color:#e6e7ec}
+.sbar-track{position:relative;width:100%;height:7px;border-radius:7px;background:#23262f;overflow:hidden}
+.sbar-track i{position:absolute;top:0;bottom:0;border-radius:7px}
+.sbar-track i.h{left:50%;background:linear-gradient(90deg,#ed1b3b,#ff3656)}
+.sbar-track i.a{right:50%;background:#e9eaee}
+.sbar-track::after{content:"";position:absolute;left:50%;top:0;bottom:0;width:2px;margin-left:-1px;background:#0f1116}
+/* صفحة الفريق */
+.tm-hero{position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:center;gap:6px;padding:26px 14px 18px;border-radius:18px;border:1px solid rgba(255,255,255,.1);background:radial-gradient(ellipse at 50% 30%,color-mix(in srgb,var(--tc) 55%,transparent),transparent 70%),linear-gradient(180deg,#3a0712,#12060a 70%,#0d0e13)}
+.tm-hero-cover{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.25}
+.tm-hero-crest{position:relative;width:118px;height:118px;display:grid;place-items:center;filter:drop-shadow(0 10px 26px rgba(0,0,0,.55))}
+.tm-hero-crest img{width:100%;height:100%;object-fit:contain}
+.tm-hero-crest .tbadge{width:104px;height:110px;font-size:28px}
+.tm-hero h2{position:relative;margin:4px 0 0;font-size:24px;font-weight:900}
+.tm-hero-sub{position:relative;font-size:12px;color:#d3d5dd}
+.tm-hero .row{position:relative}
+.tm-boxes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:4px 0}
+.tm-box{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:14px 6px;border-radius:14px;background:linear-gradient(160deg,#191b24,#111319);border:1px solid rgba(255,255,255,.09)}
+.tm-box b{font-size:26px;font-weight:900}
+.tm-box small{color:var(--muted);font-size:12px;font-weight:700}
+.tp-row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tp-card{display:flex;flex-direction:column;align-items:center;gap:6px;padding:0 0 10px;border-radius:14px;overflow:hidden;background:#111319;border:1px solid rgba(255,255,255,.09);cursor:pointer}
+.tp-photo{width:100%;aspect-ratio:1;background:radial-gradient(ellipse at 50% 80%,#7a1022,#2a0911 70%);display:flex;align-items:flex-end;justify-content:center;overflow:hidden}
+.tp-photo img{width:100%;height:100%;object-fit:cover;object-position:top}
+.tp-photo svg{width:78%;height:78%}
+.tp-card b{font-size:12.5px;font-weight:800;text-align:center;padding:0 4px}
+.tp-rate{background:linear-gradient(135deg,#ff3150,#c3112f);color:#fff;font-weight:900;font-size:12px;padding:2px 12px;border-radius:6px}
+.see-all{display:flex;align-items:center;gap:4px;margin:8px auto 0;padding:5px 14px;border-radius:999px;background:#14161d;border:1px solid rgba(255,255,255,.1);color:#d3d5dd;font-size:12px;font-weight:700;box-shadow:none;min-height:0}
+/* صفحة اللاعب */
+.player-cover{border-radius:18px;background:radial-gradient(ellipse at 25% 40%,#5a0c1d,#1a0a10 60%,#0b0c11)!important}
+.player-cover-shade{background:linear-gradient(270deg,#0d0e13 0%,rgba(13,14,19,.9) 38%,rgba(13,14,19,0) 75%),linear-gradient(0deg,#0b0c11,transparent 45%)!important}
+.player-role{display:flex;align-items:center;gap:8px;color:#d3d5dd;font-weight:700}
+.player-role i{width:3px;height:16px;border-radius:2px;background:var(--red2);display:inline-block}
+.player-club{display:inline-flex;align-items:center;gap:8px;padding:6px 10px;border-radius:10px;background:rgba(10,11,15,.7);border:1px solid rgba(255,255,255,.1);font-weight:800;cursor:pointer;margin-top:6px}
+.player-club .tbadge{width:24px;height:24px;font-size:8px}
+.pc-num{min-width:24px;height:24px;border-radius:6px;display:grid;place-items:center;background:var(--red2);color:#fff;font-weight:900;font-size:12px}
+.player-rating{background:linear-gradient(135deg,rgba(120,12,34,.85),rgba(40,8,16,.9))!important;border:1.5px solid rgba(255,54,86,.7)!important;border-radius:14px!important}
+.player-rating i.filled{color:var(--gold)!important}
+.player-stat-strip>div{background:linear-gradient(160deg,#191b24,#111319)!important;border:1px solid rgba(255,255,255,.09)!important;border-radius:14px!important}
+.player-stat-strip span{color:#fff!important}
+.player-performance{background:linear-gradient(160deg,#151720,#0f1116)!important}
+.pf-grid{display:grid;grid-template-columns:104px 1fr;gap:14px;align-items:center}
+.pf-ring{--p:0;width:104px;height:104px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(closest-side,#111319 80%,transparent 81%),conic-gradient(var(--red2) calc(var(--p)*1%),#2a2d36 0);box-shadow:0 0 26px -10px rgba(255,54,86,.8)}
+.pf-ring b{font-size:24px;font-weight:900;line-height:1}
+.pf-ring small{font-size:10px;color:var(--muted);margin-top:4px}
+.pf-bars{display:flex;flex-direction:column;gap:10px}
+.pf-bar{display:grid;grid-template-columns:auto 1fr 36px;align-items:center;gap:8px}
+.pf-l{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:700;color:#d3d5dd;min-width:72px}
+.pf-l svg{color:#aeb2bf}
+.pf-track{height:7px;border-radius:7px;background:#23262f;overflow:hidden}
+.pf-track i{display:block;height:100%;border-radius:7px}
+.pf-bar b{font-size:12px;font-weight:800;color:#d3d5dd;text-align:left}
+.lm-row{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.lm-card{display:flex;flex-direction:column;align-items:center;gap:5px;padding:9px 4px;border-radius:12px;background:#111319;border:1px solid rgba(255,255,255,.09);cursor:pointer}
+.lm-top{display:flex;align-items:center;gap:4px}
+.lm-top .tbadge{width:20px;height:20px;font-size:7px}
+.lm-top b{font-size:13px;font-weight:900;white-space:nowrap}
+.lm-card small{font-size:10.5px;color:var(--muted)}
+.lm-res{font-size:11px;font-weight:800;padding:1px 12px;border-radius:5px}
+.lm-res.w{background:rgba(34,199,121,.18);color:#22c779}
+.lm-res.d{background:#23262f;color:#c9ccd5}
+.lm-res.l{background:rgba(255,54,86,.16);color:#ff3656}
+.lv-score,.mh-score{display:inline-flex;align-items:center;justify-content:center;direction:rtl}
+header.ph{display:grid!important;grid-template-columns:auto 1fr auto!important;column-gap:10px}
+header.ph .head-title{justify-self:start;display:flex;align-items:center}
+@media (max-width:380px){.fx-side .tbadge{width:34px;height:34px}.fx-sc{font-size:20px}.mh-score{font-size:36px}.pf-grid{grid-template-columns:86px 1fr}.pf-ring{width:86px;height:86px}}
 </style>
-</head>
 <body>
 <header class="ph">
   <div class="ph-side ph-r"><button class="ph-btn" onclick="openMenu()" title="القائمة" aria-label="القائمة"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></div>
-  <div class="head-title" id="hTitle"><img class="brand-logo" src="icons/icon-512.png" alt="AM Sport"></div>
+  <div class="head-title" id="hTitle"><span class="am-logo" role="img" aria-label="AM Sport" onclick="goNav('home')"><b>AM</b><i>Sport</i></span></div>
   <div class="ph-side ph-l">
     <button class="ph-btn" id="gear" onclick="goSettings()" title="الحساب" aria-label="الحساب"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg></button>
     <button class="ph-btn" id="srchBtn" onclick="goSearch()" title="بحث" aria-label="بحث"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button>
@@ -933,7 +1144,13 @@ const ICONS = {
   calendar: '<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
   trophy: '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3"/>',
   play: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 9.5v5l4.5-2.5z"/>',
-  user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>'
+  user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+  chevron: '<path d="m9 6 6 6-6 6"/>',
+  back: '<path d="m15 6-6 6 6 6"/>',
+  bookmark: '<path d="M6 3h12v18l-6-4-6 4z"/>',
+  shirt: '<path d="M8 3 3 6l2 5 3-1v11h8V10l3 1 2-5-5-3a4 4 0 0 1-8 0z"/>',
+  boot: '<path d="M3 7h6l1 4c3 0 6 1 9 3 1.5 1 2 2 2 3v1H3z"/><path d="M3 18h18"/>',
+  ball: '<circle cx="12" cy="12" r="9"/><path d="m12 7 4 3-1.5 4.5h-5L8 10z"/><path d="M12 3v4M16 10l4.5-1.5M14.5 14.5 17 19M9.5 14.5 7 19M8 10 3.5 8.5"/>'
 };
 const svgI = n => `<span class="ico-s">${ico(n, 20)}</span>`;
 const EV_SVG = {
@@ -959,7 +1176,7 @@ let viewerMode = localStorage.getItem('am_viewer') === '1';
 // ===== اللغة: عربي وإنجليزي (الشاشات الأساسية، والباقي عربي لحد ما يتترجم) =====
 let LANG = localStorage.getItem('am_lang') === 'en' ? 'en' : 'ar';
 const I18N = {
-  ar: { tab_news: 'أخبار البطولة', tab_today: 'مباريات اليوم', tab_teams: 'الفرق', tab_matches: 'جدول البطولة', tab_susp: 'الموقوفين', tab_standings: 'الترتيب', tab_bracket: 'الأدوار الإقصائية', tab_stats: 'الإحصائيات', tab_referees: 'الحكام', tab_videos: 'الفيديوهات', tab_awards: 'الجوائز', tab_staff: 'المنظمين', tab_fans: 'الجماهير', tab_finance: ' الرسوم', tab_info: 'المعلومات',
+  ar: { tab_news: 'أخبار البطولة', tab_today: 'مباريات اليوم', tab_teams: 'الفرق', tab_matches: 'المباريات', tab_susp: 'الموقوفين', tab_standings: 'الترتيب', tab_bracket: 'الأدوار الإقصائية', tab_stats: 'الإحصائيات', tab_referees: 'الحكام', tab_videos: 'الفيديوهات', tab_awards: 'الجوائز', tab_staff: 'المنظمين', tab_fans: 'الجماهير', tab_finance: ' الرسوم', tab_info: 'المعلومات',
     today_title: 'مباريات اليوم', today_empty: 'مفيش مباريات النهارده في البطولة دي.', nav_fixtures: ' المباريات', nav_search: ' بحث', nav_settings: ' الإعدادات', settings: 'الإعدادات', back: '→ رجوع',
     sec_account: 'الحساب', sec_lang: 'اللغة', language: 'لغة التطبيق', sec_stats: 'إحصائيات البطولة', pick_tournament: 'اختار البطولة', pick_tournament_ph: 'اختار', stats_hint: 'اختار بطولة عشان تشوف إحصائياتها وتنزلها.',
     login: 'تسجيل الدخول', logout: 'خروج', admins: 'المشرفين', request_admin: 'اطلب صلاحية مشرف', viewer_mode: 'وضع المشاهد', back_admin: 'رجوع لوضع المشرف',
@@ -2148,6 +2365,13 @@ function clockLabel(t, m) {
   const state = m.endedAt ? 'انتهت' : m.pausedAt ? 'متوقفة' : phase;
   return (m.pausedAt ? 'موقوف · ' : '') + mm + ':' + ss + ' · ' + state;
 }
+// الساعة المختصرة (79:24) للكروت، زي التصميم المرجعي
+function shortClock(t, m) {
+  if (!m.startedAt) return (m.ended || isPlayed(m)) ? 'انتهت' : hmTime(m.kickoff);
+  if (m.endedAt) return 'انتهت';
+  const sec = Math.floor(matchElapsedMs(m) / 1000);
+  return String(Math.floor(sec / 60)).padStart(2, '0') + ':' + String(sec % 60).padStart(2, '0');
+}
 function findMatchAny(mid) {
   for (const t of db.tournaments) {
     const m = t.matches.find(x => x.id === mid);
@@ -2179,6 +2403,10 @@ function tickClocks() {
   document.querySelectorAll('[data-clock]').forEach(el => {
     const f = findMatchAny(el.dataset.clock);
     if (f) el.textContent = clockLabel(f.t, f.m);
+  });
+  document.querySelectorAll('[data-sclock]').forEach(el => {
+    const f = findMatchAny(el.dataset.sclock);
+    if (f) el.textContent = (el.dataset.pre || '') + shortClock(f.t, f.m);
   });
 }
 if (typeof setInterval !== 'undefined') setInterval(tickClocks, 1000);
@@ -3048,6 +3276,10 @@ function ticker(t) {
   return `<div class="ticker"><div class="track">${items}<i>•</i>${items}</div></div>`;
 }
 
+// شريط عنوان الصفحات الداخلية: الإجراءات يمين، العنوان في النص، والرجوع شمال (زي التصميم المرجعي)
+function pgTop(title, backJs, extra) {
+  return `<div class="pg-top"><div class="pg-act">${extra || ''}</div><h1>${title || ''}</h1>${backJs ? `<button class="ph-btn pg-back" onclick="${backJs}" aria-label="رجوع" title="رجوع">${ico('back', 20)}</button>` : '<span></span>'}</div>`;
+}
 function tournamentView() {
   const t = T();
   if (!t) { view = { name: 'home' }; return homeView(); }
@@ -3056,24 +3288,22 @@ function tournamentView() {
   const bodyFns = { news: newsTab, today: todayTab, info: infoTab, teams: teamsTab, manage: manageTab, finance: financeTab, fans: fansTab, matches: matchesTab, standings: standingsTab, bracket: bracketTab,
                  stats: statsTab, susp: t => suspendedBlock(t) || '<p class="muted">مفيش لاعبين موقوفين دلوقتي.</p>', referees: refereesTab, videos: videosTab, awards: awardsTab, staff: staffTab };
   const body = (bodyFns[view.tab] || newsTab)(t);
+  const ti = Math.max(0, db.tournaments.indexOf(t));
   return `
-  <div class="row" style="justify-content:space-between;margin-bottom:6px">
-    <button class="ghost nav" onclick="back()">→ البطولات</button>
-  </div>
-  <div class="thero">
-    ${t.logo ? `<img class="tlogo" src="${esc(t.logo)}" alt="">` : `<div class="tlogo tlogo-ph">${ico('trophy', 40)}</div>`}
-    <div style="min-width:0;flex:1"><div class="row" style="justify-content:space-between;align-items:flex-start;flex-wrap:nowrap;gap:8px"><div class="thero-name" style="color:#FFFFFF;min-width:0">${esc(t.name)}</div>${waBtn(t)}</div><div class="muted" style="font-size:13px">${esc(t.season || '')}</div>
-      ${can('tournament') ? `<label class="filebtn" style="margin-top:6px"> تغيير اللوجو<input type="file" accept="image/*" onchange="setTourLogo(this)" style="display:none"></label>` : ''}</div>
-  </div>
-  ${ticker(t)}
+  ${pgTop('', 'back()', waBtn(t))}
+  <section class="t-banner" style="--tb:${FT_TINT[ti % FT_TINT.length]}">
+    <div class="t-banner-logo">${t.logo ? `<img src="${esc(t.logo)}" alt="">` : ico('trophy', 64)}</div>
+    <div class="t-banner-txt"><h1>${esc(t.name)}</h1>${t.season || t.location ? `<small>${esc([t.season, t.location].filter(Boolean).join(' · '))}</small>` : ''}
+      ${can('tournament') ? `<label class="filebtn"> تغيير اللوجو<input type="file" accept="image/*" onchange="setTourLogo(this)" style="display:none"></label>` : ''}</div>
+  </section>
   ${soonBanner(t)}
-  <div class="mtabs">${tabs.map(([k, l]) => `<button class="mtab-b ${view.tab === k ? 'on' : ''}" onclick="goTab('${k}')">${l}</button>`).join('')}</div>
+  <div class="mtabs pill-tabs">${tabs.map(([k, l]) => `<button class="mtab-b ${view.tab === k ? 'on' : ''}" onclick="goTab('${k}')">${l}</button>`).join('')}</div>
   <div class="card tab-body">${body}</div>`;
 }
 // كل أقسام البطولة (الشريط السفلي بياخد الأساسي، والباقي في "المزيد")
 function tournamentTabs() {
-  const tabs = [['news', tr('tab_news')], ['standings', tr('tab_standings')], ['today', tr('tab_today')], ['teams', tr('tab_teams')], ['manage', 'المجموعات'], ['matches', tr('tab_matches')], ['bracket', tr('tab_bracket')],
-                ['stats', tr('tab_stats')], ['susp', tr('tab_susp')], ['referees', tr('tab_referees')], ['videos', tr('tab_videos')], ['awards', tr('tab_awards')], ['staff', tr('tab_staff')], ['fans', tr('tab_fans')]];
+  const tabs = [['standings', tr('tab_standings')], ['matches', tr('tab_matches')], ['teams', tr('tab_teams')], ['stats', tr('tab_stats')], ['news', tr('tab_news')], ['today', tr('tab_today')], ['manage', 'المجموعات'], ['bracket', tr('tab_bracket')],
+                ['susp', tr('tab_susp')], ['referees', tr('tab_referees')], ['videos', tr('tab_videos')], ['awards', tr('tab_awards')], ['staff', tr('tab_staff')], ['fans', tr('tab_fans')]];
   if (can('teams')) tabs.push(['finance', tr('tab_finance')]);
   tabs.push(['info', tr('tab_info')]);
   return tabs;
@@ -3115,24 +3345,24 @@ function hmDay(iso) {
 }
 const HM_STADIUM = `<svg viewBox="0 0 400 260" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><radialGradient id="hmL" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient><linearGradient id="hmP" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#15552f"/><stop offset="1" stop-color="#0b2e1b"/></linearGradient></defs><rect width="400" height="260" fill="#07080c"/><path d="M0 40 L400 8 L400 110 L0 150Z" fill="#161a26"/><path d="M0 150 L400 110 L400 160 L0 200Z" fill="#101320"/><circle cx="60" cy="28" r="74" fill="url(#hmL)" opacity=".5"/><circle cx="340" cy="28" r="74" fill="url(#hmL)" opacity=".5"/><polygon points="60,260 340,260 292,140 108,140" fill="url(#hmP)"/><g stroke="rgba(255,255,255,.3)" stroke-width="2" fill="none"><line x1="108" y1="140" x2="292" y2="140"/><line x1="200" y1="140" x2="200" y2="260"/><circle cx="200" cy="200" r="34"/></g><polygon points="300,0 352,0 400,120 400,150 340,80" fill="#F32943" opacity=".9"/><polygon points="0,260 0,200 58,120 0,110" fill="#B70D2B" opacity=".6"/></svg>`;
 const PLAYER_PH = `<svg viewBox="0 0 100 120" aria-hidden="true"><circle cx="50" cy="40" r="20" fill="rgba(255,255,255,.22)"/><path d="M12 120 C12 84 28 70 50 70 C72 70 88 84 88 120Z" fill="rgba(255,255,255,.16)"/></svg>`;
+const FT_TINT = ['#1d3fb8', '#6d1fb8', '#b70d2b', '#0e6b84'];
 const FT_BG = ['linear-gradient(135deg,#1d4ed8,#0b1020)', 'linear-gradient(135deg,#7e22ce,#11162E)', 'linear-gradient(135deg,#B70D2B,#241A3D)', 'linear-gradient(135deg,#0e7490,#08090D)'];
 const hmOpen = (t, m) => `view={name:'match',tid:'${t.id}',mid:'${m.id}'};render()`;
 function homeLiveCard(t, m) {
-  return `<div class="lv-card" role="button" tabindex="0" onclick="${hmOpen(t, m)}">
+  return `<div class="lv-card" role="button" tabindex="0" onclick="${hmOpen(t, m)}" title="${esc(t.name)}">
+    <div class="lv-art">${HM_STADIUM}</div>
     <div class="lv-body">
       <div class="lv-team">${teamBadge(teamOf(t, m.homeTeamId))}<span>${esc(teamName(t, m.homeTeamId))}</span></div>
-      <div class="lv-mid"><span class="lv-pill"><i class="ldot"></i>مباشر</span><div class="lv-score">${scoreOf(m, 'home')}<i>-</i>${scoreOf(m, 'away')}</div><span class="lv-clock">${esc(clockLabel(t, m))}</span></div>
+      <div class="lv-mid"><span class="lv-pill">مباشر<i class="ldot"></i></span><div class="lv-score">${scoreOf(m, 'home')}<i>-</i>${scoreOf(m, 'away')}</div><span class="lv-clock" data-sclock="${m.id}">${esc(shortClock(t, m))}</span></div>
       <div class="lv-team">${teamBadge(teamOf(t, m.awayTeamId))}<span>${esc(teamName(t, m.awayTeamId))}</span></div>
     </div>
-    <div class="lv-tour">${esc(t.name)}</div>
   </div>`;
 }
 const HM_LIVE_EMPTY = `<div class="lv-card lv-empty"><div class="lv-body"><div class="lv-team"><span class="tbadge tbadge-ph">${ico('shield', 24)}</span><span>—</span></div><div class="lv-mid"><span class="lv-pill off">مفيش ماتش مباشر</span><div class="lv-score">—<i>:</i>—</div></div><div class="lv-team"><span class="tbadge tbadge-ph">${ico('shield', 24)}</span><span>—</span></div></div><div class="lv-tour">المباريات الجارية هتظهر هنا</div></div>`;
 function homeUpCard(t, m) {
   const side = id => `<div class="up-side">${teamBadge(teamOf(t, id))}<span>${esc(teamName(t, id))}</span></div>`;
   return `<div class="up-card" role="button" tabindex="0" onclick="${hmOpen(t, m)}">
-    <div class="up-row">${side(m.homeTeamId)}<div class="up-mid"><small>${hmDay(m.kickoff)}</small><b>${hmTime(m.kickoff)}</b><small class="up-date">${hmDate(m.kickoff)}</small></div>${side(m.awayTeamId)}</div>
-    <div class="up-tour">${esc(t.name)}</div>
+    <div class="up-row">${side(m.homeTeamId)}<div class="up-mid"><small>${hmDay(m.kickoff)}</small><b>${hmTime(m.kickoff)}</b></div>${side(m.awayTeamId)}</div>
   </div>`;
 }
 function overviewView() {
@@ -3143,7 +3373,7 @@ function overviewView() {
     const [stt] = tStatus(t);
     return `<div class="ft-card" style="background:${FT_BG[i % FT_BG.length]}" role="button" tabindex="0" onclick="openT('${t.id}')">
       <div class="ft-logo">${t.logo ? `<img src="${esc(t.logo)}" alt="">` : ico('trophy', 34)}</div>
-      <div class="ft-txt"><b>${esc(t.name)}</b><small>${esc(stt)}${t.teams.length ? ' · ' + t.teams.length + ' فريق' : ''}</small></div>
+      <div class="ft-txt"><b>${esc(t.name)}</b><small>${esc(stt)}</small></div>
     </div>`;
   }).join('');
   const posts = [];
@@ -3423,30 +3653,22 @@ function teamView() {
       ${E ? `<button class="ghost" onclick="delNews('${tm.id}','${n.id}')">حذف الخبر</button>` : ''}
     </div>`).join('') || '<p class="muted">مفيش أخبار للفريق لسه.</p>';
   const ms = t.matches.filter(m => m.homeTeamId === tm.id || m.awayTeamId === tm.id);
-  return `
-  <div class="row" style="justify-content:space-between;margin-bottom:10px">
-    <button class="ghost nav" onclick="goTab('teams')">→ الفرق</button>
-    <span class="tag">${tm.groupId ? 'مجموعة ' + tm.groupId + (tm.slot || '') : 'بدون مجموعة'}</span>
-    <button class="ghost" onclick="downloadTeamICS('${t.id}','${tm.id}')">مواعيد الفريق</button>
-  </div>
-  <div class="card fb-card" style="--tc:${esc(tm.color || '#e11d1d')}">
-    <div class="fb-cover">
-      ${tm.photo ? `<img src="${esc(tm.photo)}" alt="" data-zoom>` : ''}
-    </div>
-    <div class="fb-avatar" ${tm.logo ? 'data-zoom' : ''}>
-      ${tm.logo ? `<img src="${esc(tm.logo)}" alt="" data-zoom>` : `<div class="crest" style="background:${esc(tm.color || '#e11d1d')};width:100%;height:100%;font-size:30px">${esc(tm.short || (tm.name || '??').slice(0, 2))}</div>`}
-    </div>
-    <div class="fb-head">
-      <h2 style="margin:0 0 4px">${esc(tm.name)}</h2>
-      <div class="muted">${esc(tm.area || '')}${tm.manager ? ' · المدرب: ' + esc(tm.manager) : ''}</div>
-    </div>
-    ${teamStrip}
-    ${E ? `<div class="row" style="justify-content:center;margin-top:12px">
-      <label class="filebtn"> تغيير الصورة الشخصية<input type="file" accept="image/*" onchange="teamImg(this,'logo','${tm.id}',200)" style="display:none"></label>
-      <label class="filebtn"> تغيير صورة الغلاف<input type="file" accept="image/*" onchange="teamImg(this,'photo','${tm.id}',640)" style="display:none"></label>
-      <button class="ghost" onclick="editTeam('${tm.id}')">تعديل بيانات الفريق</button>
-    </div>` : ''}
-  </div>
+  const tt = view.ttab || 'overview';
+  const assistsSum = roster.reduce((n, p) => n + ((ps[p.id] || {}).assists || 0), 0);
+  // أبرز اللاعبين: بالتقييم، ولو مفيش تقييم بالأهداف والصناعة
+  const top = roster.map(p => { const s0 = ps[p.id] || { goals: 0, assists: 0 }; const r = avgRating(t, p.id).avg; return { p, r, sc: (r != null ? r * 10 : 0) + s0.goals * 2 + s0.assists }; })
+    .sort((x, y) => y.sc - x.sc).slice(0, 3);
+  const topHtml = top.map(({ p, r }) => `<div class="tp-card" role="button" tabindex="0" onclick="openPlayer('${p.id}')">
+      <div class="tp-photo">${p.photo ? `<img src="${esc(p.photo)}" alt="">` : PLAYER_PH}</div>
+      <b>${esc(p.name)}</b><span class="tp-rate">${r != null ? (r / 2).toFixed(1) : (p.shirt ? '#' + esc(p.shirt) : '—')}</span></div>`).join('');
+  const box = (v, l) => `<div class="tm-box"><b data-count="${+v || 0}">${v}</b><small>${l}</small></div>`;
+  const ttabs = [['overview', 'نظرة عامة'], ['matches', 'المباريات'], ['standings', 'الترتيب'], ['players', 'اللاعبون']];
+  let body = '';
+  if (tt === 'overview') body = `
+  <div class="tm-boxes">${box(tsr.played, 'مباراة')}${box(tsr.gf, 'هدف')}${box(assistsSum, 'صناعة')}</div>
+  <div class="sec-title">أبرز اللاعبين</div>
+  ${topHtml ? `<div class="tp-row">${topHtml}</div><button class="see-all" onclick="setTTab('players')">عرض الكل ${ico('back', 14)}</button>` : '<div class="empty-state"><span>مفيش لاعبين لسه.</span></div>'}
+  <div class="card"><h3>إحصائيات الفريق</h3>${teamStrip}</div>
   <div class="card"><h3>الأهداف (${goals.length})</h3>${goalRows}</div>
   ${teamClipsCard(t, tm.id)}
   ${fansBlock(t, tm)}
@@ -3463,6 +3685,11 @@ function teamView() {
       <button onclick="addNews('${tm.id}')">نشر الخبر</button></div>` : ''}
     ${news}
   </div>
+`;
+  else if (tt === 'matches') body = `<div class="fx-list">${ms.map(m => fxCard(t, m)).join('') || '<div class="empty-state"><span>مفيش مباريات لسه</span></div>'}</div>
+    ${can('matches') ? `<div class="card"><h3>المواعيد</h3>${ms.map(m => matchRow(t, m)).join('')}</div>` : ''}`;
+  else if (tt === 'standings') body = `<div class="card tab-body">${tm.groupId ? standTable(t, tm.groupId, standings(t, tm.groupId), tm.id) : '<p class="muted">الفريق مش في مجموعة لسه.</p>'}</div>`;
+  else body = `
   <div class="card">
     <h3>اللاعبين (${roster.length})</h3>
     ${E ? `<div class="row">
@@ -3474,8 +3701,24 @@ function teamView() {
       <button onclick="addPlayer()">إضافة</button></div>` : ''}
     <table><tr><th>رقم</th><th class="name">اللاعب</th><th>المركز</th><th>${evIco('goal',12)}</th><th>صناعات</th><th>${evIco('yellow',12)}${evIco('red',12)}</th>${E ? '<th></th>' : ''}</tr>${rows}</table>
   </div>
-  <div class="card"><h3>المباريات</h3>${ms.map(m => matchRow(t, m)).join('') || '<p class="muted">مفيش مباريات لسه</p>'}</div>`;
+`;
+  return `
+  ${pgTop(esc(tm.name), navStack.length ? 'goBackApp()' : "goTab('teams')", `<button class="ph-btn" onclick="downloadTeamICS('${t.id}','${tm.id}')" title="مواعيد الفريق" aria-label="مواعيد الفريق">${ico('calendar', 20)}</button>`)}
+  <section class="tm-hero" style="--tc:${esc(tm.color || '#e11d1d')}">
+    ${tm.photo ? `<img class="tm-hero-cover" src="${esc(tm.photo)}" alt="" data-zoom>` : ''}
+    <div class="tm-hero-crest">${tm.logo ? `<img src="${esc(tm.logo)}" alt="" data-zoom>` : teamBadge(tm)}</div>
+    <h2>${esc(tm.name)}</h2>
+    <div class="tm-hero-sub">${[tm.groupId ? 'المجموعة ' + tm.groupId : '', tm.area || '', tm.manager ? 'المدرب: ' + tm.manager : ''].filter(Boolean).map(esc).join(' · ')}</div>
+    ${E ? `<div class="row" style="justify-content:center;margin-top:12px">
+      <label class="filebtn"> تغيير الصورة الشخصية<input type="file" accept="image/*" onchange="teamImg(this,'logo','${tm.id}',200)" style="display:none"></label>
+      <label class="filebtn"> تغيير صورة الغلاف<input type="file" accept="image/*" onchange="teamImg(this,'photo','${tm.id}',640)" style="display:none"></label>
+      <button class="ghost" onclick="editTeam('${tm.id}')">تعديل بيانات الفريق</button>
+    </div>` : ''}
+  </section>
+  <div class="mtabs pill-tabs">${ttabs.map(([k, l]) => `<button class="mtab-b ${tt === k ? 'on' : ''}" onclick="setTTab('${k}')">${l}</button>`).join('')}</div>
+  ${body}`;
 }
+function setTTab(k) { view.ttab = k; render(); }
 
 function matchRow(t, m) {
   const meta = [fmtDate(m.kickoff), m.venue, m.round ? 'جولة ' + m.round : ''].filter(Boolean).map(esc).join(' · ');
@@ -3653,17 +3896,18 @@ function matchView() {
   const fNote = m.forfeit ? `<div class="forfeit-note">انسحب ${esc(m.forfeit === 'home' ? hn : an)} — النتيجة 3-0 للفريق التاني</div>` : '';
   const mt = view.mtab || 'summary';
   const mhMeta = [t.name, m.round ? 'الجولة ' + m.round : '', m.kickoff ? fmtDate(m.kickoff) : '', m.venue || ''].filter(Boolean).map(esc).join(' · ');
-  const mtabsHtml = `<div class="mtabs">${MTABS.map(([k, l]) => `<button class="mtab-b ${mt === k ? 'on' : ''}" onclick="setMTab('${k}')">${l}</button>`).join('')}</div>`;
+  const mtabsHtml = `<div class="mtabs pill-tabs">${MTABS.map(([k, l]) => `<button class="mtab-b ${mt === k ? 'on' : ''}" onclick="setMTab('${k}')">${l}</button>`).join('')}</div>`;
+  const live = isPlayed(m) && !m.ended;
+  const mPill = live ? `<span class="fx-pill live">مباشر · <span data-sclock="${m.id}">${esc(shortClock(t, m))}</span></span>`
+    : (m.ended || isPlayed(m)) ? '<span class="fx-pill done">انتهت</span>'
+    : `<span class="fx-pill">${esc(hmDay(m.kickoff))} · ${esc(hmTime(m.kickoff))}</span>`;
   return `
-  <div class="row" style="justify-content:space-between;margin-bottom:10px">
-    <button class="ghost nav" onclick="goTab('matches')">→ المباريات</button>
-    <div class="row">${statusTag(m)}<span class="tag">${STAGE[m.stage]}</span></div>
-  </div>
-  <div class="card ${flash ? 'flash' : ''}">
-    <div class="scoreboard">
-      <div class="team">${teamCrest(teamOf(t, m.homeTeamId))}${esc(hn)}${sclist(t, m, 'home')}</div>
-      <div class="sc"><span class="n">${as}</span><span class="sep">:</span><span class="n">${hs}</span></div>
-      <div class="team">${teamCrest(teamOf(t, m.awayTeamId))}${esc(an)}${sclist(t, m, 'away')}</div>
+  ${pgTop('تفاصيل المباراة', navStack.length ? 'goBackApp()' : "goTab('matches')", `<span class="tag">${STAGE[m.stage]}</span>`)}
+  <div class="card mh-card ${live ? 'is-live' : ''} ${flash ? 'flash' : ''}">
+    <div class="mh-row">
+      <div class="mh-team" onclick="openTeam('${m.homeTeamId}')">${teamBadge(teamOf(t, m.homeTeamId))}<span>${esc(hn)}</span></div>
+      <div class="mh-mid"><div class="mh-score">${isPlayed(m) || m.events.length ? `${hs}<i>-</i>${as}` : '<small>VS</small>'}</div>${mPill}</div>
+      <div class="mh-team" onclick="openTeam('${m.awayTeamId}')">${teamBadge(teamOf(t, m.awayTeamId))}<span>${esc(an)}</span></div>
     </div>
     <div class="mh-meta">${mhMeta}</div>
     ${fNote}
@@ -3687,7 +3931,6 @@ function matchView() {
       <button onclick="toggleEnded('${m.id}')">إنهاء المباراة</button>
       <button class="ghost" onclick="undoScore('${m.id}')">${ico('arrowLeft', 16)} تراجع عن آخر تغيير</button>
     </div>` : `
-    <div class="center-res">${hs} - ${as}${m.ended ? ' <span class="tag done">انتهت</span>' : ''}</div>
     ${A ? `<div class="row" style="justify-content:center"><button class="ghost" onclick="toggleEnded('${m.id}')">افتح المباراة تاني</button></div>` : ''}`}
   </div>
   ${mtabsHtml}
@@ -4031,14 +4274,19 @@ function standingsTab(t) {
   const out = groupLetters(t).map(g => {
     const rows = standings(t, g);
     if (!rows.length) return '';
-    return `<h3>المجموعة ${g}</h3><p class="muted" style="font-size:12px;margin:0 0 6px"> المراكز الخضرا = المتأهلين من المجموعة (${t.settings.qualifiersPerGroup})</p>
-    <table><tr><th class="name">الفريق</th><th>لعب</th><th>ف</th><th>ت</th><th>خ</th><th>له</th><th>عليه</th><th>فرق</th><th>نقاط</th></tr>
-    ${rows.map((r, i) => `<tr style="background:${i < t.settings.qualifiersPerGroup ? 'rgba(34,197,94,.14)' : 'transparent'}"><td class="name clickable" onclick="openTeam('${r.team.id}')"><span class="dot" style="background:${esc(r.team.color || '#666')}"></span>${esc(r.team.name)}</td><td>${r.p}</td><td>${r.w}</td><td>${r.d}</td><td>${r.l}</td><td>${r.gf}</td><td>${r.ga}</td><td>${r.gd}</td><td><b class="stat-cnt" style="font-size:16px">${r.pts}</b></td></tr>`).join('')}
-    </table>`;
+    return standTable(t, g, rows);
   }).join('');
   return out || '<div class="empty"><span class="ico"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg></span>مفيش مجموعات بعد.</div>';
 }
 
+// جدول الترتيب بالشكل المرجعي: الترتيب، شعار الفريق، والأعمدة الأساسية
+function standTable(t, g, rows, hiId) {
+  const q = t.settings.qualifiersPerGroup;
+  return `<h3 class="st-h">جدول الترتيب - المجموعة ${g}</h3>
+    <div class="st-wrap"><table class="st-table"><tr><th>#</th><th class="name">الفريق</th><th>لعب</th><th>ف</th><th>ت</th><th>خ</th><th>+/-</th><th>نقاط</th></tr>
+    ${rows.map((r, i) => `<tr class="${i < q ? 'q' : ''} ${r.team.id === hiId ? 'hi' : ''}" onclick="openTeam('${r.team.id}')"><td class="rk">${i + 1}</td><td class="name">${teamBadge(r.team)}<span>${esc(r.team.name)}</span></td><td>${r.p}</td><td>${r.w}</td><td>${r.d}</td><td>${r.l}</td><td dir="ltr">${r.gd > 0 ? '+' + r.gd : r.gd}</td><td><b>${r.pts}</b></td></tr>`).join('')}
+    </table></div><p class="muted st-note"><i></i> المتأهلين من المجموعة (${q})</p>`;
+}
 function goalBars(t) {
   const rows = teamStats(t).filter(r => r.gf > 0).sort((a, b) => b.gf - a.gf);
   if (!rows.length) return '';
@@ -4516,18 +4764,24 @@ function matchStatsCard(t, m) {
   const st = (s, k) => ((m.stats || {})[s] || {})[k] || 0;
   const pct = possPct(m);
   const rows = [
-    [evIco('goal', 14), 'أهداف', s => scoreOf(m, s)],
-    [ico('target', 14), 'تسديدات', s => st(s, 'shots')],
-    [ico('eye', 14), 'على المرمى', s => st(s, 'shotsOn')],
-    [ico('flag', 14), 'ركنيات', s => st(s, 'corners')],
-    [ico('shield', 14), 'تصديات', s => cnt(s, ['save'])],
-    [ico('chart', 14), 'استحواذ', s => (pct ? pct[s] + '%' : '—')],
-    [evIco('yellow', 14), 'كروت صفرا', s => cnt(s, ['yellow'])],
-    [evIco('red', 14), 'كروت حمرا', s => cnt(s, ['red'])],
-    [evIco('sub', 14), 'تبديلات', s => cnt(s, ['sub'])],
+    [ico('chart', 14), 'الاستحواذ', s => (pct ? pct[s] + '%' : '—')],
+    [evIco('goal', 14), 'الأهداف', s => scoreOf(m, s)],
+    [ico('target', 14), 'التسديدات', s => st(s, 'shots')],
+    [ico('eye', 14), 'التسديدات على المرمى', s => st(s, 'shotsOn')],
+    [ico('flag', 14), 'الركنيات', s => st(s, 'corners')],
+    [ico('shield', 14), 'التصديات', s => cnt(s, ['save'])],
+    [evIco('yellow', 14), 'البطاقات الصفراء', s => cnt(s, ['yellow'])],
+    [evIco('red', 14), 'البطاقات الحمراء', s => cnt(s, ['red'])],
+    [evIco('sub', 14), 'التبديلات', s => cnt(s, ['sub'])],
   ];
-  const body = rows.map(([icon, label, fn]) => `<tr><td><b>${fn('home')}</b></td><td class="muted"><span class="ev-cell">${icon}${label}</span></td><td><b>${fn('away')}</b></td></tr>`).join('');
-  return `<div class="card sub" style="margin-bottom:12px"><h3 style="margin-top:0">إحصائيات الماتش</h3><table>${body}</table></div>`;
+  // شكل المرجع: الرقم يمين وشمال، والاسم في النص، وشريط أحمر للفريق الأول وأبيض للتاني
+  const num = v => parseFloat(v) || 0;
+  const body = rows.map(([icon, label, fn]) => {
+    const h = fn('home'), a = fn('away'), hv = num(h), av = num(a), tot = hv + av;
+    const hp = tot ? Math.round(hv / tot * 100) : 0, ap = tot ? 100 - hp : 0;
+    return `<div class="sbar"><b>${h}</b><div class="sbar-mid"><span>${label}</span><div class="sbar-track"><i class="h" style="width:${hp / 2}%"></i><i class="a" style="width:${ap / 2}%"></i></div></div><b>${a}</b></div>`;
+  }).join('');
+  return `<div class="card sub ms-card" style="margin-bottom:12px"><h3 style="margin-top:0">إحصائيات الماتش</h3>${body}</div>`;
 }
 // ===== تحديثات: تقييم بالنجوم، تسجيل التسديدات لكل لاعب، ركلات الجزاء والترجيح، صورة الستوري بالهدافين =====
 function evLabel(e) { return e && e.pen && e.type === 'goal' ? EV.pen_goal : (EV[e.type] || e.type); }
@@ -4718,38 +4972,51 @@ function playerView() {
   const susRows = (t.suspensions || []).filter(s => s.pid === p.id).map(s => `<div style="padding:6px 0;border-bottom:1px solid var(--line)">${esc(SUS_REASON[s.reason] || '')} · ${s.lifted ? 'اترفع' : susLeft(t, s) > 0 ? 'باقي ' + susLeft(t, s) + ' مباراة' : 'اتخدم'}</div>`).join('');
   const notices = can('matches') ? (t.notices || []).filter(n => n.pid === p.id).map(n => `<div style="padding:6px 0;border-bottom:1px solid var(--line)">${esc(n.text)}</div>`).join('') : '';
   const stat = (k, v, ic) => `<div class="stile"><span class="stile-ic">${ic || ''}</span><b>${v}</b><small>${k}</small></div>`;
+  const rt = avgRating(t, p.id).avg;
+  const mins = minutesOf(t)[p.id] || 0;
+  const teamPlayed = t.matches.filter(m => isPlayed(m) && (m.homeTeamId === p.teamId || m.awayTeamId === p.teamId));
+  const nPlayed = Math.max(1, apps || teamPlayed.length);
+  // مؤشرات الأداء: نسب من 100 محسوبة من بيانات اللاعب
+  const perf = [
+    ['المشاركة', teamPlayed.length ? Math.round(Math.min(1, apps / teamPlayed.length) * 100) : 0, '#22c779', ico('shirt', 16)],
+    ['التهديف', Math.round(Math.min(1, st.goals / nPlayed) * 100), '#2f8cff', evIco('goal', 16)],
+    ['الصناعة', Math.round(Math.min(1, st.assists / nPlayed) * 100), '#8b5cf6', ico('users', 16)],
+    ['الانضباط', Math.max(0, 100 - st.yellow * 15 - st.red * 40), '#ff9f1c', ico('shield', 16)]
+  ];
+  const ringPct = rt != null ? Math.round(rt * 10) : Math.round(perf.reduce((n, x) => n + x[1], 0) / perf.length);
+  const recent = teamPlayed.slice(-4).reverse().map(m => {
+    const home = m.homeTeamId === p.teamId, f = scoreOf(m, home ? 'home' : 'away'), a = scoreOf(m, home ? 'away' : 'home');
+    const res = f > a ? ['فوز', 'w'] : f < a ? ['خسارة', 'l'] : ['تعادل', 'd'];
+    return `<div class="lm-card" role="button" tabindex="0" onclick="openM('${m.id}')">
+      <div class="lm-top">${teamBadge(teamOf(t, m.homeTeamId))}<b>${scoreOf(m, 'home')} - ${scoreOf(m, 'away')}</b>${teamBadge(teamOf(t, m.awayTeamId))}</div>
+      <small>${m.kickoff ? esc(new Date(m.kickoff).toLocaleDateString('ar-EG', { day: 'numeric', month: 'short' })) : '—'}</small>
+      <span class="lm-res ${res[1]}">${res[0]}</span></div>`;
+  }).join('');
   return `
-  <div class="row" style="justify-content:space-between;margin-bottom:10px">
-    <div class="row" style="gap:6px"><button class="ghost nav" onclick="openTeam('${tm.id}')">→ ${esc(tm.name || 'الفريق')}</button>${navStack.length ? '<button class="ghost nav" onclick="goBackApp()">رجوع</button>' : ''}</div>
-    <div class="row" style="gap:6px"><button class="ghost nav" onclick="cmpWith('${p.id}')">${ico('users', 16)} قارن</button><span class="tag">${esc(POS[p.position] || '—')}</span></div>
-  </div>
+  ${pgTop('', navStack.length ? 'goBackApp()' : `openTeam('${tm.id}')`, `<button class="ph-btn" onclick="cmpWith('${p.id}')" title="قارن" aria-label="قارن">${ico('users', 20)}</button>`)}
   <section class="player-cover">
     <div class="player-cover-art">${p.photo ? `<img src="${esc(p.photo)}" alt="${esc(p.name)}" data-zoom>` : `<div class="player-cover-placeholder">${ico('user', 110)}</div>`}</div>
     <div class="player-cover-shade"></div>
     <div class="player-cover-info">
-      <span class="player-kicker">AM SPORT · PLAYER PROFILE</span>
       <h1>${esc(p.name)}</h1>
-      <div class="player-role">${esc(POS[p.position] || 'لاعب')} <i></i> ${esc(tm.name || '—')}</div>
-      <div class="player-club">${tm.logo ? `<img src="${esc(tm.logo)}" alt="">` : ico('shield', 18)} <span>${esc(tm.name || '—')}</span>${p.shirt ? `<b>#${esc(p.shirt)}</b>` : ''}</div>
+      <div class="player-role"><i></i>${esc(POS[p.position] || 'لاعب')}</div>
+      <div class="player-club" onclick="openTeam('${tm.id}')">${teamBadge(tm)}<span>${esc(tm.name || '—')}</span></div>
+      ${p.shirt ? `<div class="player-club"><span class="pc-num">${esc(p.shirt)}</span><span>رقم القميص</span></div>` : ''}
       <div class="player-rating"><strong>${avgRating(t, p.id).avg != null ? (avgRating(t, p.id).avg / 2).toFixed(1) : '—'}</strong><span>التقييم العام</span><div>${[1,2,3,4,5].map(n => `<i class="${avgRating(t, p.id).avg != null && n <= Math.round(avgRating(t, p.id).avg / 2) ? 'filled' : ''}">★</i>`).join('')}</div></div>
     </div>
   </section>
   <div class="player-stat-strip">
     <div><span>${ico('shirt', 22)}</span><b>${apps}</b><small>مشاركة</small></div>
-    <div><span>${evIco('goal', 22)}</span><b>${st.goals}</b><small>هدف</small></div>
-    <div><span>${ico('users', 22)}</span><b>${st.assists}</b><small>صناعة أهداف</small></div>
+    <div><span>${ico('boot', 22)}</span><b>${st.assists}</b><small>صناعة أهداف</small></div>
+    <div><span>${ico('ball', 22)}</span><b>${st.goals}</b><small>هدف</small></div>
   </div>
   <div class="card player-performance"><h3>مؤشرات الأداء</h3>
-    <div class="player-performance-grid">
-      <div class="performance-ring"><b>${avgRating(t, p.id).avg != null ? Math.round(avgRating(t, p.id).avg / 2 * 10) / 10 : '—'}</b><small>التقييم</small></div>
-      <div class="performance-details">
-        <div><span>المشاركات</span><b>${apps}</b><i style="--w:${Math.min(100,apps*8)}%"></i></div>
-        <div><span>الأهداف</span><b>${st.goals}</b><i style="--w:${Math.min(100,st.goals*12)}%"></i></div>
-        <div><span>الصناعات</span><b>${st.assists}</b><i style="--w:${Math.min(100,st.assists*12)}%"></i></div>
-        <div><span>دقائق اللعب</span><b>${minutesOf(t)[p.id] || 0}</b><i style="--w:${Math.min(100,(minutesOf(t)[p.id] || 0)/9)}%"></i></div>
-      </div>
+    <div class="pf-grid">
+      <div class="pf-ring" style="--p:${ringPct}"><b>${ringPct}%</b><small>معدل الأداء</small></div>
+      <div class="pf-bars">${perf.map(([l, v, c, ic]) => `<div class="pf-bar"><span class="pf-l">${ic}${l}</span><div class="pf-track"><i style="width:${v}%;background:${c}"></i></div><b>${v}%</b></div>`).join('')}</div>
     </div>
   </div>
+  ${recent ? `<div class="sec-title">آخر المباريات</div><div class="lm-row">${recent}</div>` : ''}
   <div class="card"><h3>كل الإحصائيات</h3>
     <div class="stat-grid">
       ${stat('مشاركات', apps, ico('calendar', 18))}${stat('تقييم', avgStars(avgRating(t, p.id).avg), ico('star', 18))}${stat('دقايق', minutesOf(t)[p.id] || 0, ico('chart', 18))}${stat('تصديات', t.matches.filter(isPlayed).reduce((n, m) => n + (m.events || []).filter(e => e.type === 'save' && e.playerId === p.id).length, 0), ico('shield', 18))}${stat('أهداف', st.goals, evIco('goal', 18))}${stat('صناعات', st.assists, ico('users', 18))}${stat('أصفر', st.yellow, evIco('yellow', 18))}${stat('أحمر', st.red, evIco('red', 18))}${stat('رجل الماتش', mvps, ico('award', 18))}
@@ -5909,50 +6176,90 @@ function shiftFxMonth(d) {
   view.fxMonth = nd.getFullYear() + '-' + pad2(nd.getMonth() + 1);
   render();
 }
-function fxRow(t, m) {
-  const tail = isPlayed(m) ? `${m.homeScore} - ${m.awayScore}` : new Date(m.kickoff).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
-  return `<div class="match" style="cursor:pointer" onclick="view={name:'match',tid:'${t.id}',mid:'${m.id}'};render()">
-    <div class="t"><b>${esc(matchLabel(t, m.id))}</b><div class="muted" style="font-size:12px">${esc(t.name)}${m.venue ? ' · ' + esc(m.venue) : ''}</div></div>
-    <span class="tag">${m.liveOn ? '<i class="ldot"></i>مباشر · ' : ''}${esc(tail)}</span></div>`;
+// ===== المباريات: فلتر الحالة، وكروت مجمعة حسب اليوم (مطابقة التصميم المرجعي) =====
+const fxIsLive = m => isPlayed(m) && !m.ended;
+const fxIsDone = m => !!m.ended;
+function fxDayTitle(key) {
+  const today = dayKey(Date.now());
+  const d = new Date(key + 'T12:00');
+  const tm = new Date(); tm.setDate(tm.getDate() + 1);
+  const ys = new Date(); ys.setDate(ys.getDate() - 1);
+  const dm = d.toLocaleDateString('ar-EG', { day: 'numeric', month: 'long' });
+  const pre = key === today ? 'اليوم' : key === dayKey(tm.getTime()) ? 'غداً' : key === dayKey(ys.getTime()) ? 'أمس' : d.toLocaleDateString('ar-EG', { weekday: 'long' });
+  return `${pre} - ${dm}`;
 }
+function fxCard(t, m) {
+  const side = id => `<div class="fx-side">${teamBadge(teamOf(t, id))}<span>${esc(teamName(t, id))}</span></div>`;
+  let mid;
+  if (fxIsLive(m)) mid = `<b class="fx-sc">${scoreOf(m, 'home')} - ${scoreOf(m, 'away')}</b><span class="fx-pill live">مباشر · <span data-sclock="${m.id}">${esc(shortClock(t, m))}</span></span>`;
+  else if (isPlayed(m) || m.ended) mid = `<b class="fx-sc">${scoreOf(m, 'home')} - ${scoreOf(m, 'away')}</b><span class="fx-pill done">انتهت</span>`;
+  else mid = `<b class="fx-time">${hmTime(m.kickoff)}</b><small>${hmDay(m.kickoff)}</small>`;
+  return `<div class="fx-card ${fxIsLive(m) ? 'is-live' : ''}" role="button" tabindex="0" onclick="view={name:'match',tid:'${t.id}',mid:'${m.id}'};render()" title="${esc(t.name)}">
+    ${side(m.homeTeamId)}<div class="fx-mid">${mid}</div>${side(m.awayTeamId)}<span class="fx-go">${ico('chevron', 18)}</span>
+  </div>`;
+}
+// الصف القديم (بيستخدمه قسم مباريات اليوم في البطولة)
+function fxRow(t, m) { return fxCard(t, m); }
+function setFxSt(k) { view.fxSt = k; view.fxDay = null; render(); }
+function toggleFxCal() { view.fxCal = !view.fxCal; render(); }
 function fixturesView() {
   const today = dayKey(Date.now());
-  const selDay = view.fxDay || today;
-  const month = view.fxMonth || selDay.slice(0, 7);
+  const st = view.fxSt || 'all';
   const picked = view.fxPick || [];
   const inPick = t => !picked.length || picked.includes(t.id);
-  const list = allFixtures().filter(x => inPick(x.t));
-  const todayList = list.filter(x => x.day === today);
-  const chips = db.tournaments.map(t => `<button class="tabbtn ${inPick(t) && picked.length ? 'on' : ''}" onclick="toggleFxPick('${t.id}')">${esc(t.name)}</button>`).join('')
-    || '<span class="muted">مفيش بطولات لسه</span>';
-  const [y, mo] = month.split('-').map(Number);
-  const days = new Date(y, mo, 0).getDate();
-  const offset = (new Date(y, mo - 1, 1).getDay() + 1) % 7; // الأسبوع بيبدأ السبت
-  const counts = {};
-  list.forEach(x => { counts[x.day] = (counts[x.day] || 0) + 1; });
-  let cells = '';
-  for (let i = 0; i < offset; i++) cells += '<div></div>';
-  for (let d = 1; d <= days; d++) {
-    const key = `${month}-${pad2(d)}`;
-    cells += `<button class="ghost" style="padding:6px 0;${key === selDay ? 'border:2px solid var(--red);' : ''}${key === today ? 'color:var(--gold);' : ''}" onclick="setFxDay('${key}')">${d}${counts[key] ? `<br><span class="tag" style="font-size:11px">${counts[key]}</span>` : ''}</button>`;
-  }
-  const monthName = new Date(y, mo - 1, 1).toLocaleDateString('ar-EG', { month: 'long', year: 'numeric' });
-  const monthList = list.filter(x => x.day.startsWith(month));
-  let monthRows = '', lastDay = '';
-  monthList.forEach(x => {
-    if (x.day !== lastDay) { monthRows += `<h3 style="margin:14px 0 6px">${esc(new Date(x.m.kickoff).toLocaleDateString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long' }))}${x.day === today ? ' · اليوم' : ''}</h3>`; lastDay = x.day; }
-    monthRows += fxRow(x.t, x.m);
+  let list = allFixtures().filter(x => inPick(x.t) && x.m.homeTeamId && x.m.awayTeamId);
+  // الماتشات اللي من غير ميعاد بتظهر في القادمة برضه
+  const noDate = [];
+  db.tournaments.forEach(t => inPick(t) && t.matches.forEach(m => { if (!m.kickoff && m.homeTeamId && m.awayTeamId) noDate.push({ t, m, day: '' }); }));
+  if (view.fxDay) list = list.filter(x => x.day === view.fxDay);
+  else if (st === 'live') list = [...list, ...noDate].filter(x => fxIsLive(x.m));
+  else if (st === 'up') list = list.filter(x => !isPlayed(x.m) && !x.m.ended);
+  else if (st === 'done') list = list.filter(x => fxIsDone(x.m)).reverse();
+  else list = list.filter(x => x.day >= today || fxIsLive(x.m));
+  const groups = [];
+  list.forEach(x => {
+    const k = x.day || 'nodate';
+    let g = groups.find(y => y.k === k);
+    if (!g) groups.push(g = { k, items: [] });
+    g.items.push(x);
   });
+  if (st === 'up' && noDate.length && !view.fxDay) groups.push({ k: 'nodate', items: noDate.filter(x => !isPlayed(x.m) && !x.m.ended) });
+  const body = groups.filter(g => g.items.length).map(g => `
+    <div class="fx-day">${ico('calendar', 18)}<span>${g.k === 'nodate' ? 'بدون موعد' : esc(fxDayTitle(g.k))}</span></div>
+    <div class="fx-list">${g.items.map(x => fxCard(x.t, x.m)).join('')}</div>`).join('')
+    || `<div class="empty-state">${ico('calendar', 28)}<span>${st === 'live' ? 'مفيش ماتش مباشر دلوقتي.' : st === 'done' ? 'مفيش مباريات انتهت لسه.' : 'مفيش مباريات قادمة.'}</span></div>`;
+  const seg = [['all', 'الكل'], ['up', 'القادمة'], ['live', 'مباشر'], ['done', 'المنتهية']]
+    .map(([k, l]) => `<button class="${st === k && !view.fxDay ? 'on' : ''}" onclick="setFxSt('${k}')">${l}</button>`).join('');
+  const chips = db.tournaments.length > 1 ? `<div class="fx-chips">${db.tournaments.map(t => `<button class="${picked.includes(t.id) ? 'on' : ''}" onclick="toggleFxPick('${t.id}')">${esc(t.name)}</button>`).join('')}</div>` : '';
+  // التقويم: مخفي افتراضياً، وبيفتح من الزرار
+  let cal = '';
+  if (view.fxCal) {
+    const selDay = view.fxDay || today;
+    const month = view.fxMonth || selDay.slice(0, 7);
+    const [y, mo] = month.split('-').map(Number);
+    const days = new Date(y, mo, 0).getDate();
+    const offset = (new Date(y, mo - 1, 1).getDay() + 1) % 7;
+    const counts = {};
+    allFixtures().filter(x => inPick(x.t)).forEach(x => { counts[x.day] = (counts[x.day] || 0) + 1; });
+    let cells = '';
+    for (let i = 0; i < offset; i++) cells += '<div></div>';
+    for (let d = 1; d <= days; d++) {
+      const key = `${month}-${pad2(d)}`;
+      cells += `<button class="fx-cd ${key === view.fxDay ? 'on' : ''} ${key === today ? 'today' : ''}" onclick="setFxDay('${key}')">${d}${counts[key] ? `<i>${counts[key]}</i>` : ''}</button>`;
+    }
+    const monthName = new Date(y, mo - 1, 1).toLocaleDateString('ar-EG', { month: 'long', year: 'numeric' });
+    cal = `<div class="card fx-cal">
+      <div class="row" style="justify-content:space-between;margin-bottom:8px"><button class="ghost" onclick="shiftFxMonth(-1)">‹</button><b>${esc(monthName)}</b><button class="ghost" onclick="shiftFxMonth(1)">›</button></div>
+      <div class="fx-cgrid">${['س','ح','ن','ث','ر','خ','ج'].map(n => `<div class="muted">${n}</div>`).join('')}${cells}</div>
+      ${view.fxDay ? `<button class="ghost" style="margin-top:8px;width:100%" onclick="setFxSt('${st}')">كل الأيام</button>` : ''}
+    </div>`;
+  }
   return `
-  <div class="row" style="justify-content:space-between;margin-bottom:6px"><button class="ghost nav" onclick="back()">→ البطولات</button></div>
-  <div class="hero"><h1>المباريات</h1><p>مباريات اليوم والشهر من كل البطولات. اختار بطولة أو أكتر عشان تفلتر.</p></div>
-  <div class="row" style="gap:6px;flex-wrap:wrap;margin:10px 0">${chips}</div>
-  <div class="card"><h3 style="margin-top:0">مباريات اليوم (${todayList.length})</h3>${todayList.map(x => fxRow(x.t, x.m)).join('') || '<p class="muted">مفيش مباريات النهارده.</p>'}</div>
-  <div class="card">
-    <div class="row" style="justify-content:space-between;margin-bottom:8px"><button class="ghost" onclick="shiftFxMonth(-1)">‹ الشهر اللي قبله</button><b>${esc(monthName)}</b><button class="ghost" onclick="shiftFxMonth(1)">الشهر اللي بعده ›</button></div>
-    <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center">${['السبت','الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة'].map(n => `<div class="muted" style="font-size:12px">${n}</div>`).join('')}${cells}</div>
-    <h3 style="margin-top:16px">مباريات الشهر كامل (${monthList.length})</h3>${monthRows || '<p class="muted">مفيش مباريات في الشهر ده.</p>'}
-  </div>`;
+  <div class="pg-title"><h1>المباريات</h1><button class="ph-btn fx-calbtn ${view.fxCal ? 'on' : ''}" onclick="toggleFxCal()" aria-label="التقويم" title="التقويم">${ico('calendar', 20)}</button></div>
+  <div class="seg">${seg}</div>
+  ${chips}
+  ${cal}
+  ${body}`;
 }
 
 // ----- الإعدادات -----
@@ -6504,7 +6811,7 @@ function clipsNews(t) {
 // صف ماتش في الأخبار: النتيجة ظاهرة، والضغط بيفتح الماتش
 const teamBadge = tm => (tm && tm.logo)
   ? `<span class="tbadge"><img src="${esc(tm.logo)}" alt=""></span>`
-  : `<span class="tbadge" style="background:${esc((tm && tm.color) || '#333')};color:${isLightColor((tm && tm.color) || '#333') ? '#111' : '#fff'}">${esc(((tm && (tm.short || tm.name)) || '?').slice(0, 2))}</span>`;
+  : `<span class="tbadge tb-sh" style="background:${esc((tm && tm.color) || '#333')};color:${isLightColor((tm && tm.color) || '#333') ? '#111' : '#fff'}">${esc(((tm && (tm.short || tm.name)) || '?').slice(0, 2))}</span>`;
 function isLightColor(c) {
   const m = /^#?([0-9a-f]{6})$/i.exec(String(c).trim()); if (!m) return false;
   const n = parseInt(m[1], 16); const r = n >> 16 & 255, g = n >> 8 & 255, b = n & 255;
