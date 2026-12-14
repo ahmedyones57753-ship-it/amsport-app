@@ -1094,6 +1094,7 @@ header.ph .head-title{justify-self:start;display:flex;align-items:center}
  .nw-img{height:190px!important}
  .nw-img img{width:100%;height:100%;object-fit:cover;object-position:center top}
 }
+img[src^="fsimg:"]{visibility:hidden}
 @media (max-width:380px){.fx-side .tbadge{width:34px;height:34px}.fx-sc{font-size:20px}.mh-score{font-size:36px}.pf-grid{grid-template-columns:86px 1fr}.pf-ring{width:86px;height:86px}}
 </style>
 <body>
@@ -1181,7 +1182,117 @@ const ico = (n, size = 22) => `<svg width="${size}" height="${size}" viewBox="0 
 document.addEventListener('gesturestart', e => { if (!(e.target.closest && e.target.closest('#zoombox'))) e.preventDefault(); }, { passive: false });
 document.addEventListener('touchmove', e => { if (e.touches && e.touches.length > 1 && !(e.target.closest && e.target.closest('#zoombox'))) e.preventDefault(); }, { passive: false });
 const KEY = 'amsport_pro_v4';
+/* ===== الصور على السحاب: كل صورة في وثيقة لوحدها (images/{id}) =====
+   في الذاكرة البيانات فيها الصور كاملة زي الأول (العرض والتصدير والنسخ الاحتياطي ما اتغيروش).
+   على السحاب وفي التخزين المحلي الصورة بتتحفظ مرة واحدة باسم من محتواها، ومكانها في البطولة بيبقى "fsimg:الاسم".
+   على الجهاز الصور بتتخزن في IndexedDB بدل localStorage (اللي حده حوالي 5 ميجا). */
+const IMG_PRE = 'fsimg:';
+const IMG_MIN = 1500;                // الصور الأصغر من كده بتفضل جوه البطولة
+const IMG = new Map();               // الاسم ← الصورة
+const IMG_KNOWN = new Set();         // صور موجودة على السحاب
+const IMG_UPPING = new Map();        // صور جاري رفعها
+const IMG_WAIT = new Set();          // صور جاري تحميلها
+const IMG_FAIL = new Map();          // صور ما اتحملتش (بنحاول تاني بعد شوية)
+const IDB_SAVED = new Set();
+const REMOTE_INLINE = {};            // صور لسه جوه وثيقة البطولة على السحاب (من قبل التحديث)
+let IDB_OK = null, imgDbP = null;
+let IMG_CLOUD_OFF = false;           // لو قواعد السحاب لسه مش بتسمح بـ images: الصور بتفضل جوه البطولة زي الأول
+const isBigImg = s => typeof s === 'string' && s.length > IMG_MIN && s.startsWith('data:image/');
+function imgId(str) {
+  let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+  for (let i = 0; i < str.length; i++) { const c = str.charCodeAt(i); h1 = Math.imul(h1 ^ c, 2654435761); h2 = Math.imul(h2 ^ c, 1597334677); }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36) + str.length.toString(36);
+}
+// بتلف على كل النصوص جوه الكائن وتبدلها (بتعدّل الكائن نفسه)
+function walkStr(o, fn) {
+  if (typeof o === 'string') return fn(o);
+  if (Array.isArray(o)) { for (let i = 0; i < o.length; i++) o[i] = walkStr(o[i], fn); return o; }
+  if (o && typeof o === 'object') { for (const k in o) o[k] = walkStr(o[k], fn); return o; }
+  return o;
+}
+function imgDb() {
+  if (!imgDbP) imgDbP = new Promise(res => {
+    try {
+      const r = indexedDB.open('amsport-img', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('img');
+      r.onsuccess = () => { IDB_OK = true; res(r.result); };
+      r.onerror = () => { IDB_OK = false; res(null); };
+    } catch (e) { IDB_OK = false; res(null); }
+  });
+  return imgDbP;
+}
+imgDb();
+async function idbPut(id, d) {
+  if (IDB_SAVED.has(id)) return;
+  const x = await imgDb(); if (!x) return;
+  try { const tx = x.transaction('img', 'readwrite'); tx.objectStore('img').put(d, id); tx.oncomplete = () => IDB_SAVED.add(id); } catch (e) {}
+}
+async function idbGet(id) {
+  const x = await imgDb(); if (!x) return null;
+  return new Promise(res => {
+    try { const r = x.transaction('img').objectStore('img').get(id); r.onsuccess = () => res(r.result || null); r.onerror = () => res(null); } catch (e) { res(null); }
+  });
+}
+// يرجّع الصور مكان أسمائها، واللي مش موجود بيتحمل في الخلفية
+function hydrate(o) {
+  return walkStr(o, v => {
+    if (typeof v !== 'string' || !v.startsWith(IMG_PRE)) return v;
+    const id = v.slice(IMG_PRE.length);
+    const d = IMG.get(id);
+    if (d) return d;
+    needImg(id);
+    return v;
+  });
+}
+let imgFetchT = null;
+function needImg(id) {
+  if (IMG_WAIT.has(id)) return;
+  const f = IMG_FAIL.get(id);
+  if (f && Date.now() - f < 30000) return;
+  IMG_WAIT.add(id);
+  clearTimeout(imgFetchT); imgFetchT = setTimeout(fetchMissingImgs, 0);
+}
+async function fetchMissingImgs() {
+  const ids = [...IMG_WAIT];
+  let got = 0;
+  await Promise.all(ids.map(async id => {
+    let d = await idbGet(id);
+    if (d) IDB_SAVED.add(id);
+    if (!d && typeof fdb !== 'undefined' && fdb) {
+      try { const doc = await fdb.collection('images').doc(id).get(); if (doc.exists) { d = (doc.data() || {}).d || null; IMG_KNOWN.add(id); if (d) idbPut(id, d); } } catch (e) {}
+    }
+    IMG_WAIT.delete(id);
+    if (d) { IMG.set(id, d); IMG_FAIL.delete(id); got++; } else IMG_FAIL.set(id, Date.now());
+  }));
+  if (got) { hydrate(db); if (!imgTyping()) render(); else imgRenderLater(); }
+}
+// مانعيدش رسم الصفحة والمستخدم بيكتب في خانة
+const imgTyping = () => { const a = document.activeElement; return !!a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA' || a.tagName === 'SELECT'); };
+function imgRenderLater() { setTimeout(() => { if (imgTyping()) imgRenderLater(); else render(); }, 1500); }
+// النسخة اللي بتتخزن (محلياً أو على السحاب): الصور الكبيرة بتتبدل بأسمائها
+function dehydrated(o, keep, onImg) {
+  return walkStr(JSON.parse(JSON.stringify(o)), v => {
+    if (!isBigImg(v) || (keep && keep.has(v))) return v;
+    const id = imgId(v);
+    if (!IMG.has(id)) IMG.set(id, v);
+    if (onImg) onImg(id, v);
+    return IMG_PRE + id;
+  });
+}
+// الحجم اللي البطولة هتاخده في وثيقتها على السحاب (من غير الصور اللي اتفصلت)
+const cloudSize = t => JSON.stringify(dehydrated(t || {}, REMOTE_INLINE[(t || {}).id])).length;
+// حفظ محلي: لو IndexedDB شغال الصور بتروح هناك، غير كده بتتحفظ زي الأول جوه البيانات
+function persistLocal() {
+  if (IDB_OK === null) { imgDb().then(persistLocal); return; }  // نستنى IndexedDB يفتح الأول
+  try {
+    const out = IDB_OK ? dehydrated(db, null, (id, v) => idbPut(id, v)) : db;
+    localStorage.setItem(KEY, JSON.stringify(out));
+  } catch (e) { console.warn('local save failed', e); }
+}
 let db = JSON.parse(localStorage.getItem(KEY) || '{"tournaments":[]}');
+hydrate(db);
 let view = { name: 'home' };
 let viewerMode = localStorage.getItem('am_viewer') === '1';
 // ===== اللغة: عربي وإنجليزي (الشاشات الأساسية، والباقي عربي لحد ما يتترجم) =====
@@ -1310,11 +1421,11 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 function save() {
   if (!canWrite()) {
     // المشاهد مش مشرف: نرجّع البيانات زي ما هي على السحاب
-    if (remoteTs) db.tournaments = clone(remoteTs);
+    if (remoteTs) db.tournaments = hydrate(clone(remoteTs));
     render();
     return notify('التعديل للمشرفين بس — سجّل دخول من فوق');
   }
-  localStorage.setItem(KEY, JSON.stringify(db));
+  persistLocal();
   if (fdb) pushCloud();
   pushDesigns();
   render();
@@ -1327,13 +1438,33 @@ function pushCloud() {
     if (!isMgr(t)) return;
     pushFees(t);
     const pub = feesSafe(t) ? stripFees(t) : stripFin(t);
-    const s = sig(pub);
+    // كل صورة بتترفع في وثيقة لوحدها، والبطولة بتشيل اسمها بس.
+    // الصور القديمة اللي لسه جوه البطولة على السحاب بنسيبها مكانها (المشرف الرئيسي بس هو اللي بينقلها)
+    const ups = [];
+    const out = IMG_CLOUD_OFF ? JSON.parse(JSON.stringify(pub))
+      : dehydrated(pub, isSuper() ? null : REMOTE_INLINE[t.id], (id, v) => { if (!IMG_KNOWN.has(id)) ups.push([id, v]); });
+    const s = sig(out);
     if (synced[t.id] === s) return;
     synced[t.id] = s;
-    col.doc(t.id).set(JSON.parse(s)).catch(err => {
-      delete synced[t.id];
-      notify('ما اتحفظش على السحاب: ' + err.message);
-    });
+    const imgCol = fdb.collection('images');
+    Promise.all(ups.map(([id, v]) => {
+      if (!IMG_UPPING.has(id)) IMG_UPPING.set(id, imgCol.doc(id).set({ d: v, at: Date.now() }).then(() => { IMG_KNOWN.add(id); IMG_UPPING.delete(id); }, e => { IMG_UPPING.delete(id); throw e; }));
+      return IMG_UPPING.get(id);
+    }))
+      .then(() => col.doc(t.id).set(JSON.parse(s)), err => {
+        // رفع الصورة اترفض (قواعد الأمان الجديدة لسه ما اتنشرتش): نرجع للطريقة القديمة عشان الحفظ ما يقفش
+        if (err && (err.code === 'permission-denied' || /permission/i.test(err.message || ''))) {
+          IMG_CLOUD_OFF = true;
+          if (synced[t.id] === s) delete synced[t.id];
+          notify('الصور اتحفظت جوه البطولة زي الأول. انشر قواعد الأمان الجديدة (firestore.rules) عشان كل صورة تتحفظ لوحدها');
+          return pushCloud();
+        }
+        throw err;
+      })
+      .catch(err => {
+        if (synced[t.id] === s) delete synced[t.id];
+        notify('ما اتحفظش على السحاب: ' + err.message);
+      });
   });
   Object.keys(synced).forEach(id => {
     if (!ids.has(id)) {
@@ -1359,6 +1490,7 @@ function initCloud() {
     if (isSuper()) watchRequests(); else unwatchRequests();
     // لو الكلاود كان فاضي وعندك بيانات محلية والمشرف دخل، نرفعها
     if (isAdmin() && lastSnapEmpty && db.tournaments.length) pushCloud();
+    if (isSuper() && Object.values(REMOTE_INLINE).some(x => x.size)) setTimeout(pushCloud, 1500);
     renderAuthBar(); render();
   });
   fdb.collection('tournaments').onSnapshot(snap => {
@@ -1370,11 +1502,20 @@ function initCloud() {
     }
     Object.keys(synced).forEach(k => delete synced[k]);
     const list = [];
-    snap.forEach(d => { const data = d.data(); list.push(data); synced[d.id] = sig(data); });
-    db.tournaments = list;
+    let inline = false;
+    snap.forEach(d => {
+      const data = d.data(); list.push(data); synced[d.id] = sig(data);
+      const keep = new Set();
+      walkStr(data, v => { if (isBigImg(v)) keep.add(v); else if (typeof v === 'string' && v.startsWith(IMG_PRE)) IMG_KNOWN.add(v.slice(IMG_PRE.length)); return v; });
+      REMOTE_INLINE[d.id] = keep;
+      if (keep.size) inline = true;
+    });
     remoteTs = clone(list);
+    db.tournaments = hydrate(list);
     db.tournaments.forEach(applyFees);
-    localStorage.setItem(KEY, JSON.stringify(db));
+    persistLocal();
+    // المشرف الرئيسي بينقل الصور القديمة من جوه البطولات لوثايق لوحدها مرة واحدة
+    if (inline && isSuper()) setTimeout(pushCloud, 1500);
     setConn(!snap.metadata.fromCache);
     render();
   }, err => { setConn(false); notify('مشكلة في الاتصال بالسحاب: ' + err.message); });
@@ -1871,7 +2012,7 @@ function copyT(tid) {
   ['matches', 'awards', 'honors', 'suspensions', 'posts', 'highlights', 'log', 'notices', 'blackout'].forEach(k => { copy[k] = []; });
   copy.teams = copy.teams.map(tm => { const c = { ...tm }; delete c.fees; delete c.fans; delete c.news; return c; });
   delete copy.fin;
-  if (JSON.stringify(copy).length > 900000) return notify('البطولة كبيرة قوي، امسح صور زيادة الأول وبعدين انسخها');
+  if (cloudSize(copy) > 900000) return notify('البطولة كبيرة قوي، امسح صور زيادة الأول وبعدين انسخها');
   closeModal();
   db.tournaments.push(copy);
   notify('البطولة اتنسخت  — ابدأ بالمباريات الجديدة', 'ok');
@@ -2877,8 +3018,9 @@ async function imgFrom(f, max, alpha, hq) {
   if (!f) return null;
   try {
     const url = await imgToData(f, max, alpha, hq);
-    // الداتا على Firestore ليها حد 1MB للمستند الواحد (البطولة كلها)
-    if (JSON.stringify(T() || {}).length + url.length > 900000) {
+    // كل صورة بتتحفظ في وثيقة لوحدها على السحاب (حدها 1MB)، والبطولة نفسها بتشيل اسم الصورة بس
+    if (url.length > 1000000) { notify('الصورة كبيرة قوي، اختار صورة أصغر'); return null; }
+    if ((IMG_CLOUD_OFF ? JSON.stringify(T() || {}).length + url.length : cloudSize(T()) + 40) > 900000) {
       notify('البطولة بقت كبيرة على السحاب. امسح صور قديمة أو اختار صور أصغر');
       return null;
     }
@@ -6149,7 +6291,7 @@ function watchDesigns() {
         if (dsgDirty()) return; // فيه تعديلات مش متحفظة، ما نكتبش فوقها
         db.designs = data;
         dsgBase = null;
-        localStorage.setItem(KEY, JSON.stringify(db));
+        persistLocal();
         render();
       } catch (e) {}
     }, () => {});
