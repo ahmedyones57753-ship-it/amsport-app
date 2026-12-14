@@ -949,7 +949,7 @@ const SFX = {
   win() { [523, 659, 784, 1047].forEach((f, i) => this.tone(f, 0.35, 'sine', 0.18, i * 0.13)); this.noise(1.0, 0.12, 0.5); },
   err() { this.tone(180, 0.2, 'square', 0.08); }
 };
-function snd(k) { if (!SFX.on) return; SFX.init(); SFX[k](); }
+function snd(k) { if (!SFX.on) return; try { SFX.init(); SFX[k](); } catch (e) { /* الصوت مش شرط للعمل: لو الجهاز مش بيدعمه نكمّل من غيره */ } }
 function toggleSfx() {
   SFX.on = !SFX.on;
   localStorage.setItem('amsport_sfx', SFX.on ? 'on' : 'off');
@@ -2374,10 +2374,17 @@ function addSponsor() {
 /* ---- مباريات: انسحاب وإنهاء وتشكيلة ---- */
 function toggleEnded(mid) {
   const m = T().matches.find(x => x.id === mid);
+  if (!m) return;
   if (!m.ended) {
     if (!isPlayed(m)) return notify('اكتب النتيجة الأول قبل ما تنهي المباراة');
-    accruePoss(m); m.ended = true; if (m.startedAt) m.endedAt = Date.now(); confetti(100); snd('whistle'); setTimeout(() => snd('win'), 700); notify('المباراة اتنهت ', 'ok');
-  } else if (m.forfeit) {
+    accruePoss(m); m.ended = true; if (m.startedAt) m.endedAt = Date.now();
+    // الحفظ الأول، عشان الإنهاء يتسجل حتى لو تأثيرات الصوت والكونفيتي وقفت على الجهاز
+    save();
+    try { confetti(100); snd('whistle'); setTimeout(() => snd('win'), 700); } catch (e) {}
+    notify('المباراة اتنهت', 'ok');
+    return;
+  }
+  if (m.forfeit) {
     m.forfeit = null; m.homeScore = null; m.awayScore = null; m.ended = false; reopenClock(m);
     notify('الانسحاب اتلغى، اكتب النتيجة من جديد', 'ok');
   } else {
