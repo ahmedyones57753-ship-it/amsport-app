@@ -1266,6 +1266,11 @@ header.ph{background:rgba(5,5,8,.82)!important;backdrop-filter:blur(14px);-webki
 .hero-banner.hb-custom::after{background:linear-gradient(90deg,rgba(5,5,8,.82) 0%,rgba(5,5,8,.45) 50%,rgba(5,5,8,.1) 100%),linear-gradient(0deg,rgba(5,5,8,.7),transparent 40%)!important}
 .hb-tools{position:absolute;top:10px;right:10px;z-index:3;display:flex;gap:6px}
 .hb-btn{display:inline-flex!important;flex-direction:row!important;align-items:center;gap:6px;padding:6px 11px;min-height:0;margin:0;border-radius:999px;background:rgba(5,5,8,.62);border:1px solid rgba(255,255,255,.22);color:#fff!important;font-size:12px;font-weight:800;cursor:pointer;box-shadow:none;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+/* مباشر الآن: خلفية بلون البطولة (نفس كارت البطولات) */
+.lv-card.lv-tint{border:1px solid color-mix(in srgb,var(--tb) 70%,rgba(255,255,255,.15))!important;background:radial-gradient(ellipse 34% 90% at 24% 50%,color-mix(in srgb,var(--tb) 75%,transparent),transparent 72%),linear-gradient(270deg,color-mix(in srgb,var(--tb) 42%,#08080d) 0%,color-mix(in srgb,var(--tb) 70%,#0a0a12) 55%,color-mix(in srgb,var(--tb) 35%,#07070b) 100%)!important;box-shadow:0 14px 30px -18px color-mix(in srgb,var(--tb) 80%,#000),inset 0 1px 0 rgba(255,255,255,.12)!important}
+.lv-card.lv-tint::before{background:linear-gradient(115deg,transparent 0 30%,rgba(255,255,255,.07) 30.5%,transparent 34%,transparent 40%,rgba(255,255,255,.05) 40.5%,transparent 43%),repeating-linear-gradient(115deg,transparent 0 9px,rgba(255,255,255,.018) 9px 10px)!important}
+.lv-card.lv-tint::after{display:none!important}
+.lv-card.lv-tint .lv-clock{background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.18)}
 </style>
 <body>
 <header class="ph">
@@ -3715,8 +3720,9 @@ const FT_TINT = ['#1d3fb8', '#6d1fb8', '#b70d2b', '#0e6b84'];
 const FT_BG = ['linear-gradient(135deg,#1d4ed8,#0b1020)', 'linear-gradient(135deg,#7e22ce,#11162E)', 'linear-gradient(135deg,#B70D2B,#241A3D)', 'linear-gradient(135deg,#0e7490,#08090D)'];
 const hmOpen = (t, m) => `view={name:'match',tid:'${t.id}',mid:'${m.id}'};render()`;
 function homeLiveCard(t, m) {
-  return `<div class="lv-card" role="button" tabindex="0" onclick="${hmOpen(t, m)}" title="${esc(t.name)}">
-    <div class="lv-art">${HM_STADIUM}</div>
+  // نفس لون كارت البطولة في صفحة البطولات بالظبط
+  const ti = Math.max(0, db.tournaments.indexOf(t));
+  return `<div class="lv-card lv-tint" role="button" tabindex="0" onclick="${hmOpen(t, m)}" title="${esc(t.name)}" style="--tb:${TL_TINT[ti % TL_TINT.length]}">
     <div class="lv-body">
       <div class="lv-team">${teamBadge(teamOf(t, m.homeTeamId))}<span>${esc(teamName(t, m.homeTeamId))}</span></div>
       <div class="lv-mid"><span class="lv-pill">مباشر<i class="ldot"></i></span><div class="lv-score">${scoreOf(m, 'home')}<i>-</i>${scoreOf(m, 'away')}</div><span class="lv-clock" data-sclock="${m.id}">${esc(shortClock(t, m))}</span></div>
