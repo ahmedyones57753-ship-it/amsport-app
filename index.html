@@ -2250,8 +2250,8 @@ function startMatch(mid) {
 function renderLiveBar() {
   const el = $('#livebar');
   if (!el) return;
-  // الرئيسية: اللوحة الحية متتخفيش هنا بس (بتفضل في الصفحات التانية)
-  if (view.name === 'overview') { el.classList.remove('show'); el.innerHTML = ''; return; }
+  // اللوحة الحية متعطلة في التطبيق كله (الكود فاضل لو احتجناه بعدين)
+  el.classList.remove('show'); el.innerHTML = ''; return;
   const canM = can('matches');
   const live = canM ? liveMatches() : [];
   const upcoming = canM ? upcomingMatches() : [];
