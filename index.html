@@ -3079,10 +3079,11 @@ function bottomNav() {
   const items = BOTTOM_NAV.map(([k, ic, l]) => `<button class="tabbtn ${view.tab === k ? 'on' : ''}" onclick="goTab('${k}')"><span class="bi">${ic}</span>${l}</button>`).join('');
   return `<nav class="bnav">${items}<button class="tabbtn" onclick="openMoreTabs()"><span class="bi"></span>المزيد</button></nav>`;
 }
-const GNAV = [['home', 'الرئيسية', 'home'], ['matches', 'المباريات', 'calendar'], ['tours', 'البطولات', 'trophy'], ['watch', 'المشاهدة', 'play'], ['account', 'حسابي', 'user']];
-const NAV_OF = { overview: 'home', fixtures: 'matches', home: 'tours', tournament: 'tours', match: 'tours', team: 'tours', player: 'tours', fan: 'tours', admins: 'tours', newT: 'tours', watch: 'watch', settings: 'account', designs: 'account', export: 'account', search: 'account' };
+const GNAV = [['home', 'الرئيسية', 'home'], ['matches', 'المباريات', 'calendar'], ['tours', 'البطولات', 'trophy'], ['more', 'المزيد', 'more'], ['account', 'حسابي', 'user']];
+const NAV_OF = { overview: 'home', fixtures: 'matches', home: 'tours', tournament: 'tours', match: 'tours', team: 'tours', player: 'tours', fan: 'tours', admins: 'tours', newT: 'tours', watch: 'more', settings: 'account', designs: 'account', export: 'account', search: 'account' };
 function goNav(k) {
   const to = { home: { name: 'overview' }, matches: { name: 'fixtures' }, tours: { name: 'home' }, watch: { name: 'watch' }, account: { name: 'settings' } }[k];
+  if (k === 'more') { snd('click'); return openMenu(); }
   if (!to) return;
   view = to; snd('click'); render();
 }
@@ -3217,6 +3218,7 @@ function openMenu() {
       <button class="ghost" onclick="closeModal();goSettings()">الإعدادات والحساب</button>
       <button class="ghost" onclick="closeModal();goSearch()">بحث</button>
       <button class="ghost" onclick="closeModal();openNotif()">الإشعارات</button>
+      <button class="ghost" onclick="closeModal();goNav('watch')">المشاهدة</button>
       <button class="ghost" onclick="toggleSfx();closeModal()">${SFX.on ? 'إيقاف الصوت' : 'تشغيل الصوت'}</button>
       ${canInst ? '<button onclick="closeModal();installApp()">ثبّت التطبيق</button>' : ''}
     </div>
