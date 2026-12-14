@@ -1286,6 +1286,37 @@ header.ph{background:rgba(5,5,8,.82)!important;backdrop-filter:blur(14px);-webki
 .lv-card.lv-tint::before{background:linear-gradient(115deg,transparent 0 30%,rgba(255,255,255,.07) 30.5%,transparent 34%,transparent 40%,rgba(255,255,255,.05) 40.5%,transparent 43%),repeating-linear-gradient(115deg,transparent 0 9px,rgba(255,255,255,.018) 9px 10px)!important}
 .lv-card.lv-tint::after{display:none!important}
 .lv-card.lv-tint .lv-clock{background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.18)}
+/* ===== شاشة القرعة (تصميم AM Sport) ===== */
+#modal .sheet.draw-sheet{position:relative;width:min(96vw,560px);max-height:94vh;overflow-y:auto;overflow-x:hidden;padding:18px 16px 22px;text-align:center;border-radius:22px;border:1px solid rgba(255,40,70,.35);
+ background:radial-gradient(60px 40px at 8% 18%,rgba(255,255,255,.55),transparent 70%),radial-gradient(60px 40px at 92% 18%,rgba(255,255,255,.55),transparent 70%),radial-gradient(160px 120px at 8% 18%,rgba(255,255,255,.12),transparent 70%),radial-gradient(160px 120px at 92% 18%,rgba(255,255,255,.12),transparent 70%),
+ radial-gradient(60px 40px at 6% 78%,rgba(255,255,255,.35),transparent 70%),radial-gradient(60px 40px at 94% 78%,rgba(255,255,255,.35),transparent 70%),
+ linear-gradient(118deg,transparent 0 4%,rgba(220,15,40,.75) 4% 7%,transparent 7%),linear-gradient(298deg,transparent 0 5%,rgba(220,15,40,.75) 5% 9%,transparent 9% 12%,rgba(220,15,40,.35) 12% 13%,transparent 13%),
+ radial-gradient(ellipse 80% 40% at 50% 55%,rgba(150,10,30,.35),transparent 70%),linear-gradient(180deg,#0b0a0e,#060608 60%,#0b0709)}
+.dr-x{position:absolute;top:10px;left:10px;z-index:5;width:34px;height:34px;min-height:0;padding:0;border-radius:50%;background:rgba(0,0,0,.5);border:1px solid rgba(255,255,255,.2);color:#fff;font-size:22px;line-height:1;box-shadow:none}
+.dr-logo .am-logo{font-size:30px;cursor:default}
+.dr-title{margin:10px auto 8px;display:inline-block;padding:10px 34px;transform:skewX(-14deg);border-radius:6px;background:linear-gradient(180deg,#1b1b20,#09090b);border:2px solid #ff2d4b;box-shadow:0 0 22px -4px rgba(255,30,60,.8),inset 0 0 18px rgba(255,30,60,.25)}
+.dr-title span{display:block;transform:skewX(14deg);font-size:clamp(19px,5.6vw,28px);font-weight:900;color:#fff;white-space:nowrap}
+.dr-sub{margin:4px 0 14px;font-size:13px;color:#e8e8ee;font-weight:700}
+.dr-wheel{position:relative;z-index:1;width:min(82vw,360px);margin:0 auto}
+.dr-wheel canvas{display:block;width:100%;aspect-ratio:1;border-radius:50%;box-shadow:0 0 34px -2px rgba(255,25,55,.75),0 0 80px -20px rgba(255,25,55,.6)}
+.dr-ptr{position:absolute;top:-10px;left:50%;z-index:3;width:34px;height:34px;margin-left:-17px;background:linear-gradient(180deg,#ff5a6f,#c40d27);clip-path:polygon(0 0,100% 0,50% 100%);filter:drop-shadow(0 2px 6px rgba(255,30,60,.9))}
+.dr-ptr::before{content:"";position:absolute;inset:3px 6px 9px;background:linear-gradient(180deg,rgba(255,255,255,.55),transparent);clip-path:polygon(0 0,100% 0,50% 100%)}
+.dr-hub{position:absolute;left:50%;top:50%;width:27%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:.95;font-style:italic;font-weight:900;transform-origin:center;background:radial-gradient(circle at 50% 35%,#2a2a30,#08080a 70%);border:4px solid #d8d9de;box-shadow:0 0 0 3px #ff2140,0 0 22px rgba(255,30,60,.7)}
+.dr-hub b{color:#ff2b47;font-size:clamp(20px,6vw,30px)}
+.dr-hub i{color:#fff;font-size:clamp(17px,5vw,26px)}
+.dr-stand{width:min(92vw,420px);height:46px;margin:-26px auto 0;border-radius:50%;background:radial-gradient(ellipse at 50% 40%,#2a0b12,#0a0a0c 70%);border:3px solid #c9cacf;box-shadow:0 0 0 4px #b10d25,0 0 30px rgba(255,30,60,.6),inset 0 6px 14px rgba(255,40,70,.35);position:relative;z-index:0}
+.dr-res{margin:12px auto 0;display:inline-block;min-width:120px;padding:4px 16px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.15);font-weight:900;font-size:16px;color:#fff}
+.dr-spin{display:flex!important;align-items:center;justify-content:center;gap:10px;width:min(84vw,380px);margin:12px auto 0;padding:14px 18px;border-radius:999px;font-size:18px;font-weight:900;color:#fff;background:linear-gradient(180deg,#f0213f,#a50c22);border:2px solid #ff4d66;box-shadow:0 0 24px -4px rgba(255,30,60,.85),inset 0 2px 0 rgba(255,255,255,.25)}
+.dr-spin:disabled{opacity:.45;box-shadow:none}
+.dr-sec{display:flex;align-items:center;gap:10px;margin:22px 0 14px}
+.dr-sec::before,.dr-sec::after{content:"";flex:1;height:2px;background:linear-gradient(90deg,transparent,#ff2140)}
+.dr-sec::after{background:linear-gradient(270deg,transparent,#ff2140)}
+.dr-sec span{padding:7px 26px;transform:skewX(-14deg);background:linear-gradient(180deg,#1b1b20,#09090b);border:2px solid #ff2d4b;border-radius:5px;font-weight:900;font-size:18px;box-shadow:0 0 16px -4px rgba(255,30,60,.8)}
+.dr-half .dr-clip{width:100%;aspect-ratio:2/1;overflow:hidden;border-radius:999px 999px 0 0}
+.dr-half canvas{box-shadow:none}
+.dr-half{filter:drop-shadow(0 0 22px rgba(255,25,55,.55))}
+.dr-trophy{position:absolute;left:50%;bottom:-6px;width:19%;transform:translateX(-50%);filter:drop-shadow(0 6px 14px rgba(0,0,0,.8)) drop-shadow(0 0 10px rgba(255,30,60,.5))}
+.dr-trophy svg{display:block;width:100%}
 </style>
 <body>
 <header class="ph">
@@ -1360,6 +1391,7 @@ const ICONS = {
   monitor: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',
   logout: '<path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4"/><path d="M10 8l-4 4 4 4M6 12h10"/>',
   login: '<path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4"/><path d="M10 8l4 4-4 4M4 12h10"/>',
+  refresh: '<path d="M20 11a8 8 0 0 0-14.7-4.4L3 9"/><path d="M3 4v5h5"/><path d="M4 13a8 8 0 0 0 14.7 4.4L21 15"/><path d="M21 20v-5h-5"/>',
   ball: '<circle cx="12" cy="12" r="9"/><path d="m12 7 4 3-1.5 4.5h-5L8 10z"/><path d="M12 3v4M16 10l4.5-1.5M14.5 14.5 17 19M9.5 14.5 7 19M8 10 3.5 8.5"/>'
 };
 const svgI = n => `<span class="ico-s">${ico(n, 20)}</span>`;
@@ -2329,47 +2361,104 @@ function reopenGroups() {
 }
 function pickSlot(g, s, teamId) { if (teamId) setSlot(teamId, g, s); }
 
-/* ---- قرعة: عجلة للفرق وعجلة للمجموعات ---- */
+/* ---- قرعة: عجلة للفرق وعجلة للمجموعات (تصميم AM Sport: أحمر وأسود بإطار فضي) ---- */
 const PALETTE = ['#e11d1d', '#ffb020', '#22c55e', '#3b82f6', '#a855f7', '#14b8a6', '#f97316', '#ec4899'];
 const WHEEL = { team: null, group: null };
+const WHEEL_IMG = {};
 const teamsLeft = t => t.teams.filter(x => !x.groupId);
 const groupsOpen = t => groupLetters(t).filter(g => t.teams.filter(x => x.groupId === g).length < slotsPer(t));
 function wheelSegs(kind) {
   const t = T();
-  if (kind === 'team') return teamsLeft(t).map(x => ({ id: x.id, label: x.name, color: x.color || '#666' }));
-  return groupsOpen(t).map((g, i) => ({ id: g, label: 'مجموعة ' + g, color: PALETTE[i % PALETTE.length] }));
+  if (kind === 'team') return teamsLeft(t).map(x => ({ id: x.id, label: x.name, logo: x.logo || '' }));
+  return groupsOpen(t).map(g => ({ id: g, label: 'مجموعة ' + g, grp: true }));
 }
 const wheelIdx = (n, rot) => {
   const a = (((-Math.PI / 2 - rot) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
   return Math.min(n - 1, Math.floor(a / (2 * Math.PI / n)));
 };
+function wheelLogo(src, kind) {
+  if (!src || !src.startsWith('data:image')) return null;
+  let im = WHEEL_IMG[src];
+  if (!im) { im = WHEEL_IMG[src] = new Image(); im.onload = () => wheelDraw(kind); im.src = src; }
+  return im.complete && im.naturalWidth ? im : null;
+}
+// أيقونات بسيطة بالأبيض: درع للفريق اللي ملوش لوجو، وناس للمجموعة
+function wheelIcon(c, type, x, y, s) {
+  c.save(); c.translate(x, y); c.scale(s / 24, s / 24); c.translate(-12, -12);
+  c.strokeStyle = '#fff'; c.lineWidth = 1.7; c.lineJoin = 'round'; c.lineCap = 'round';
+  if (type === 'grp') {
+    c.beginPath(); c.arc(12, 8, 3.4, 0, 7); c.stroke();
+    c.beginPath(); c.arc(5.5, 10, 2.6, 0, 7); c.stroke();
+    c.beginPath(); c.arc(18.5, 10, 2.6, 0, 7); c.stroke();
+    c.beginPath(); c.moveTo(6, 20); c.quadraticCurveTo(6, 13.5, 12, 13.5); c.quadraticCurveTo(18, 13.5, 18, 20); c.closePath(); c.stroke();
+    c.beginPath(); c.moveTo(1.5, 18); c.quadraticCurveTo(1.5, 14, 4.5, 13.6); c.stroke();
+    c.beginPath(); c.moveTo(22.5, 18); c.quadraticCurveTo(22.5, 14, 19.5, 13.6); c.stroke();
+  } else {
+    c.beginPath(); c.moveTo(12, 2); c.lineTo(20, 5); c.lineTo(20, 12); c.quadraticCurveTo(20, 18.5, 12, 22); c.quadraticCurveTo(4, 18.5, 4, 12); c.lineTo(4, 5); c.closePath(); c.stroke();
+    c.beginPath(); c.arc(12, 11.5, 3.6, 0, 7); c.stroke();
+  }
+  c.restore();
+}
 function wheelDraw(kind) {
   const cv = $(kind === 'team' ? '#wheelT' : '#wheelG'), st = WHEEL[kind];
   if (!cv || !st) return;
-  const c = cv.getContext('2d'), R = cv.width / 2, segs = wheelSegs(kind), n = segs.length;
-  c.clearRect(0, 0, cv.width, cv.height);
-  if (n) {
-    const seg = 2 * Math.PI / n;
-    segs.forEach((s, i) => {
-      const a0 = i * seg + st.rot, a1 = a0 + seg;
-      c.beginPath(); c.moveTo(R, R); c.arc(R, R, R - 6, a0, a1); c.closePath();
-      c.fillStyle = s.color; c.fill();
-      c.strokeStyle = '#0b0b0d'; c.lineWidth = 3; c.stroke();
-      c.save(); c.translate(R, R); c.rotate(a0 + seg / 2);
-      c.fillStyle = '#fff'; c.font = '900 14px Cairo, Tahoma, sans-serif'; c.textAlign = 'right'; c.textBaseline = 'middle';
-      c.fillText(s.label.slice(0, 13), R - 22, 0); c.restore();
+  const dpr = Math.min(3, window.devicePixelRatio || 1), css = cv.clientWidth || 320;
+  if (cv.width !== Math.round(css * dpr)) { cv.width = Math.round(css * dpr); cv.height = cv.width; }
+  const c = cv.getContext('2d'), W = cv.width, R = W / 2, segs = wheelSegs(kind), n = segs.length;
+  c.clearRect(0, 0, W, W);
+  const rim = R * 0.075, rIn = R - rim - R * 0.02;
+  // الإطار الفضي
+  const g = c.createLinearGradient(0, 0, W, W);
+  g.addColorStop(0, '#fdfdfd'); g.addColorStop(.3, '#8d8f96'); g.addColorStop(.55, '#f1f1f3'); g.addColorStop(.8, '#6c6e75'); g.addColorStop(1, '#d9d9dd');
+  c.beginPath(); c.arc(R, R, R - R * 0.01, 0, 2 * Math.PI); c.fillStyle = g; c.fill();
+  c.beginPath(); c.arc(R, R, R - rim, 0, 2 * Math.PI); c.fillStyle = '#ff1f3d'; c.fill();
+  c.beginPath(); c.arc(R, R, rIn, 0, 2 * Math.PI); c.fillStyle = '#0d0d10'; c.fill();
+  if (!n) return;
+  const seg = 2 * Math.PI / n;
+  segs.forEach((s, i) => {
+    const a0 = i * seg + st.rot, a1 = a0 + seg;
+    const red = n % 2 && i === n - 1 ? 2 : i % 2 === 0 ? 1 : 0;
+    const gr = c.createRadialGradient(R, R, rIn * 0.2, R, R, rIn);
+    if (red === 1) { gr.addColorStop(0, '#ff3a52'); gr.addColorStop(.6, '#d0102c'); gr.addColorStop(1, '#8e0a1d'); }
+    else if (red === 2) { gr.addColorStop(0, '#8e1426'); gr.addColorStop(1, '#4a0912'); }
+    else { gr.addColorStop(0, '#2a2a31'); gr.addColorStop(.7, '#17171c'); gr.addColorStop(1, '#0c0c0f'); }
+    c.beginPath(); c.moveTo(R, R); c.arc(R, R, rIn, a0, a1); c.closePath(); c.fillStyle = gr; c.fill();
+    c.strokeStyle = 'rgba(220,220,228,.55)'; c.lineWidth = Math.max(1, R * 0.008); c.stroke();
+    // الأيقونة والاسم عدل (مش مايلين) في نص الشريحة
+    const am = a0 + seg / 2, rr = rIn * (kind === 'group' ? 0.74 : n > 10 ? 0.7 : 0.64), cx = R + Math.cos(am) * rr, cy = R + Math.sin(am) * rr;
+    const fs = Math.max(R * 0.05, Math.min(R * 0.085, R * 0.62 / Math.max(4, n) * 0.9 + R * 0.03));
+    const ic = fs * 2.1;
+    const im = s.grp ? null : wheelLogo(s.logo, kind);
+    if (im) { const k = Math.min(ic / im.naturalWidth, ic / im.naturalHeight); c.drawImage(im, cx - im.naturalWidth * k / 2, cy - ic * 0.95 + (ic - im.naturalHeight * k) / 2, im.naturalWidth * k, im.naturalHeight * k); }
+    else wheelIcon(c, s.grp ? 'grp' : 'team', cx, cy - ic * 0.45, ic * 0.85);
+    c.save(); c.fillStyle = '#fff'; c.font = `900 ${fs}px CairoLocal, Cairo, Tahoma, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.shadowColor = 'rgba(0,0,0,.6)'; c.shadowBlur = fs * 0.4;
+    const maxW = Math.min(2 * rr * Math.sin(seg / 2) * 1.08, rIn * 0.66);
+    const fit = x => { let y = x; while (y.length > 3 && c.measureText(y).width > maxW) y = y.slice(0, -1); return y === x ? y : y + '…'; };
+    let lines = [s.label];
+    // الاسم الطويل بيتقسم على سطرين بدل ما يتقص
+    if (c.measureText(s.label).width > maxW && s.label.includes(' ')) {
+      const w = s.label.split(' '); let best = 1, bd = 1e9;
+      for (let k = 1; k < w.length; k++) { const d = Math.abs(c.measureText(w.slice(0, k).join(' ')).width - c.measureText(w.slice(k).join(' ')).width); if (d < bd) { bd = d; best = k; } }
+      lines = [w.slice(0, best).join(' '), w.slice(best).join(' ')];
+    }
+    lines.forEach((ln, j) => {
+      const k = Math.max(0.6, Math.min(1, maxW / c.measureText(ln).width));
+      c.font = `900 ${fs * k}px CairoLocal, Cairo, Tahoma, sans-serif`;
+      c.fillText(fit(ln), cx, cy + fs * 0.75 + j * fs * 1.1);
+      c.font = `900 ${fs}px CairoLocal, Cairo, Tahoma, sans-serif`;
     });
-  } else {
-    c.beginPath(); c.arc(R, R, R - 6, 0, 2 * Math.PI); c.fillStyle = '#1c1c21'; c.fill();
-  }
-  c.beginPath(); c.arc(R, R, 16, 0, 2 * Math.PI); c.fillStyle = '#0b0b0d'; c.fill();
-  c.beginPath(); c.moveTo(R - 11, 0); c.lineTo(R + 11, 0); c.lineTo(R, 22); c.closePath();
-  c.fillStyle = '#ffb020'; c.fill();
+    c.restore();
+  });
+  // لمعة خفيفة فوق
+  const sh = c.createLinearGradient(0, 0, 0, W); sh.addColorStop(0, 'rgba(255,255,255,.10)'); sh.addColorStop(.45, 'rgba(255,255,255,0)');
+  c.beginPath(); c.arc(R, R, rIn, 0, 2 * Math.PI); c.fillStyle = sh; c.fill();
 }
 function wheelDrawAll() {
   wheelDraw('team'); wheelDraw('group');
   const g = $('#spinG'); if (g) g.disabled = !WHEEL.team || !WHEEL.team.winner || WHEEL.group.spinning;
 }
+const DRAW_TROPHY = `<svg viewBox="0 0 120 130" aria-hidden="true"><defs><linearGradient id="dtS" x1="0" x2="1"><stop offset="0" stop-color="#7c7e85"/><stop offset=".35" stop-color="#f7f7f9"/><stop offset=".6" stop-color="#b9bbc2"/><stop offset="1" stop-color="#5d5f66"/></linearGradient></defs><path d="M30 10h60v28c0 20-13 34-30 34S30 58 30 38z" fill="url(#dtS)"/><path d="M30 18H14v8c0 12 8 20 18 21M90 18h16v8c0 12-8 20-18 21" fill="none" stroke="url(#dtS)" stroke-width="6"/><path d="M52 72h16l4 22H48z" fill="url(#dtS)"/><rect x="36" y="94" width="48" height="10" rx="2" fill="url(#dtS)"/><rect x="28" y="104" width="64" height="16" rx="3" fill="#1b1b20" stroke="url(#dtS)" stroke-width="3"/><text x="60" y="44" text-anchor="middle" font-family="CairoLocal,Cairo,Arial" font-weight="900" font-style="italic" font-size="17" fill="#e11d33">AM</text><text x="60" y="60" text-anchor="middle" font-family="CairoLocal,Cairo,Arial" font-weight="900" font-style="italic" font-size="13" fill="#111">Sport</text></svg>`;
 function openDraw() {
   const t = T();
   if (!t) return;
@@ -2377,26 +2466,31 @@ function openDraw() {
   if (!teamsLeft(t).length) return notify('كل الفرق اتوزعت خلاص');
   if (!groupsOpen(t).length) return notify('مفيش خانات فاضية');
   WHEEL.team = { rot: 0, spinning: false, last: -1, winner: null };
-  WHEEL.group = { rot: 0, spinning: false, last: -1, winner: null };
-  $('#modal').innerHTML = `<div class="sheet wide" style="text-align:center">
-    <h2>توزيع إلكتروني للمجموعات</h2>
-    <p class="muted">العجلة الأولى تختار الفريق، والتانية تختار المجموعة. الفريق بيتحط في أول خانة فاضية في المجموعة اللي طلعت.</p>
-    <div class="wheels">
-      <div class="wcol">
-        <canvas id="wheelT" width="260" height="260"></canvas>
-        <button id="spinT" onclick="spinWheel('team')">لف عجلة الفرق</button>
-        <div id="resT" class="wres">—</div>
-      </div>
-      <div class="wcol">
-        <canvas id="wheelG" width="260" height="260"></canvas>
-        <button id="spinG" disabled onclick="spinWheel('group')">لف عجلة المجموعات</button>
-        <div id="resG" class="wres">—</div>
-      </div>
+  { const ng = groupsOpen(t).length; WHEEL.group = { rot: -Math.PI / 2 - Math.PI / ng, spinning: false, last: -1, winner: null }; }
+  $('#modal').innerHTML = `<div class="sheet draw-sheet">
+    <button class="dr-x" onclick="closeModal()" aria-label="إغلاق">×</button>
+    <div class="dr-logo"><span class="am-logo"><b>AM</b><i>Sport</i></span></div>
+    <div class="dr-title"><span>توزيع إلكتروني للمجموعات</span></div>
+    <p class="dr-sub">العجلة الأولى لاختيار الفريق، والتانية لتحديد المجموعة اللي هينضم ليها</p>
+    <div class="dr-wheel">
+      <i class="dr-ptr"></i>
+      <canvas id="wheelT"></canvas>
+      <div class="dr-hub"><b>AM</b><i>Sport</i></div>
     </div>
-    <div class="row" style="justify-content:center"><button class="ghost" onclick="closeModal()">إغلاق</button></div>
+    <div class="dr-stand"></div>
+    <div id="resT" class="dr-res">—</div>
+    <button id="spinT" class="dr-spin" onclick="spinWheel('team')">${ico('refresh', 20)} لف عجلة الفرق</button>
+    <div class="dr-sec"><span>تحديد المجموعات</span></div>
+    <div class="dr-wheel dr-half">
+      <i class="dr-ptr"></i>
+      <div class="dr-clip"><canvas id="wheelG"></canvas></div>
+      <div class="dr-trophy">${DRAW_TROPHY}</div>
+    </div>
+    <div id="resG" class="dr-res">—</div>
+    <button id="spinG" class="dr-spin" disabled onclick="spinWheel('group')">${ico('refresh', 20)} لف عجلة المجموعات</button>
   </div>`;
   $('#modal').classList.add('show');
-  wheelDrawAll();
+  requestAnimationFrame(wheelDrawAll);
 }
 function spinWheel(kind) {
   const st = WHEEL[kind], segs = wheelSegs(kind);
