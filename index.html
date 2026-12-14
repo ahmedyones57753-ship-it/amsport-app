@@ -468,6 +468,8 @@ header{background:rgba(10,4,5,.7);backdrop-filter:blur(12px);-webkit-backdrop-fi
 @keyframes liveGlowPulse{0%,100%{box-shadow:inset 3px 0 0 var(--red2),0 0 14px -10px rgba(200,16,46,.6)}50%{box-shadow:inset 3px 0 0 var(--red2),0 0 26px -8px rgba(200,16,46,.9)}}
 .mc.live{animation:liveGlowPulse 2.4s ease-in-out infinite}
 @media (prefers-reduced-motion: reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+.wa-btn{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;flex:0 0 40px;border-radius:50%;background:rgba(37,211,102,.12);border:1px solid rgba(37,211,102,.45);text-decoration:none}
+.wa-btn:active{transform:scale(.93)}
 </style>
 </head>
 <body>
@@ -2654,10 +2656,9 @@ function tournamentView() {
   <div class="row" style="justify-content:space-between;margin-bottom:6px">
     <button class="ghost nav" onclick="back()">→ البطولات</button>
   </div>
-  ${waBtn(t)}
   <div class="thero">
     ${t.logo ? `<img class="tlogo" src="${esc(t.logo)}" alt="">` : `<div class="tlogo tlogo-ph">${ico('trophy', 40)}</div>`}
-    <div style="min-width:0;flex:1"><div class="thero-name">${esc(t.name)}</div><div class="muted" style="font-size:13px">${esc(t.season || '')}</div>
+    <div style="min-width:0;flex:1"><div class="row" style="justify-content:space-between;align-items:flex-start;flex-wrap:nowrap;gap:8px"><div class="thero-name" style="color:#FFFFFF;min-width:0">${esc(t.name)}</div>${waBtn(t)}</div><div class="muted" style="font-size:13px">${esc(t.season || '')}</div>
       ${can('tournament') ? `<label class="filebtn" style="margin-top:6px"> تغيير اللوجو<input type="file" accept="image/*" onchange="setTourLogo(this)" style="display:none"></label>` : ''}</div>
   </div>
   ${ticker(t)}
@@ -3667,7 +3668,7 @@ function waBtn(t) {
   const c = ((t.settings && t.settings.contact) || '').replace(/\D/g, '');
   if (!c) return '';
   const num = c.startsWith('0') ? '20' + c.slice(1) : c;
-  return `<a class="ghost" href="https://wa.me/${num}" target="_blank" rel="noopener" style="text-decoration:none;display:inline-block;margin-bottom:8px"><svg width="18" height="18" viewBox="0 0 24 24" fill="#25D366" aria-hidden="true" style="vertical-align:middle;margin-left:4px"><path d="M20.5 3.5A11.8 11.8 0 0 0 12 0C5.5 0 .2 5.3.2 11.8c0 2.1.5 4.1 1.6 5.9L0 24l6.5-1.7a11.8 11.8 0 0 0 5.5 1.4c6.5 0 11.8-5.3 11.8-11.8 0-3.2-1.2-6.1-3.3-8.4zM12 21.7c-1.8 0-3.5-.5-5-1.4l-.4-.2-3.9 1 1-3.8-.2-.4a9.8 9.8 0 0 1-1.5-5.2C2 6.4 6.5 2 12 2s10 4.5 10 10-4.5 9.7-10 9.7zm5.5-7.4c-.3-.2-1.8-.9-2-1-.3-.1-.5-.1-.7.1-.2.3-.8 1-.9 1.2-.2.2-.3.2-.6.1-.3-.2-1.3-.5-2.4-1.5-.9-.8-1.5-1.8-1.7-2.1-.2-.3 0-.5.1-.6l.4-.5c.1-.2.2-.3.3-.5.1-.2 0-.4 0-.5l-.9-2.2c-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.5s1.1 2.9 1.2 3.1c.1.2 2.1 3.2 5.1 4.5.7.3 1.3.5 1.7.6.7.2 1.4.2 1.9.1.6-.1 1.8-.7 2-1.4.3-.7.3-1.3.2-1.4-.1-.2-.3-.3-.6-.4z"/></svg> تواصل مع المنظم</a>`;
+  return `<a class="wa-btn" href="https://wa.me/${num}" target="_blank" rel="noopener" aria-label="تواصل مع المنظم" title="تواصل مع المنظم"><svg width="22" height="22" viewBox="0 0 24 24" fill="#25D366" aria-hidden="true"><path d="M20.5 3.5A11.8 11.8 0 0 0 12 0C5.5 0 .2 5.3.2 11.8c0 2.1.5 4.1 1.6 5.9L0 24l6.5-1.7a11.8 11.8 0 0 0 5.5 1.4c6.5 0 11.8-5.3 11.8-11.8 0-3.2-1.2-6.1-3.3-8.4zM12 21.7c-1.8 0-3.5-.5-5-1.4l-.4-.2-3.9 1 1-3.8-.2-.4a9.8 9.8 0 0 1-1.5-5.2C2 6.4 6.5 2 12 2s10 4.5 10 10-4.5 9.7-10 9.7zm5.5-7.4c-.3-.2-1.8-.9-2-1-.3-.1-.5-.1-.7.1-.2.3-.8 1-.9 1.2-.2.2-.3.2-.6.1-.3-.2-1.3-.5-2.4-1.5-.9-.8-1.5-1.8-1.7-2.1-.2-.3 0-.5.1-.6l.4-.5c.1-.2.2-.3.3-.5.1-.2 0-.4 0-.5l-.9-2.2c-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.5s1.1 2.9 1.2 3.1c.1.2 2.1 3.2 5.1 4.5.7.3 1.3.5 1.7.6.7.2 1.4.2 1.9.1.6-.1 1.8-.7 2-1.4.3-.7.3-1.3.2-1.4-.1-.2-.3-.3-.6-.4z"/></svg></a>`;
 }
 function guideCard() {
   return `<div class="card sub" style="margin-bottom:12px"><h3 style="margin-top:0">أول مرة هنا؟</h3><ol style="line-height:2;padding-right:18px;margin:0"><li>ضيف الفرق من تبويب <b>الفرق</b>.</li><li>ضيف اللاعبين لكل فريق.</li><li>وزّع الفرق على المجموعات واعمل القرعة.</li><li>من تبويب <b>المباريات</b> أنشئ مباريات المجموعات.</li><li>سجل النتايج والأحداث من صفحة كل ماتش، والترتيب بيتحدث لوحده.</li></ol></div>`;
