@@ -3914,7 +3914,7 @@ function homeUpCard(t, m) {
 let REG = null;                 // بيانات الفورم اللي الفريق بيملاها
 const REGS = {};                // الطلبات اللي مستنية، لكل بطولة
 let regUnsub = null;
-const regLink = t => location.origin + location.pathname + '#reg=' + encodeURIComponent(t.id);
+const regLink = t => location.origin + location.pathname.replace(/index\.html$/, '') + '#reg=' + encodeURIComponent(t.id);
 function regInit(t) {
   if (REG && REG.tid === t.id) return;
   const n = Math.max(5, teamSizeOf(t));
