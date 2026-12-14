@@ -1260,6 +1260,12 @@ header.ph{background:rgba(5,5,8,.82)!important;backdrop-filter:blur(14px);-webki
 .player-stat-strip small{color:#d0d2de!important;font-size:12.5px!important;white-space:nowrap}
 @media (min-width:700px){.player-cover-info{min-height:470px!important;width:50%!important;padding:30px 28px 84px 10px!important}.player-cover-art{width:55%!important}.player-stat-strip{margin:-70px 24px 18px!important}.player-cover-info .player-rating{max-width:300px}}
 @media (max-width:360px){.player-cover-info{min-height:370px!important;width:54%!important}.player-stat-strip b{font-size:22px!important}}
+/* خلفية الرئيسية اللي المدير اختارها */
+.hero-banner.hb-custom .hb-art{width:100%!important;right:0;left:0;-webkit-mask-image:none!important;mask-image:none!important;opacity:1!important}
+.hero-banner.hb-custom .hb-art img{width:100%;height:100%;object-fit:cover;display:block}
+.hero-banner.hb-custom::after{background:linear-gradient(90deg,rgba(5,5,8,.82) 0%,rgba(5,5,8,.45) 50%,rgba(5,5,8,.1) 100%),linear-gradient(0deg,rgba(5,5,8,.7),transparent 40%)!important}
+.hb-tools{position:absolute;top:10px;right:10px;z-index:3;display:flex;gap:6px}
+.hb-btn{display:inline-flex!important;flex-direction:row!important;align-items:center;gap:6px;padding:6px 11px;min-height:0;margin:0;border-radius:999px;background:rgba(5,5,8,.62);border:1px solid rgba(255,255,255,.22);color:#fff!important;font-size:12px;font-weight:800;cursor:pointer;box-shadow:none;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 </style>
 <body>
 <header class="ph">
@@ -1655,6 +1661,7 @@ function initCloud() {
   fdb = firebase.firestore();
   fauth = firebase.auth();
   // نتأكد إن قواعد الأمان الجديدة (images) منشورة؛ لو لأ الصور بتفضل جوه البطولة زي الأول
+  watchHomeBg();
   fdb.collection('images').doc('_probe').get().then(() => { IMG_CLOUD_OFF = false; }, e => { if (e && (e.code === 'permission-denied' || /permission/i.test(e.message || ''))) IMG_CLOUD_OFF = true; });
   fauth.onAuthStateChanged(u => {
     // الجلسة المجهولة (anonymous) القديمة مش دخول مشرف، نعاملها كأنها مفيش دخول
@@ -3724,8 +3731,43 @@ function homeUpCard(t, m) {
     <div class="up-row">${side(m.homeTeamId)}<div class="up-mid"><small>${hmDay(m.kickoff)}</small><b>${hmTime(m.kickoff)}</b></div>${side(m.awayTeamId)}</div>
   </div>`;
 }
+// ===== خلفية "متابعة البطولات" في الرئيسية: المدير يختار صورتها =====
+// بتتحفظ على السحاب في images/home_banner (الكل يقدر يقراها)، ومحلياً على الجهاز
+let HOME_BG = (() => { try { return localStorage.getItem('am_home_bg') || ''; } catch (e) { return ''; } })();
+const canHomeBg = () => ADMIN() && (!CLOUD_ON || isSuper());
+function storeHomeBg(v) { HOME_BG = v || ''; try { if (HOME_BG) localStorage.setItem('am_home_bg', HOME_BG); else localStorage.removeItem('am_home_bg'); } catch (e) {} }
+function watchHomeBg() {
+  if (!CLOUD_ON || !fdb) return;
+  fdb.collection('images').doc('home_banner').onSnapshot(d => {
+    const v = d.exists ? ((d.data() || {}).d || '') : '';
+    if (v === HOME_BG) return;
+    storeHomeBg(v);
+    if (view.name === 'overview') render();
+  }, () => {});
+}
+async function setHomeBg(input) {
+  const f = input.files && input.files[0];
+  if (!f || !canHomeBg()) return;
+  let u;
+  try { u = await imgToData(f, 1600, false, true); if (u.length > 950000) u = await imgToData(f, 1100, false, true); }
+  catch (e) { return notify('الصورة ما اتقراتش، جرب صورة تانية'); }
+  if (u.length > 950000) return notify('الصورة كبيرة قوي، اختار صورة أصغر');
+  const old = HOME_BG;
+  storeHomeBg(u); render();
+  if (CLOUD_ON && fdb) {
+    fdb.collection('images').doc('home_banner').set({ d: u, at: Date.now() })
+      .then(() => notify('الخلفية اتغيرت ', 'ok'), e => { storeHomeBg(old); render(); notify('ما اتحفظتش على السحاب: ' + e.message); });
+  } else notify('الخلفية اتغيرت ', 'ok');
+}
+function resetHomeBg() {
+  if (!canHomeBg() || !confirm('ترجع للخلفية الأصلية؟')) return;
+  const old = HOME_BG;
+  storeHomeBg(''); render();
+  if (CLOUD_ON && fdb) fdb.collection('images').doc('home_banner').set({ d: '', at: Date.now() }).catch(e => { storeHomeBg(old); render(); notify('ما اتحفظش: ' + e.message); });
+}
 function overviewView() {
-  const live = liveMatches();
+  // مباشر الآن: الماتشات اللي اتبدأت ولسه ما خلصتش بس (الماتش اللي نتيجته متسجلة من غير ما يتبدأ مش مباشر)
+  const live = liveMatches().filter(({ m }) => m.startedAt && !m.endedAt);
   const bd = $('#bellDot'); if (bd) bd.style.display = live.length ? 'block' : 'none';
   const up = upcomingMatches().sort((a, b) => (a.m.kickoff || '').localeCompare(b.m.kickoff || '')).slice(0, 8);
   const toursHtml = db.tournaments.map((t, i) => {
@@ -3774,7 +3816,7 @@ function overviewView() {
     </div>`;
   }).join('');
   return `
-  <section class="hero-banner"><div class="hb-art">${HM_STADIUM}</div><div class="hb-text"><h2>متابعة البطولات<br>والمباريات لحظة بلحظة</h2><span class="hb-line"></span></div></section>
+  <section class="hero-banner${HOME_BG ? ' hb-custom' : ''}"><div class="hb-art">${HOME_BG ? `<img src="${esc(HOME_BG)}" alt="">` : HM_STADIUM}</div>${canHomeBg() ? `<div class="hb-tools"><label class="hb-btn" title="تغيير الخلفية">${ico('camera', 16)}<span>تغيير الخلفية</span><input type="file" accept="image/*" onchange="setHomeBg(this)" style="display:none"></label>${HOME_BG ? `<button class="hb-btn" onclick="resetHomeBg()" title="رجوع للخلفية الأصلية">${ico('trash', 16)}</button>` : ''}</div>` : ''}<div class="hb-text"><h2>متابعة البطولات<br>والمباريات لحظة بلحظة</h2><span class="hb-line"></span></div></section>
   <div class="qcats">${HOME_CATS.map(([ic, l, k]) => `<div class="qcat" role="button" tabindex="0" onclick="homeQuick('${k}')">${ico(ic, 22)}<span>${l}</span></div>`).join('')}</div>
 
   <div class="sec-title">مباشر الآن</div>
