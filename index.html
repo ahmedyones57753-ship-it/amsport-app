@@ -1263,7 +1263,22 @@ header.ph{background:rgba(5,5,8,.82)!important;backdrop-filter:blur(14px);-webki
 /* خلفية الرئيسية اللي المدير اختارها */
 .hero-banner.hb-custom .hb-art{width:100%!important;right:0;left:0;-webkit-mask-image:none!important;mask-image:none!important;opacity:1!important}
 .hero-banner.hb-custom .hb-art img{width:100%;height:100%;object-fit:cover;display:block}
-.hero-banner.hb-custom::after{background:linear-gradient(90deg,rgba(5,5,8,.82) 0%,rgba(5,5,8,.45) 50%,rgba(5,5,8,.1) 100%),linear-gradient(0deg,rgba(5,5,8,.7),transparent 40%)!important}
+.hero-banner.hb-custom::after{display:none!important}
+.hero-banner.hb-custom{background:#050508!important}
+.hero-banner.hb-video{height:auto!important;aspect-ratio:16/9}
+.hb-media,.hb-media video,.hb-media iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block}
+.hb-media video{object-fit:cover}
+.hb-media iframe{pointer-events:none}
+.hb-wait{position:absolute;inset:0;display:grid;place-items:center}
+.hb-wait .spin{width:30px;height:30px;border-radius:50%;border:3px solid rgba(255,255,255,.2);border-top-color:var(--red2);animation:hbspin .9s linear infinite}
+@keyframes hbspin{to{transform:rotate(360deg)}}
+.hb-sheet h2{margin-top:0}
+.hb-opt{display:flex!important;flex-direction:row!important;align-items:flex-start;gap:12px;padding:12px;margin:0 0 8px;border-radius:14px;background:var(--surface2);border:1px solid rgba(255,255,255,.1);color:#fff;cursor:pointer}
+.hb-opt>svg{flex:0 0 auto;color:var(--red2);margin-top:2px}
+.hb-opt>span{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}
+.hb-opt b{font-size:15px}
+.hb-opt small{font-size:12px;color:var(--muted)}
+.hb-link{cursor:default}
 .hb-tools{position:absolute;top:10px;right:10px;z-index:3;display:flex;gap:6px}
 .hb-btn{display:inline-flex!important;flex-direction:row!important;align-items:center;gap:6px;padding:6px 11px;min-height:0;margin:0;border-radius:999px;background:rgba(5,5,8,.62);border:1px solid rgba(255,255,255,.22);color:#fff!important;font-size:12px;font-weight:800;cursor:pointer;box-shadow:none;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 /* مباشر الآن: خلفية بلون البطولة (نفس كارت البطولات) */
@@ -3547,6 +3562,7 @@ function render() {
   document.body.classList.toggle('ro', !ADMIN() && !PUBLIC_VIEWS.includes(view.name));
   app.classList.toggle('anim', animate);
   app.innerHTML = f();
+  if (view.name === 'overview') hbMount();
   countUp();
   renderLiveBar();
   document.querySelectorAll('.gnav').forEach(x => x.remove());
@@ -3737,11 +3753,18 @@ function homeUpCard(t, m) {
     <div class="up-row">${side(m.homeTeamId)}<div class="up-mid"><small>${hmDay(m.kickoff)}</small><b>${hmTime(m.kickoff)}</b></div>${side(m.awayTeamId)}</div>
   </div>`;
 }
-// ===== خلفية "متابعة البطولات" في الرئيسية: المدير يختار صورتها =====
-// بتتحفظ على السحاب في images/home_banner (الكل يقدر يقراها)، ومحلياً على الجهاز
+// ===== بانر الرئيسية: المدير يختار صورة أو فيديو (يرفعه أو يحط رابطه) =====
+// بيتحفظ على السحاب في images/home_banner (الكل يقدر يقراه)، ومحلياً على الجهاز.
+// d = صورة (data:image...) أو وصف فيديو JSON: {k:'vlink',url} رابط، {k:'vfile',id,n,mime} فيديو مرفوع مقسوم لأجزاء في images/hbv_<id>_<i>
 let HOME_BG = (() => { try { return localStorage.getItem('am_home_bg') || ''; } catch (e) { return ''; } })();
+const HB_CHUNK = 1000000, HB_MAX_MB = 15;
 const canHomeBg = () => ADMIN() && (!CLOUD_ON || isSuper());
 function storeHomeBg(v) { HOME_BG = v || ''; try { if (HOME_BG) localStorage.setItem('am_home_bg', HOME_BG); else localStorage.removeItem('am_home_bg'); } catch (e) {} }
+function hbInfo(v = HOME_BG) {
+  if (!v) return null;
+  if (v.startsWith('data:image/')) return { k: 'img', src: v };
+  try { const o = JSON.parse(v); return o && (o.k === 'vlink' || o.k === 'vfile') ? o : null; } catch (e) { return null; }
+}
 function watchHomeBg() {
   if (!CLOUD_ON || !fdb) return;
   fdb.collection('images').doc('home_banner').onSnapshot(d => {
@@ -3751,6 +3774,32 @@ function watchHomeBg() {
     if (view.name === 'overview') render();
   }, () => {});
 }
+// حفظ الاختيار الجديد (ولو فيه فيديو قديم مرفوع بنمسح أجزاءه)
+async function saveHomeBg(v, okMsg) {
+  const old = HOME_BG, oldI = hbInfo(old);
+  storeHomeBg(v); render();
+  if (!CLOUD_ON || !fdb) { notify(okMsg, 'ok'); return true; }
+  try {
+    await fdb.collection('images').doc('home_banner').set({ d: v, at: Date.now() });
+    notify(okMsg, 'ok');
+    if (oldI && oldI.k === 'vfile' && old !== v) for (let i = 0; i < oldI.n; i++) fdb.collection('images').doc(`hbv_${oldI.id}_${i}`).delete().catch(() => {});
+    return true;
+  } catch (e) { storeHomeBg(old); render(); notify('ما اتحفظش على السحاب: ' + e.message); return false; }
+}
+function openHomeBg() {
+  if (!canHomeBg()) return;
+  $('#modal').innerHTML = `<div class="sheet hb-sheet">
+    <h2>خلفية الرئيسية</h2>
+    <p class="muted" style="margin-top:0">الكلام بيتشال من على البانر، فخلي الكلام اللي عايزه جوه الصورة أو الفيديو نفسه.</p>
+    <label class="hb-opt">${ico('camera', 22)}<span><b>صورة</b><small>من الجهاز</small></span><input type="file" accept="image/*" onchange="closeModal();setHomeBg(this)" style="display:none"></label>
+    <label class="hb-opt">${ico('video', 22)}<span><b>فيديو من الجهاز</b><small>لحد ${HB_MAX_MB} ميجا · بيشتغل من غير صوت ويعيد نفسه</small></span><input type="file" accept="video/*" onchange="closeModal();setHomeVideo(this)" style="display:none"></label>
+    <div class="hb-opt hb-link">${ico('play', 22)}<span><b>رابط فيديو</b><small>يوتيوب أو فيسبوك أو رابط مباشر (mp4)</small>
+      <span class="row" style="margin-top:8px;gap:6px;flex-wrap:nowrap"><input id="hbUrl" dir="ltr" placeholder="https://..." style="flex:1;min-width:0"><button onclick="setHomeLink()">حفظ</button></span></span></div>
+    ${HOME_BG ? `<button class="ghost" style="width:100%;margin-top:8px" onclick="closeModal();resetHomeBg()">${ico('trash', 16)} رجوع للخلفية الأصلية</button>` : ''}
+    <button class="ghost" style="width:100%;margin-top:8px" onclick="closeModal()">إغلاق</button>
+  </div>`;
+  $('#modal').classList.add('show');
+}
 async function setHomeBg(input) {
   const f = input.files && input.files[0];
   if (!f || !canHomeBg()) return;
@@ -3758,18 +3807,98 @@ async function setHomeBg(input) {
   try { u = await imgToData(f, 1600, false, true); if (u.length > 950000) u = await imgToData(f, 1100, false, true); }
   catch (e) { return notify('الصورة ما اتقراتش، جرب صورة تانية'); }
   if (u.length > 950000) return notify('الصورة كبيرة قوي، اختار صورة أصغر');
-  const old = HOME_BG;
-  storeHomeBg(u); render();
+  saveHomeBg(u, 'الخلفية اتغيرت ');
+}
+function hbDirectVideo(u) { return /\.(mp4|webm|mov|m4v)(\?|#|$)/i.test(u); }
+function setHomeLink() {
+  const u = ($('#hbUrl') || {}).value ? $('#hbUrl').value.trim() : '';
+  if (!/^https?:\/\//i.test(u)) return notify('حط رابط صحيح بيبدأ بـ https://');
+  if (!embedUrl(u) && !hbDirectVideo(u)) return notify('الرابط لازم يكون يوتيوب أو فيسبوك أو فيديو مباشر (mp4)');
+  closeModal();
+  saveHomeBg(JSON.stringify({ k: 'vlink', url: u }), 'فيديو الخلفية اتحفظ ');
+}
+const readAsDataURL = f => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(f); });
+async function setHomeVideo(input) {
+  const f = input.files && input.files[0];
+  if (!f || !canHomeBg()) return;
+  if (f.size > HB_MAX_MB * 1024 * 1024) return notify(`الفيديو أكبر من ${HB_MAX_MB} ميجا. قصّره أو صغّر جودته، أو ارفعه على يوتيوب وحط الرابط`);
+  let data;
+  try { data = await readAsDataURL(f); } catch (e) { return notify('الفيديو ما اتقراش'); }
+  const comma = data.indexOf(','), b64 = data.slice(comma + 1);
+  const mime = (data.slice(5, data.indexOf(';')) || f.type || 'video/mp4');
+  const id = imgId(b64.slice(0, 200000) + b64.length);
+  const n = Math.ceil(b64.length / HB_CHUNK);
+  HB_VID[id] = URL.createObjectURL(f);
+  idbPut('hbv_' + id, { mime, b64 });
   if (CLOUD_ON && fdb) {
-    fdb.collection('images').doc('home_banner').set({ d: u, at: Date.now() })
-      .then(() => notify('الخلفية اتغيرت ', 'ok'), e => { storeHomeBg(old); render(); notify('ما اتحفظتش على السحاب: ' + e.message); });
-  } else notify('الخلفية اتغيرت ', 'ok');
+    try {
+      for (let i = 0; i < n; i++) {
+        notify(`جاري رفع الفيديو ${Math.round(i / n * 100)}%`);
+        await fdb.collection('images').doc(`hbv_${id}_${i}`).set({ d: b64.slice(i * HB_CHUNK, (i + 1) * HB_CHUNK), at: Date.now() });
+      }
+    } catch (e) { return notify('الفيديو ما اترفعش: ' + e.message); }
+  }
+  saveHomeBg(JSON.stringify({ k: 'vfile', id, n, mime }), 'فيديو الخلفية اتحفظ ');
 }
 function resetHomeBg() {
   if (!canHomeBg() || !confirm('ترجع للخلفية الأصلية؟')) return;
-  const old = HOME_BG;
-  storeHomeBg(''); render();
-  if (CLOUD_ON && fdb) fdb.collection('images').doc('home_banner').set({ d: '', at: Date.now() }).catch(e => { storeHomeBg(old); render(); notify('ما اتحفظش: ' + e.message); });
+  saveHomeBg('', 'رجعت الخلفية الأصلية');
+}
+// الفيديو المرفوع: من ذاكرة الجهاز لو موجود، غير كده بيتحمل أجزاءه مرة واحدة ويتحفظ على الجهاز
+const HB_VID = {}, HB_LOADING = {};
+async function hbLoadVideo(o) {
+  if (HB_VID[o.id] || HB_LOADING[o.id]) return;
+  HB_LOADING[o.id] = true;
+  try {
+    let rec = await idbGet('hbv_' + o.id);
+    if (!rec && CLOUD_ON && fdb) {
+      const parts = await Promise.all(Array.from({ length: o.n }, (_, i) => fdb.collection('images').doc(`hbv_${o.id}_${i}`).get().then(d => (d.data() || {}).d || '')));
+      if (parts.every(Boolean)) { rec = { mime: o.mime, b64: parts.join('') }; idbPut('hbv_' + o.id, rec); }
+    }
+    if (rec) {
+      const bin = atob(rec.b64), arr = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+      HB_VID[o.id] = URL.createObjectURL(new Blob([arr], { type: rec.mime || o.mime || 'video/mp4' }));
+      if (view.name === 'overview') hbMount(true);
+    }
+  } catch (e) {}
+  HB_LOADING[o.id] = false;
+}
+// عنصر الفيديو بيتعمل مرة واحدة ويتنقل بين الرسمات، عشان الفيديو ما يبدأش من الأول مع كل تحديث للصفحة
+let HB_NODE = null, HB_KEY = '';
+function hbMedia(o) {
+  if (o.k === 'vfile') {
+    const src = HB_VID[o.id];
+    if (!src) { hbLoadVideo(o); return null; }
+    return `<video src="${src}" autoplay muted loop playsinline preload="auto"></video>`;
+  }
+  const u = o.url;
+  if (hbDirectVideo(u)) return `<video src="${esc(u)}" autoplay muted loop playsinline preload="auto"></video>`;
+  const yt = ytId(u);
+  if (yt && /^[\w-]+$/.test(yt)) return `<iframe src="https://www.youtube.com/embed/${yt}?autoplay=1&mute=1&loop=1&playlist=${yt}&controls=0&playsinline=1&rel=0&modestbranding=1" allow="autoplay; encrypted-media; picture-in-picture" frameborder="0"></iframe>`;
+  const fb = embedUrl(u);
+  return fb ? `<iframe src="${esc(fb.replace('autoplay=true', 'autoplay=true&mute=true'))}" allow="autoplay; encrypted-media" frameborder="0"></iframe>` : null;
+}
+function hbMount(force) {
+  const slot = document.getElementById('hbMedia');
+  const o = hbInfo();
+  if (!slot || !o || o.k === 'img') return;
+  const key = HOME_BG + '|' + (o.k === 'vfile' ? (HB_VID[o.id] || '') : '');
+  if (force || key !== HB_KEY || !HB_NODE) {
+    const html = hbMedia(o);
+    HB_KEY = key;
+    if (!html) { HB_NODE = null; slot.innerHTML = '<div class="hb-wait"><i class="spin"></i></div>'; return; }
+    const box = document.createElement('div'); box.className = 'hb-media'; box.innerHTML = html; HB_NODE = box;
+  }
+  slot.innerHTML = ''; slot.appendChild(HB_NODE);
+  const v = HB_NODE.querySelector('video'); if (v) { v.muted = true; v.play().catch(() => {}); }
+}
+function homeBanner() {
+  const o = hbInfo();
+  const tools = canHomeBg() ? `<div class="hb-tools"><button class="hb-btn" onclick="openHomeBg()" title="تغيير الخلفية">${ico('camera', 16)}<span>تغيير الخلفية</span></button></div>` : '';
+  if (!o) return `<section class="hero-banner"><div class="hb-art">${HM_STADIUM}</div>${tools}<div class="hb-text"><h2>متابعة البطولات<br>والمباريات لحظة بلحظة</h2><span class="hb-line"></span></div></section>`;
+  if (o.k === 'img') return `<section class="hero-banner hb-custom"><div class="hb-art"><img src="${esc(o.src)}" alt=""></div>${tools}</section>`;
+  return `<section class="hero-banner hb-custom hb-video"><div class="hb-art" id="hbMedia"></div>${tools}</section>`;
 }
 function overviewView() {
   // مباشر الآن: الماتشات اللي اتبدأت ولسه ما خلصتش بس (الماتش اللي نتيجته متسجلة من غير ما يتبدأ مش مباشر)
@@ -3822,7 +3951,7 @@ function overviewView() {
     </div>`;
   }).join('');
   return `
-  <section class="hero-banner${HOME_BG ? ' hb-custom' : ''}"><div class="hb-art">${HOME_BG ? `<img src="${esc(HOME_BG)}" alt="">` : HM_STADIUM}</div>${canHomeBg() ? `<div class="hb-tools"><label class="hb-btn" title="تغيير الخلفية">${ico('camera', 16)}<span>تغيير الخلفية</span><input type="file" accept="image/*" onchange="setHomeBg(this)" style="display:none"></label>${HOME_BG ? `<button class="hb-btn" onclick="resetHomeBg()" title="رجوع للخلفية الأصلية">${ico('trash', 16)}</button>` : ''}</div>` : ''}<div class="hb-text"><h2>متابعة البطولات<br>والمباريات لحظة بلحظة</h2><span class="hb-line"></span></div></section>
+  ${homeBanner()}
   <div class="qcats">${HOME_CATS.map(([ic, l, k]) => `<div class="qcat" role="button" tabindex="0" onclick="homeQuick('${k}')">${ico(ic, 22)}<span>${l}</span></div>`).join('')}</div>
 
   <div class="sec-title">مباشر الآن</div>
