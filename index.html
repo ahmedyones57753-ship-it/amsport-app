@@ -1454,7 +1454,7 @@ function dehydrated(o, keep, onImg) {
   });
 }
 // الحجم اللي البطولة هتاخده في وثيقتها على السحاب (من غير الصور اللي اتفصلت)
-const cloudSize = t => JSON.stringify(dehydrated(t || {}, REMOTE_INLINE[(t || {}).id])).length;
+const cloudSize = t => JSON.stringify(dehydrated(t || {}, isSuper() ? null : REMOTE_INLINE[(t || {}).id])).length;
 // حفظ محلي: لو IndexedDB شغال الصور بتروح هناك، غير كده بتتحفظ زي الأول جوه البيانات
 function persistLocal() {
   if (IDB_OK === null) { imgDb().then(persistLocal); return; }  // نستنى IndexedDB يفتح الأول
@@ -1654,6 +1654,8 @@ function initCloud() {
   firebase.initializeApp(FIREBASE_CONFIG);
   fdb = firebase.firestore();
   fauth = firebase.auth();
+  // نتأكد إن قواعد الأمان الجديدة (images) منشورة؛ لو لأ الصور بتفضل جوه البطولة زي الأول
+  fdb.collection('images').doc('_probe').get().then(() => { IMG_CLOUD_OFF = false; }, e => { if (e && (e.code === 'permission-denied' || /permission/i.test(e.message || ''))) IMG_CLOUD_OFF = true; });
   fauth.onAuthStateChanged(u => {
     // الجلسة المجهولة (anonymous) القديمة مش دخول مشرف، نعاملها كأنها مفيش دخول
     cloudUser = (u && !u.isAnonymous) ? u : null; authChecked = true;
@@ -3208,13 +3210,19 @@ function imgToData(file, max, alpha, hq) {
 async function imgFrom(f, max, alpha, hq) {
   if (!f) return null;
   try {
-    const url = await imgToData(f, max, alpha, hq);
+    let url = await imgToData(f, max, alpha, hq);
     // كل صورة بتتحفظ في وثيقة لوحدها على السحاب (حدها 1MB)، والبطولة نفسها بتشيل اسم الصورة بس
     if (url.length > 1000000) { notify('الصورة كبيرة قوي، اختار صورة أصغر'); return null; }
-    if ((IMG_CLOUD_OFF ? JSON.stringify(T() || {}).length + url.length : cloudSize(T()) + 40) > 900000) {
-      notify('البطولة بقت كبيرة على السحاب. امسح صور قديمة أو اختار صور أصغر');
+    const t = T();
+    if (!CLOUD_ON || !t) return url;
+    const room = () => IMG_CLOUD_OFF ? 900000 - JSON.stringify(t).length : 900000 - cloudSize(t) - 40;
+    // لو الصور لسه بتتحفظ جوه البطولة والمساحة قربت تخلص: نصغّر الصورة لحد ما تدخل بدل ما نرفضها
+    if (IMG_CLOUD_OFF) { let m = max; while (url.length > room() && m > 160) { m = Math.round(m * 0.7); url = await imgToData(f, m, alpha, hq); } }
+    if ((IMG_CLOUD_OFF ? url.length : 0) > room() || room() < 0) {
+      notify(IMG_CLOUD_OFF ? 'مساحة البطولة على السحاب خلصت لأن الصور لسه متخزنة جواها. انشر قواعد الأمان الجديدة (firestore.rules) في Firebase وكل صورة هتتحفظ لوحدها والمساحة هتفضى' : 'البطولة بقت كبيرة على السحاب. امسح صور قديمة أو اختار صور أصغر');
       return null;
     }
+    if (IMG_CLOUD_OFF && url.length < 60000 && max > 300) notify('مساحة البطولة قربت تخلص، فالصورة اتصغّرت. انشر قواعد الأمان الجديدة عشان الصور تتحفظ بجودتها');
     return url;
   } catch (e) { notify('الصورة ما اتقراتش، جرب صورة تانية'); return null; }
 }
