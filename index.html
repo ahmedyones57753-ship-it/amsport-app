@@ -26,9 +26,9 @@
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800;900&display=swap" rel="stylesheet">
 <style>
 :root{
-  --red:#e11d1d; --red2:#ff4b3e; --bg:#0b0b0d; --surface:#141417; --surface2:#1c1c21;
-  --line:rgba(255,255,255,.07); --text:#f5f5f7; --muted:#8e8e98; --gold:#ffb020; --green:#22c55e;
-  --glow:0 0 0 1px rgba(225,29,29,.35), 0 10px 30px -10px rgba(225,29,29,.45);
+  --red:#C8102E; --red2:#F04452; --burgundy:#700D20; --bg:#080809; --surface:#111114; --surface2:#191719; --elev:#242024;
+  --line:rgba(255,255,255,.07); --text:#FFFFFF; --muted:#969196; --gold:#D7B46A; --green:#22C55E;
+  --glow:0 0 0 1px rgba(200,16,46,.35), 0 10px 30px -10px rgba(200,16,46,.45);
 }
 *{box-sizing:border-box}
 html,body{touch-action:pan-x pan-y;margin:0;background:radial-gradient(1200px 600px at 80% -10%,rgba(225,29,29,.18),transparent 60%),var(--bg);color:var(--text);font-family:'Cairo',Tahoma,Arial,sans-serif;min-height:100%}
@@ -375,9 +375,10 @@ img,video,canvas{max-width:100%;height:auto}
 
 /* ===== الهوية الجديدة: تدرج أحمر للخلفية، كروت مباريات، شارات الفرق، والشريط السفلي ===== */
 html{background:#070709}
-body{background:linear-gradient(180deg,#5c0d14 0%,#2a070b 16%,#120709 38%,#070709 100%) no-repeat;background-color:#070709;min-height:100vh}
+body{background:linear-gradient(180deg,#5a0c1e 0%,#2a0710 16%,#111114 40%,#080809 100%) no-repeat;background-color:#080809;min-height:100vh}
 header{background:rgba(10,4,5,.7);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid rgba(255,255,255,.06)}
-.tab-body{margin-bottom:104px}
+.tab-body{margin-bottom:16px}
+#app{padding-bottom:92px}
 .thero{display:flex;align-items:center;gap:12px;padding:14px;margin-bottom:12px;border-radius:20px;background:linear-gradient(135deg,rgba(225,29,29,.42),rgba(255,255,255,.03));border:1px solid rgba(255,255,255,.1)}
 .tlogo{width:64px;height:64px;border-radius:16px;object-fit:contain;background:#fff;flex:0 0 auto}
 .tlogo-ph{display:flex;align-items:center;justify-content:center;font-size:30px;background:rgba(0,0,0,.35)}
@@ -412,6 +413,29 @@ header{background:rgba(10,4,5,.7);backdrop-filter:blur(12px);-webkit-backdrop-fi
 .pl2{position:relative}
 .pbadges{position:absolute;top:-8px;right:-12px;display:flex;gap:2px;direction:ltr;z-index:4;pointer-events:none}
 .pbadges span{background:#0b0b0d;border:1px solid rgba(255,255,255,.22);border-radius:999px;font-size:10px;line-height:1;padding:3px 5px;box-shadow:0 2px 6px rgba(0,0,0,.6)}
+
+.gnav{position:fixed;left:0;right:0;bottom:0;z-index:60;display:grid;grid-template-columns:repeat(5,1fr);align-items:center;padding:8px 6px calc(8px + env(safe-area-inset-bottom,0px));background:rgba(8,8,9,.92);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-top:1px solid rgba(255,255,255,.06)}
+.gnav button{background:transparent;box-shadow:none;color:var(--muted);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:52px;margin:0;padding:6px 0;border-radius:14px;transform:none;font-size:11px;font-weight:700}
+.gnav button:hover,.gnav button:active{transform:none}
+.gnav button svg{transition:transform .2s}
+.gnav button:active svg{transform:scale(.9)}
+.gnav button span{display:none}
+.gnav button.on{color:var(--red2)}
+.gnav button.on svg{filter:drop-shadow(0 0 8px rgba(240,68,82,.7))}
+.gnav button.on span{display:block;color:var(--red2)}
+.sec-title{font-size:16px;font-weight:900;margin:16px 2px 8px;display:flex;align-items:center;gap:8px;color:var(--text)}
+.sec-title::before{content:"";width:18px;height:2px;background:var(--red2)}
+.ov-row{margin-bottom:6px}
+.ov-tour{font-size:12px;color:var(--muted);margin:0 4px 4px;font-weight:700}
+.ov-scroll{display:flex;gap:10px;overflow-x:auto;padding:2px 2px 8px;scrollbar-width:none}
+.ov-scroll::-webkit-scrollbar{display:none}
+.ov-card{min-width:170px;background:var(--surface2);border:1px solid var(--line);border-radius:18px;padding:14px;cursor:pointer;flex:0 0 auto}
+
+.ldot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--red2);box-shadow:0 0 0 0 rgba(240,68,82,.7);animation:ldotp 1.6s infinite;margin-inline-end:6px;vertical-align:middle}
+@keyframes ldotp{0%{box-shadow:0 0 0 0 rgba(240,68,82,.7)}70%{box-shadow:0 0 0 7px rgba(240,68,82,0)}100%{box-shadow:0 0 0 0 rgba(240,68,82,0)}}
+.mc.live{border-color:rgba(200,16,46,.6);box-shadow:inset 3px 0 0 var(--red2),0 0 24px -12px rgba(200,16,46,.7)}
+.tag.up{color:var(--gold);border-color:rgba(215,180,106,.45)}
+.tag.done{color:var(--muted)}
 </style>
 </head>
 <body>
@@ -420,9 +444,9 @@ header{background:rgba(10,4,5,.7);backdrop-filter:blur(12px);-webkit-backdrop-fi
   <div class="hbtns">
     <div id="authbar" class="row" style="gap:4px;margin:0"></div>
     <button class="ghost" id="install" style="display:none" onclick="installApp()">📲 ثبّت</button>
-    <button class="ghost" id="srchBtn" onclick="goSearch()" title="بحث" aria-label="بحث">🔎</button>
-    <button class="ghost" id="gear" onclick="goSettings()" title="الإعدادات" aria-label="الإعدادات">⚙</button>
-    <button class="ghost" id="mute" onclick="toggleSfx()" title="الصوت">🔊</button>
+    <button class="ghost" id="srchBtn" onclick="goSearch()" title="بحث" aria-label="بحث"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
+    <button class="ghost" id="gear" onclick="goSettings()" title="الإعدادات" aria-label="الإعدادات"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg></button>
+    <button class="ghost" id="mute" onclick="toggleSfx()" title="الصوت" aria-label="الصوت"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg></button>
   </div>
 </header>
 <canvas id="fx"></canvas>
@@ -436,6 +460,38 @@ header{background:rgba(10,4,5,.7);backdrop-filter:blur(12px);-webkit-backdrop-fi
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
 <script>
+// ===== الشريط السفلي الأساسي (5 أقسام) وأيقونات SVG خطية =====
+const ICONS = {
+  search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+  volume: '<path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/>',
+  volumeOff: '<path d="M11 5 6 9H3v6h3l5 4z"/><path d="m22 9-6 6M16 9l6 6"/>',
+  settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+  bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/>',
+  star: '<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2-4.5-4.4 6.2-.9z"/>',
+  shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
+  users: '<circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0"/><path d="M16 4a4 4 0 0 1 0 8M22 21a7 7 0 0 0-4-6.3"/>',
+  chart: '<path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/>',
+  video: '<rect x="2" y="6" width="14" height="12" rx="2"/><path d="m22 8-6 4 6 4z"/>',
+  newspaper: '<path d="M4 4h14v16H6a2 2 0 0 1-2-2z"/><path d="M18 9h2v9a2 2 0 0 1-2 2M8 8h6M8 12h6M8 16h6"/>',
+  award: '<circle cx="12" cy="9" r="6"/><path d="m8.5 14-1.5 7 5-2.5 5 2.5-1.5-7"/>',
+  camera: '<path d="M3 8h4l2-3h6l2 3h4v12H3z"/><circle cx="12" cy="13" r="4"/>',
+  wallet: '<rect x="3" y="6" width="18" height="14" rx="2"/><path d="M3 10h18M16 15h2"/>',
+  share: '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/>',
+  filter: '<path d="M3 5h18l-7 8v6l-4 2v-8z"/>',
+  more: '<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>',
+  menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
+  eye: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  lock: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+  pin: '<path d="M12 22s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/>',
+  clipboard: '<rect x="6" y="4" width="12" height="18" rx="2"/><path d="M9 4V3h6v1M9 12h6M9 16h4"/>',
+  home: '<path d="M3 10.5 12 3l9 7.5V21a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+  calendar: '<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+  trophy: '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3"/>',
+  play: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 9.5v5l4.5-2.5z"/>',
+  user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>'
+};
+const ico = (n, size = 22) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n] || ''}</svg>`;
+
 // الشاشة ثابتة: مفيش تكبير/تصغير بصابعين (ما عدا عارض الصور اللي ليه تكبيره الخاص)
 document.addEventListener('gesturestart', e => { if (!(e.target.closest && e.target.closest('#zoombox'))) e.preventDefault(); }, { passive: false });
 document.addEventListener('touchmove', e => { if (e.touches && e.touches.length > 1 && !(e.target.closest && e.target.closest('#zoombox'))) e.preventDefault(); }, { passive: false });
@@ -844,10 +900,10 @@ function snd(k) { if (!SFX.on) return; SFX.init(); SFX[k](); }
 function toggleSfx() {
   SFX.on = !SFX.on;
   localStorage.setItem('amsport_sfx', SFX.on ? 'on' : 'off');
-  $('#mute').textContent = SFX.on ? '🔊' : '🔇';
+  $('#mute').innerHTML = SFX.on ? ico('volume', 20) : ico('volumeOff', 20);
   if (SFX.on) snd('click');
 }
-$('#mute').textContent = SFX.on ? '🔊' : '🔇';
+$('#mute').innerHTML = SFX.on ? ico('volume', 20) : ico('volumeOff', 20);
 
 /* ================= Confetti ================= */
 const cv = document.getElementById('fx'), cx = cv.getContext('2d');
@@ -2421,15 +2477,17 @@ function render() {
   applyAccent(view.tid && view.name !== 'home' && view.name !== 'admins' ? db.tournaments.find(x => x.id === view.tid) : null);
   const animate = key !== lastKey;
   lastKey = key;
-  const f = { home: homeView, tournament: tournamentView, match: matchView, team: teamView, player: playerView, fan: fanView, admins: adminsView, display: displayView, fixtures: fixturesView, settings: settingsView, export: exportView, designs: designsView, newT: newTView, search: searchView }[view.name] || homeView;
+  const f = { home: homeView, tournament: tournamentView, match: matchView, team: teamView, player: playerView, fan: fanView, admins: adminsView, display: displayView, fixtures: fixturesView, settings: settingsView, export: exportView, designs: designsView, newT: newTView, search: searchView, overview: overviewView, watch: watchView }[view.name] || homeView;
   const app = $('#app');
   // الصفحات العامة (الرئيسية، المباريات، البحث، الإعدادات، التصدير) الأزرار فيها ظاهرة للكل، والباقي للقراءة بس لغير المشرف
-  const PUBLIC_VIEWS = ['home', 'fixtures', 'search', 'settings', 'export'];
+  const PUBLIC_VIEWS = ['home', 'overview', 'watch', 'fixtures', 'search', 'settings', 'export'];
   document.body.classList.toggle('ro', !ADMIN() && !PUBLIC_VIEWS.includes(view.name));
   app.classList.toggle('anim', animate);
   app.innerHTML = f();
   countUp();
   renderLiveBar();
+  document.querySelectorAll('.gnav').forEach(x => x.remove());
+  if (view.name !== 'display') document.body.insertAdjacentHTML('beforeend', globalNav());
 }
 function countUp() {
   document.querySelectorAll('[data-count]').forEach(el => {
@@ -2544,12 +2602,12 @@ function tournamentView() {
   </div>
   ${ticker(t)}
   ${soonBanner(t)}
-  <div class="card tab-body">${body}</div>
-  ${bottomNav()}`;
+  <div class="mtabs">${tabs.map(([k, l]) => `<button class="${view.tab === k ? 'on' : ''}" onclick="goTab('${k}')">${l}</button>`).join('')}</div>
+  <div class="card tab-body">${body}</div>`;
 }
 // كل أقسام البطولة (الشريط السفلي بياخد الأساسي، والباقي في "المزيد")
 function tournamentTabs() {
-  const tabs = [['news', tr('tab_news')], ['standings', tr('tab_standings')], ['today', tr('tab_today')], ['teams', tr('tab_teams')], ['manage', '🧩 المجموعات'], ['matches', tr('tab_matches')], ['bracket', tr('tab_bracket')],
+  const tabs = [['news', tr('tab_news')], ['standings', tr('tab_standings')], ['today', tr('tab_today')], ['teams', tr('tab_teams')], ['manage', 'المجموعات'], ['matches', tr('tab_matches')], ['bracket', tr('tab_bracket')],
                 ['stats', tr('tab_stats')], ['susp', tr('tab_susp')], ['referees', tr('tab_referees')], ['videos', tr('tab_videos')], ['awards', tr('tab_awards')], ['staff', tr('tab_staff')], ['fans', tr('tab_fans')]];
   if (can('teams')) tabs.push(['finance', tr('tab_finance')]);
   tabs.push(['info', tr('tab_info')]);
@@ -2559,6 +2617,47 @@ const BOTTOM_NAV = [['news', '📰', 'الأخبار'], ['matches', '📅', 'ا�
 function bottomNav() {
   const items = BOTTOM_NAV.map(([k, ic, l]) => `<button class="tabbtn ${view.tab === k ? 'on' : ''}" onclick="goTab('${k}')"><span class="bi">${ic}</span>${l}</button>`).join('');
   return `<nav class="bnav">${items}<button class="tabbtn" onclick="openMoreTabs()"><span class="bi">☰</span>المزيد</button></nav>`;
+}
+const GNAV = [['home', 'الرئيسية', 'home'], ['matches', 'المباريات', 'calendar'], ['tours', 'البطولات', 'trophy'], ['watch', 'المشاهدة', 'play'], ['account', 'حسابي', 'user']];
+const NAV_OF = { overview: 'home', fixtures: 'matches', home: 'tours', tournament: 'tours', match: 'tours', team: 'tours', player: 'tours', fan: 'tours', admins: 'tours', newT: 'tours', watch: 'watch', settings: 'account', designs: 'account', export: 'account', search: 'account' };
+function goNav(k) {
+  const to = { home: { name: 'overview' }, matches: { name: 'fixtures' }, tours: { name: 'home' }, watch: { name: 'watch' }, account: { name: 'settings' } }[k];
+  if (!to) return;
+  view = to; snd('click'); render();
+}
+function globalNav() {
+  const cur = NAV_OF[view.name] || 'tours';
+  return `<nav class="gnav">${GNAV.map(([k, l, ic]) => `<button class="${cur === k ? 'on' : ''}" onclick="goNav('${k}')" aria-label="${l}">${ico(ic)}<span>${l}</span></button>`).join('')}</nav>`;
+}
+// الرئيسية: مباشر الآن، ومباريات النهاردة، والبطولات
+function overviewView() {
+  const today = dayKey(Date.now());
+  const live = liveMatches();
+  const todayList = [];
+  db.tournaments.forEach(t => t.matches.forEach(m => {
+    if (kickDay(m) === today && m.homeTeamId && m.awayTeamId && !(isPlayed(m) && !m.ended)) todayList.push({ t, m });
+  }));
+  const row = ({ t, m }) => `<div class="ov-row"><div class="ov-tour">${esc(t.name)}</div>${newsMatchRow(t, m)}</div>`;
+  const tours = db.tournaments.map(t => `<div class="ov-card" onclick="openT('${t.id}')"><div class="thero-name">${esc(t.name)}</div><div class="muted" style="font-size:12px">${esc(t.season || '')}</div></div>`).join('');
+  return `
+  <div class="sec-title">مباشر الآن</div>
+  ${live.map(row).join('') || '<div class="empty">مفيش ماتش شغال دلوقتي.</div>'}
+  <div class="sec-title">مباريات النهاردة</div>
+  ${todayList.map(row).join('') || '<div class="empty">مفيش ماتشات النهاردة.</div>'}
+  <div class="sec-title">البطولات</div>
+  <div class="ov-scroll">${tours || '<div class="empty">مفيش بطولات لسه.</div>'}</div>`;
+}
+// المشاهدة: البث المباشر وآخر الملخصات من كل البطولات
+function watchView() {
+  const streams = [];
+  db.tournaments.forEach(t => t.matches.forEach(m => { if (m.liveOn && m.liveUrl && embedUrl(m.liveUrl)) streams.push({ t, m }); }));
+  const hl = [];
+  db.tournaments.forEach(t => (t.highlights || []).forEach(h => hl.push({ t, h })));
+  return `
+  <div class="sec-title">بث مباشر</div>
+  ${streams.map(({ t, m }) => `<div class="card" style="padding:10px"><div class="muted" style="font-size:12px;margin-bottom:8px">${esc(matchLabel(t, m.id))} · ${esc(t.name)}</div><iframe src="${esc(embedUrl(m.liveUrl))}" style="width:100%;aspect-ratio:16/9;border:0;border-radius:12px" allow="autoplay; encrypted-media; picture-in-picture; web-share" allowfullscreen></iframe></div>`).join('') || '<div class="empty">مفيش بث شغال دلوقتي.</div>'}
+  <div class="sec-title">آخر الملخصات</div>
+  ${hl.slice(-12).reverse().map(({ t, h }) => clipCard(t, h)).join('<div style="height:10px"></div>') || '<div class="empty">مفيش ملخصات لسه.</div>'}`;
 }
 function openMoreTabs() {
   const tabs = tournamentTabs();
@@ -3471,8 +3570,8 @@ function liveAdminBlock(m) {
 function liveCard(m) {
   if (!m.liveOn || !m.liveUrl) return '';
   const emb = embedUrl(m.liveUrl);
-  if (!emb) return `<div class="card sub" style="margin-bottom:12px"><a class="ghost" href="${esc(m.liveUrl)}" target="_blank" rel="noopener" style="text-decoration:none">🔴 شوف البث</a></div>`;
-  return `<div class="card" style="margin-bottom:12px"><div class="row" style="justify-content:space-between"><b>🔴 مباشر الآن</b><span class="tag live">LIVE</span></div>
+  if (!emb) return `<div class="card sub" style="margin-bottom:12px"><a class="ghost" href="${esc(m.liveUrl)}" target="_blank" rel="noopener" style="text-decoration:none"><i class="ldot"></i>شوف البث</a></div>`;
+  return `<div class="card" style="margin-bottom:12px"><div class="row" style="justify-content:space-between"><b><i class="ldot"></i>مباشر الآن</b><span class="tag live">LIVE</span></div>
     <div style="position:relative;aspect-ratio:16/9;margin-top:8px;border-radius:12px;overflow:hidden;background:#000"><iframe src="${esc(emb)}" style="position:absolute;inset:0;width:100%;height:100%;border:0" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe></div></div>`;
 }
 function setVideoUrl(mid, v) {
@@ -5178,7 +5277,7 @@ function fxRow(t, m) {
   const tail = isPlayed(m) ? `${m.homeScore} - ${m.awayScore}` : new Date(m.kickoff).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
   return `<div class="match" style="cursor:pointer" onclick="view={name:'match',tid:'${t.id}',mid:'${m.id}'};render()">
     <div class="t"><b>${esc(matchLabel(t, m.id))}</b><div class="muted" style="font-size:12px">${esc(t.name)}${m.venue ? ' · ' + esc(m.venue) : ''}</div></div>
-    <span class="tag">${m.liveOn ? '🔴 مباشر · ' : ''}${esc(tail)}</span></div>`;
+    <span class="tag">${m.liveOn ? '<i class="ldot"></i>مباشر · ' : ''}${esc(tail)}</span></div>`;
 }
 function fixturesView() {
   const today = dayKey(Date.now());
@@ -5333,7 +5432,7 @@ function settingsView() {
     <button onclick="goDesigns()">🎨 افتح قسم التصميمات</button></div>` : '');
   return `
   <div class="row" style="justify-content:space-between;margin-bottom:6px"><button class="ghost nav" onclick="back()">${tr('back')}</button></div>
-  <div class="hero"><h1>⚙ ${tr('settings')}</h1></div>
+  <div class="hero"><h1>${tr('settings')}</h1></div>
   ${banner}
   <div class="card sub" style="margin-bottom:12px"><h3 style="margin-top:0">👤 ${tr('sec_account')}</h3>${account}</div>
   <div class="card sub" style="margin-bottom:12px"><h3 style="margin-top:0">🌐 ${tr('sec_lang')}</h3>${langBox}</div>
@@ -5587,7 +5686,7 @@ function searchResultsHTML() {
 function searchType(v) { view.q = v; const el = $('#sRes'); if (el) el.innerHTML = searchResultsHTML(); }
 function searchView() {
   return `<div class="row" style="justify-content:space-between;margin-bottom:6px"><button class="ghost nav" onclick="back()">→ البطولات</button></div>
-    <div class="hero"><h1>🔎 بحث</h1><p>دور على بطولة أو فريق أو لاعب أو حكم.</p></div>
+    <div class="hero"><h1>بحث</h1><p>دور على بطولة أو فريق أو لاعب أو حكم.</p></div>
     <div class="card"><input id="srch" value="${esc(view.q || '')}" placeholder="اكتب الاسم..." style="width:100%" oninput="searchType(this.value)">
     <div id="sRes" style="margin-top:10px">${searchResultsHTML()}</div></div>`;
 }
@@ -5775,9 +5874,9 @@ const newsMatchRow = (t, m) => {
   const center = played
     ? `<div class="mc-score res-score">${scoreOf(m, 'home')} - ${scoreOf(m, 'away')}</div>`
     : `<div class="mc-score mc-time res-score">${m.kickoff ? esc(m.kickoff.slice(11, 16)) : 'ضد'}</div>`;
-  const state = m.ended ? '<span class="tag done">انتهت</span>' : (played ? '<span class="tag live">● مباشر</span>' : '');
-  return `<div class="mc" onclick="view={name:'match',tid:'${t.id}',mid:'${m.id}'};render()">
-    <div class="mc-head"><span>${esc(STAGE[m.stage] || 'مجموعات')}</span><span style="display:flex;gap:6px;align-items:center">${m.liveOn ? '<span class="tag live">🔴 بث</span>' : ''}${state}</span></div>
+  const state = m.ended ? '<span class="tag done">انتهت</span>' : (played ? '<span class="tag live"><i class="ldot"></i>مباشر</span>' : '<span class="tag up">قادمة</span>');
+  return `<div class="mc ${played && !m.ended ? 'live' : ''}" onclick="view={name:'match',tid:'${t.id}',mid:'${m.id}'};render()">
+    <div class="mc-head"><span>${esc(STAGE[m.stage] || 'مجموعات')}</span><span style="display:flex;gap:6px;align-items:center">${m.liveOn ? '<span class="tag live"><i class="ldot"></i>بث</span>' : ''}${state}</span></div>
     <div class="mc-body">
       <div class="mc-team">${teamBadge(teamOf(t, m.homeTeamId))}<span>${esc(teamName(t, m.homeTeamId))}</span></div>
       ${center}
