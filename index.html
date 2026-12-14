@@ -870,6 +870,8 @@ table tr:hover td{background:rgba(255,255,255,.035)}
 .vid-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .vid-grid .cl-card{flex:none;width:auto}
 @media(max-width:700px){.vid-grid{grid-template-columns:1fr}}
+/* البار السفلي: 4 خانات بعد حذف المزيد (القائمة من الهامبرجر فوق) */
+.gnav{grid-template-columns:repeat(4,minmax(0,1fr))}
 </style>
 </head>
 <body>
@@ -2248,6 +2250,8 @@ function startMatch(mid) {
 function renderLiveBar() {
   const el = $('#livebar');
   if (!el) return;
+  // الرئيسية: اللوحة الحية متتخفيش هنا بس (بتفضل في الصفحات التانية)
+  if (view.name === 'overview') { el.classList.remove('show'); el.innerHTML = ''; return; }
   const canM = can('matches');
   const live = canM ? liveMatches() : [];
   const upcoming = canM ? upcomingMatches() : [];
@@ -3079,11 +3083,10 @@ function bottomNav() {
   const items = BOTTOM_NAV.map(([k, ic, l]) => `<button class="tabbtn ${view.tab === k ? 'on' : ''}" onclick="goTab('${k}')"><span class="bi">${ic}</span>${l}</button>`).join('');
   return `<nav class="bnav">${items}<button class="tabbtn" onclick="openMoreTabs()"><span class="bi"></span>المزيد</button></nav>`;
 }
-const GNAV = [['home', 'الرئيسية', 'home'], ['matches', 'المباريات', 'calendar'], ['tours', 'البطولات', 'trophy'], ['more', 'المزيد', 'more'], ['account', 'حسابي', 'user']];
-const NAV_OF = { overview: 'home', fixtures: 'matches', home: 'tours', tournament: 'tours', match: 'tours', team: 'tours', player: 'tours', fan: 'tours', admins: 'tours', newT: 'tours', watch: 'more', settings: 'account', designs: 'account', export: 'account', search: 'account' };
+const GNAV = [['home', 'الرئيسية', 'home'], ['matches', 'المباريات', 'calendar'], ['tours', 'البطولات', 'trophy'], ['account', 'حسابي', 'user']];
+const NAV_OF = { overview: 'home', fixtures: 'matches', home: 'tours', tournament: 'tours', match: 'tours', team: 'tours', player: 'tours', fan: 'tours', admins: 'tours', newT: 'tours', watch: 'none', settings: 'account', designs: 'account', export: 'account', search: 'account' };
 function goNav(k) {
   const to = { home: { name: 'overview' }, matches: { name: 'fixtures' }, tours: { name: 'home' }, watch: { name: 'watch' }, account: { name: 'settings' } }[k];
-  if (k === 'more') { snd('click'); return openMenu(); }
   if (!to) return;
   view = to; snd('click'); render();
 }
