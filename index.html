@@ -1083,6 +1083,12 @@ header.ph{background:rgba(7,8,11,.9);border-bottom-color:rgba(255,255,255,.06)}
 .lv-score,.mh-score{display:inline-flex;align-items:center;justify-content:center;direction:rtl}
 header.ph{display:grid!important;grid-template-columns:auto 1fr auto!important;column-gap:10px}
 header.ph .head-title{justify-self:start;display:flex;align-items:center}
+/* صورة نجم البطولة: مربع كامل، والصورة من فوق عشان الوش يبان */
+.fp-photo{height:auto!important;aspect-ratio:1/1;align-items:stretch}
+.fp-photo img{width:100%;height:100%;object-fit:cover;object-position:center top}
+.fp-photo svg{align-self:flex-end}
+.nw-img{height:auto!important;aspect-ratio:1/1}
+.nw-img img{width:100%;height:100%;object-fit:cover;object-position:center top}
 @media (max-width:380px){.fx-side .tbadge{width:34px;height:34px}.fx-sc{font-size:20px}.mh-score{font-size:36px}.pf-grid{grid-template-columns:86px 1fr}.pf-ring{width:86px;height:86px}}
 </style>
 <body>
@@ -2837,7 +2843,7 @@ function adminsView() {
 
 /* ---- صور: بتتضغط وتترفع علطول (من غير لينكات) ---- */
 const pend = {};
-function imgToData(file, max, alpha) {
+function imgToData(file, max, alpha, hq) {
   return new Promise((res, rej) => {
     const r = new FileReader();
     r.onerror = rej;
@@ -2849,9 +2855,12 @@ function imgToData(file, max, alpha) {
         const c = document.createElement('canvas');
         c.width = Math.max(1, Math.round(im.width * k));
         c.height = Math.max(1, Math.round(im.height * k));
-        c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+        const cx = c.getContext('2d'); cx.imageSmoothingEnabled = true; cx.imageSmoothingQuality = 'high';
+        cx.drawImage(im, 0, 0, c.width, c.height);
         // alpha: الصورة بتحافظ على الشفافية (WebP لو المتصفح بيدعمه، غير كده PNG)
         if (alpha) { const w = c.toDataURL('image/webp', 0.85); return res(w.startsWith('data:image/webp') ? w : c.toDataURL('image/png')); }
+        // hq: صور اللاعبين بجودة أعلى (WebP لو متاح، غير كده JPEG بجودة 0.82)
+        if (hq) { const w = c.toDataURL('image/webp', 0.82); return res(w.startsWith('data:image/webp') ? w : c.toDataURL('image/jpeg', 0.82)); }
         res(c.toDataURL('image/jpeg', 0.65));
       };
       im.src = r.result;
@@ -2859,10 +2868,10 @@ function imgToData(file, max, alpha) {
     r.readAsDataURL(file);
   });
 }
-async function imgFrom(f, max, alpha) {
+async function imgFrom(f, max, alpha, hq) {
   if (!f) return null;
   try {
-    const url = await imgToData(f, max, alpha);
+    const url = await imgToData(f, max, alpha, hq);
     // الداتا على Firestore ليها حد 1MB للمستند الواحد (البطولة كلها)
     if (JSON.stringify(T() || {}).length + url.length > 900000) {
       notify('البطولة بقت كبيرة على السحاب. امسح صور قديمة أو اختار صور أصغر');
@@ -2882,7 +2891,7 @@ function pickFor(input, key, max) {
 }
 // صورة لاعب عادية: بتظهر في صفحة اللاعب ومقارنة اللاعبين (مش في التشكيلة)
 async function pickPlayerPhoto(input, target) {
-  const u = await imgFrom(input.files && input.files[0], 200);
+  const u = await imgFrom(input.files && input.files[0], 480, false, true);
   if (!u) return;
   pend[target] = u;
   input.parentElement.classList.add('picked');
