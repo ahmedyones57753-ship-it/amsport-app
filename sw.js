@@ -1,5 +1,5 @@
-const CACHE = 'amsport-v97';
-const SHELL = ['./', './index.html', './manifest.json',
+const CACHE = 'amsport-v104';
+const SHELL = ['./', './index.html', './manifest.json', './assets/fonts/cairo-arabic-wght-normal.woff2', './assets/fonts/cairo-latin-wght-normal.woff2',
   './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png'];
 
 self.addEventListener('install', e => {
