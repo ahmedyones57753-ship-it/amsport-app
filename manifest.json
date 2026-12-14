@@ -33,5 +33,49 @@
   ],
   "categories": [
     "sports"
+  ],
+  "screenshots": [
+    {
+      "src": "assets/screens/s1.jpg",
+      "sizes": "1080x1920",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "الرئيسية"
+    },
+    {
+      "src": "assets/screens/s2.jpg",
+      "sizes": "1080x1920",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "البطولات"
+    },
+    {
+      "src": "assets/screens/s3.jpg",
+      "sizes": "1080x1920",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "ترتيب البطولة"
+    },
+    {
+      "src": "assets/screens/s4.jpg",
+      "sizes": "1080x1920",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "الإحصائيات"
+    },
+    {
+      "src": "assets/screens/s5.jpg",
+      "sizes": "1080x1920",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "صفحة اللاعب"
+    },
+    {
+      "src": "assets/screens/s6.jpg",
+      "sizes": "1080x1920",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "المباريات"
+    }
   ]
 }
