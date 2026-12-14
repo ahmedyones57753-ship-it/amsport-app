@@ -211,7 +211,7 @@ button.chip.sb{background:var(--gold);color:#000;border-color:transparent}
 
 /* read-only viewers: no editing controls */
 body.ro #app input,body.ro #app select,body.ro #app textarea{pointer-events:none;opacity:.6}
-body.ro #app button:not(.nav):not(.tabbtn){display:none}
+body.ro #app button:not(.nav):not(.tabbtn):not(.mtab-b){display:none}
 body.ro #app td button{display:none}
 
 .cloud-st{font-size:12px;color:var(--muted);margin-right:6px;white-space:nowrap}
@@ -2662,7 +2662,7 @@ function tournamentView() {
   </div>
   ${ticker(t)}
   ${soonBanner(t)}
-  <div class="mtabs">${tabs.map(([k, l]) => `<button class="${view.tab === k ? 'on' : ''}" onclick="goTab('${k}')">${l}</button>`).join('')}</div>
+  <div class="mtabs">${tabs.map(([k, l]) => `<button class="mtab-b ${view.tab === k ? 'on' : ''}" onclick="goTab('${k}')">${l}</button>`).join('')}</div>
   <div class="card tab-body">${body}</div>`;
 }
 // كل أقسام البطولة (الشريط السفلي بياخد الأساسي، والباقي في "المزيد")
@@ -3131,7 +3131,7 @@ function matchView() {
   const mvp = t.players.find(p => p.id === m.mvpId);
   const fNote = m.forfeit ? `<div class="forfeit-note">انسحب ${esc(m.forfeit === 'home' ? hn : an)} — النتيجة 3-0 للفريق التاني</div>` : '';
   const mt = view.mtab || 'events';
-  const mtabsHtml = `<div class="mtabs">${MTABS.map(([k, l]) => `<button class="${mt === k ? 'on' : ''}" onclick="setMTab('${k}')">${l}</button>`).join('')}</div>`;
+  const mtabsHtml = `<div class="mtabs">${MTABS.map(([k, l]) => `<button class="mtab-b ${mt === k ? 'on' : ''}" onclick="setMTab('${k}')">${l}</button>`).join('')}</div>`;
   return `
   <div class="row" style="justify-content:space-between;margin-bottom:10px">
     <button class="ghost nav" onclick="goTab('matches')">→ المباريات</button>
