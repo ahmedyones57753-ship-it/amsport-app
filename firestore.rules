@@ -66,7 +66,7 @@ service cloud.firestore {
       // باقي المشرفين: بس على البطولات اللي هو مشرف عليها، وكل صلاحية تعدّل حقولها بس
       allow delete: if isAdmin() && canDo('tournament') && tourCan('tournament') && isTourMgr();
       allow update: if isAdmin() && isTourMgr() && canDo('tournament') && tourCan('tournament')
-        && changed().hasOnly(['name', 'season', 'location', 'startDate', 'endDate', 'rules', 'settings', 'sponsors']);
+        && changed().hasOnly(['name', 'season', 'location', 'startDate', 'endDate', 'rules', 'settings', 'sponsors', 'logo']);
       allow update: if isAdmin() && isTourMgr() && canDo('teams') && tourCan('teams')
         && changed().hasOnly(['teams', 'players']);
       allow update: if isAdmin() && isTourMgr() && canDo('matches') && tourCan('matches')
