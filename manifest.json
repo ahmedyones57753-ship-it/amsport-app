@@ -77,5 +77,42 @@
       "form_factor": "narrow",
       "label": "المباريات"
     }
+  ],
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
+  "launch_handler": {
+    "client_mode": "navigate-existing"
+  },
+  "handle_links": "preferred",
+  "prefer_related_applications": false,
+  "related_applications": [],
+  "edge_side_panel": {
+    "preferred_width": 420
+  },
+  "shortcuts": [
+    {
+      "name": "البطولات",
+      "short_name": "البطولات",
+      "url": "./#tours",
+      "icons": [
+        {
+          "src": "icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "المباريات",
+      "short_name": "المباريات",
+      "url": "./#fixtures",
+      "icons": [
+        {
+          "src": "icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    }
   ]
 }

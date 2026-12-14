@@ -3686,6 +3686,7 @@ function render() {
   dsgPrevView = view.name;
   // رابط تسجيل الفرق
   if (!window.__regLink && location.hash.indexOf('#reg=') === 0) { window.__regLink = true; view = { name: 'reg', tid: decodeURIComponent(location.hash.slice(5)) }; }
+  if (!window.__scLink && (location.hash === '#tours' || location.hash === '#fixtures')) { window.__scLink = true; view = { name: location.hash === '#tours' ? 'home' : 'fixtures' }; }
   // الفورم مفتوح والفريق بيكتب: ما نعيدش رسمه مع كل تحديث من السحاب
   if (view.name === 'reg' && !window.__regForce && document.getElementById('regForm') && REG && REG.tid === view.tid) return;
   navTrack();
