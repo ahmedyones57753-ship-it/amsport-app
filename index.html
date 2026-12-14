@@ -209,7 +209,7 @@ button.chip.sb{background:var(--gold);color:#000;border-color:transparent}
 
 /* read-only viewers: no editing controls */
 body.ro #app input,body.ro #app select,body.ro #app textarea{pointer-events:none;opacity:.6}
-body.ro #app button:not(.nav):not(.tabbtn):not(.mtab-b){display:none}
+body.ro #app button:not(.nav):not(.tabbtn):not(.mtab-b):not(.tg-b):not(.seg button):not(.fx-chips button):not(.ph-btn):not(.see-all):not(.sr-more){display:none}
 body.ro #app td button{display:none}
 
 .cloud-st{font-size:12px;color:var(--muted);margin-right:6px;white-space:nowrap}
@@ -1317,6 +1317,21 @@ header.ph{background:rgba(5,5,8,.82)!important;backdrop-filter:blur(14px);-webki
 .dr-half{filter:drop-shadow(0 0 22px rgba(255,25,55,.55))}
 .dr-trophy{position:absolute;left:50%;bottom:-6px;width:19%;transform:translateX(-50%);filter:drop-shadow(0 6px 14px rgba(0,0,0,.8)) drop-shadow(0 0 10px rgba(255,30,60,.5))}
 .dr-trophy svg{display:block;width:100%}
+/* أقسام البطولة: شبكة بأيقونات بدل الشريط اللي بيتسحب */
+.tgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0 10px}
+.tg-b{display:flex!important;align-items:center;gap:7px;min-width:0;width:100%;min-height:0;margin:0;padding:9px 8px;border-radius:14px;background:linear-gradient(160deg,#1a1920,#121117);border:1px solid rgba(255,255,255,.08);color:#e6e7ec;box-shadow:none;font-weight:800;font-size:13px;text-align:start;transition:transform .15s,border-color .2s}
+.tg-b:active{transform:scale(.97)}
+.tg-ic{flex:0 0 auto;width:32px;height:32px;border-radius:10px;display:grid;place-items:center;background:rgba(255,54,86,.12);color:var(--red2)}
+.tg-l{min-width:0;line-height:1.25;white-space:normal}
+.tg-b.on{background:linear-gradient(135deg,#ff3656,#c3112f);border-color:transparent;color:#fff;box-shadow:0 8px 20px -8px rgba(255,54,86,.8)}
+.tg-b.on .tg-ic{background:rgba(255,255,255,.2);color:#fff}
+.tg-adm{margin:0 0 12px;padding:8px;border-radius:14px;border:1px dashed rgba(226,184,93,.35);background:rgba(226,184,93,.04)}
+.tg-adm-h{display:flex;align-items:center;gap:5px;font-size:11.5px;font-weight:800;color:var(--gold);margin:0 4px 6px}
+.tg-adm-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.tg-adm .tg-b{flex-direction:column!important;gap:4px;padding:8px 4px;font-size:11.5px;text-align:center}
+.tg-adm .tg-ic{width:28px;height:28px;background:rgba(226,184,93,.12);color:var(--gold)}
+.tg-adm .tg-b.on .tg-ic{color:#fff;background:rgba(255,255,255,.2)}
+@media (min-width:700px){.tgrid{grid-template-columns:repeat(6,minmax(0,1fr))}.tg-b{flex-direction:column!important;text-align:center;padding:12px 6px}}
 </style>
 <body>
 <header class="ph">
@@ -1392,6 +1407,7 @@ const ICONS = {
   logout: '<path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4"/><path d="M10 8l-4 4 4 4M6 12h10"/>',
   login: '<path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4"/><path d="M10 8l4 4-4 4M4 12h10"/>',
   refresh: '<path d="M20 11a8 8 0 0 0-14.7-4.4L3 9"/><path d="M3 4v5h5"/><path d="M4 13a8 8 0 0 0 14.7 4.4L21 15"/><path d="M21 20v-5h-5"/>',
+  table: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M3 14h18M9 9v11"/>',
   ball: '<circle cx="12" cy="12" r="9"/><path d="m12 7 4 3-1.5 4.5h-5L8 10z"/><path d="M12 3v4M16 10l4.5-1.5M14.5 14.5 17 19M9.5 14.5 7 19M8 10 3.5 8.5"/>'
 };
 const svgI = n => `<span class="ico-s">${ico(n, 20)}</span>`;
@@ -3758,9 +3774,11 @@ function tournamentView() {
   const t = T();
   if (!t) { view = { name: 'home' }; return homeView(); }
   const tabs = tournamentTabs();
+  const al = TAB_ALIAS[view.tab];
+  if (al) { view.tab = al[0]; if (al[1]) view[al[1]] = al[2]; }
   if (!view.tab || !tabs.some(([k]) => k === view.tab)) view.tab = 'standings';
   const bodyFns = { news: newsTab, today: todayTab, info: infoTab, teams: teamsTab, manage: manageTab, finance: financeTab, fans: fansTab, matches: matchesTab, standings: standingsTab, bracket: bracketTab,
-                 stats: statsTab, susp: t => suspendedBlock(t) || '<p class="muted">مفيش لاعبين موقوفين دلوقتي.</p>', referees: refereesTab, videos: videosTab, awards: awardsTab, staff: staffTab };
+                 stats: statsTab, referees: t => refereesTab(t) + '<div class="sec-title">المنظمين</div>' + (ADMIN() ? staffTab(t) : staffTabBase(t)), susp: t => suspendedBlock(t) || '<p class="muted">مفيش لاعبين موقوفين دلوقتي.</p>', videos: videosTab, awards: awardsTab, staff: staffTab };
   const body = (bodyFns[view.tab] || newsTab)(t);
   const ti = Math.max(0, db.tournaments.indexOf(t));
   return `
@@ -3771,20 +3789,28 @@ function tournamentView() {
       ${can('tournament') ? `<label class="filebtn"> تغيير اللوجو<input type="file" accept="image/*" onchange="setTourLogo(this)" style="display:none"></label>` : ''}</div>
   </section>
   ${soonBanner(t)}
-  <div class="mtabs pill-tabs">${tabs.map(([k, l]) => `<button class="mtab-b ${view.tab === k ? 'on' : ''}" onclick="goTab('${k}')">${l}</button>`).join('')}</div>
+  ${tabGrid(tabs)}
   <div class="card tab-body">${body}</div>`;
 }
 // كل أقسام البطولة (الشريط السفلي بياخد الأساسي، والباقي في "المزيد")
 function tournamentTabs() {
-  // الجماهير والموقوفين اتشالوا. الأخبار والرسوم والمعلومات للمشرف بس (عشان يعدّل منهم)، والمشاهد مش بيشوفهم
+  // الأقسام الأساسية للكل (بأيقونات)، وأدوات المشرف لوحدها.
+  // اتدمجوا: اليوم جوه المباريات، الإقصائيات جوه الترتيب، الجوائز جوه الإحصائيات، المنظمين مع الحكام
   const admin = ADMIN();
-  const tabs = [['standings', tr('tab_standings')], ['matches', tr('tab_matches')], ['teams', tr('tab_teams')], ['stats', tr('tab_stats')]];
-  if (admin) tabs.push(['news', tr('tab_news')]);
-  tabs.push(['today', tr('tab_today')], ['manage', 'المجموعات'], ['bracket', tr('tab_bracket')],
-                ['referees', tr('tab_referees')], ['videos', tr('tab_videos')], ['awards', tr('tab_awards')], ['staff', tr('tab_staff')]);
-  if (admin && can('teams')) tabs.push(['finance', tr('tab_finance')]);
-  if (admin) tabs.push(['info', tr('tab_info')]);
+  const tabs = [['standings', tr('tab_standings'), 'table'], ['matches', tr('tab_matches'), 'calendar'], ['teams', tr('tab_teams'), 'users'],
+    ['stats', tr('tab_stats'), 'chart'], ['videos', tr('tab_videos'), 'video'], ['referees', 'الحكام والمنظمين', 'whistle']];
+  if (admin && can('teams')) tabs.push(['manage', 'توزيع المجموعات', 'grid', 1]);
+  if (admin) tabs.push(['news', 'الأخبار', 'newspaper', 1]);
+  if (admin && can('teams')) tabs.push(['finance', 'الرسوم', 'wallet', 1]);
+  if (admin) tabs.push(['info', 'المعلومات', 'clipboard', 1]);
   return tabs;
+}
+// الأقسام القديمة اللي اتدمجت: بنوديها لمكانها الجديد
+const TAB_ALIAS = { today: ['matches'], bracket: ['standings', 'ssub', 'ko'], awards: ['stats', 'stab', 'awards'], staff: ['referees'], fans: ['standings'], susp: ['standings'] };
+function tabGrid(tabs) {
+  const tile = ([k, l, ic]) => `<button class="tg-b ${view.tab === k ? 'on' : ''}" onclick="goTab('${k}')"><span class="tg-ic">${ico(ic, 20)}</span><span class="tg-l">${l}</span></button>`;
+  const main = tabs.filter(x => !x[3]), adm = tabs.filter(x => x[3]);
+  return `<nav class="tgrid">${main.map(tile).join('')}</nav>${adm.length ? `<div class="tg-adm"><span class="tg-adm-h">${ico('lock', 13)} للمشرف</span><div class="tg-adm-row">${adm.map(tile).join('')}</div></div>` : ''}`;
 }
 const BOTTOM_NAV = [['news', '', 'الأخبار'], ['matches', '', 'الماتشات'], ['teams', '', 'الفرق'], ['standings', '', 'الترتيب']];
 function bottomNav() {
@@ -4463,7 +4489,9 @@ function matchesTab(t) {
     const ms = t.matches.filter(m => m.stage === s && keep(m));
     return ms.length ? `<h3>${STAGE[s]}</h3>` + ms.map(m => matchRow(t, m)).join('') : '';
   }).join('');
-  return `${susTop}${filt}${grp}${ko}
+  const today = dayKey(Date.now()), tms = t.matches.filter(m => kickDay(m) === today && keep(m));
+  const todayBox = tms.length ? `<h3 style="margin-top:0">${tr('today_title')}</h3>${tms.map(m => fxRow(t, m)).join('')}<div style="height:6px"></div>` : '';
+  return `${susTop}${todayBox}${filt}${grp}${ko}
   ${hasGroup ? '' : `<div class="empty"><span class="ico"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="4" width="12" height="18" rx="2"/><path d="M9 4V3h6v1M9 12h6M9 16h4"/></svg></span>${E ? 'وزّع الفرق وأنشئ مباريات المجموعات الأول.' : 'المباريات هتظهر هنا بعد توزيع المجموعات.'}</div>`}`;
 }
 
@@ -4947,6 +4975,11 @@ function bracketTab(t) {
     ${thirdHTML}`;
 }
 function standingsTab(t) {
+  const sub = view.ssub === 'ko' ? 'ko' : 'grp';
+  const seg = `<div class="seg st-seg"><button class="${sub === 'grp' ? 'on' : ''}" onclick="view.ssub='grp';render()">المجموعات</button><button class="${sub === 'ko' ? 'on' : ''}" onclick="view.ssub='ko';render()">${tr('tab_bracket')}</button></div>`;
+  return seg + (sub === 'ko' ? bracketTab(t) : groupTables(t));
+}
+function groupTables(t) {
   const out = groupLetters(t).map(g => {
     const rows = standings(t, g);
     if (!rows.length) return '';
@@ -5888,8 +5921,9 @@ function scorersList(t, n) {
   }).join('');
 }
 function statsTab(t) {
-  const s = ['tour', 'teams', 'players'].includes(view.stab) ? view.stab : 'tour';
-  const seg = `<div class="seg st-seg">${[['tour', 'البطولة'], ['teams', 'الفرق'], ['players', 'اللاعبين']].map(([k, l]) => `<button class="${s === k ? 'on' : ''}" onclick="view.stab='${k}';render()">${l}</button>`).join('')}</div>`;
+  const s = ['tour', 'teams', 'players', 'awards'].includes(view.stab) ? view.stab : 'tour';
+  const seg = `<div class="seg st-seg">${[['tour', 'البطولة'], ['teams', 'الفرق'], ['players', 'اللاعبين'], ['awards', 'الجوائز']].map(([k, l]) => `<button class="${s === k ? 'on' : ''}" onclick="view.stab='${k}';render()">${l}</button>`).join('')}</div>`;
+  if (s === 'awards') return seg + awardsTab(t);
   const P = statsParts(t);
   if (s === 'teams') return seg + P.teams + goalBars(t) + fairPlayBlock(t) + noticesBlock(t);
   if (s === 'players') return seg + `<h3>أفضل الهدافين</h3><div class="sc-list">${scorersList(t, 20)}</div>` + P.assists + P.cards + gkBlock(t) + P.gks + topRatedBlock(t) + compareBlock(t);
