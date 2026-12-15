@@ -1367,6 +1367,49 @@ header.ph{background:rgba(5,5,8,.82)!important;backdrop-filter:blur(14px);-webki
 .rg-pchip i{font-style:normal;min-width:18px;height:18px;border-radius:5px;display:grid;place-items:center;background:var(--red2);color:#fff;font-size:10.5px}
 .rg-pchip small{color:var(--muted);font-size:10.5px}
 @media (max-width:420px){.rg-two{grid-template-columns:1fr}.rg-prow{grid-template-columns:36px minmax(0,1fr) 44px 68px 26px;gap:4px}.rg-pph{width:36px;height:36px}}
+
+/* ===== صفحة الإحصائيات (التصميم الجديد) ===== */
+.tg-ic{background:none!important;width:26px;height:26px}
+.tg-b.on .tg-ic{background:none!important}
+.tg-b{background:linear-gradient(160deg,rgba(26,25,32,.92),rgba(14,13,18,.92))}
+.tg-b.on{background:linear-gradient(135deg,#ff2a3d,#b30f24)!important;border:1px solid rgba(255,120,130,.75)!important;box-shadow:0 0 0 1px rgba(255,42,61,.35),0 8px 24px -8px rgba(255,42,61,.9)!important}
+.tab-body.tb-stats{position:relative;overflow:hidden;border:1px solid rgba(255,42,61,.55)!important;background:radial-gradient(120% 60% at 0 0,rgba(255,42,61,.16),transparent 55%),linear-gradient(180deg,rgba(22,20,26,.96),rgba(10,10,13,.97))!important;box-shadow:0 0 22px -6px rgba(255,42,61,.55),inset 0 0 0 1px rgba(255,255,255,.03)!important}
+.stx-deco{position:absolute;top:-14px;left:-26px;width:118px;height:110px;pointer-events:none;z-index:0}
+.stx-deco svg{width:100%;height:100%}
+.tb-stats>*{position:relative;z-index:1}
+.tb-stats>.stx-deco{position:absolute;z-index:0}
+.tb-stats .st-seg{margin-left:66px;margin-top:4px}
+.tb-stats .st-seg{display:flex;gap:2px}
+.tb-stats .st-seg button{flex:1 1 0;min-width:0;padding-inline:2px;font-size:13px;white-space:nowrap}
+.tb-stats .st-boxes{margin-top:14px;gap:8px}
+.tb-stats .st-box{padding:12px 6px 10px;gap:2px;border-radius:14px;background:linear-gradient(170deg,rgba(32,30,38,.95),rgba(16,15,20,.95));border:1px solid rgba(255,255,255,.09)}
+.tb-stats .st-box span{width:auto;height:auto;background:none;border-radius:0;color:#ff2a3d}
+.tb-stats .st-box b{font-size:28px}
+.tb-stats .st-box small{color:#c9cad2}
+.stx-h{display:flex;align-items:center;gap:10px;margin:18px -4px 10px;padding:10px 12px;border-radius:12px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.035));font-size:18px;font-weight:900}
+.stx-h::before{content:"";width:5px;height:22px;border-radius:3px;background:#ff2a3d;box-shadow:0 0 10px rgba(255,42,61,.8);order:0}
+.stx-sc{display:flex;flex-direction:column;gap:8px}
+.stx-sc .sc-row{padding:10px 12px;border-radius:16px;background:linear-gradient(90deg,rgba(26,22,28,.95),rgba(16,14,18,.95))}
+.stx-sc .sc-row:first-child{border:1px solid rgba(255,42,61,.75);background:radial-gradient(80% 140% at 50% 100%,rgba(255,42,61,.18),transparent 60%),linear-gradient(90deg,rgba(40,14,20,.95),rgba(18,12,16,.95));box-shadow:0 0 18px -6px rgba(255,42,61,.7)}
+.stx-sc .sc-rank{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:#2a2930;color:#fff;font-weight:900;flex:0 0 auto}
+.stx-sc .sc-rank.top{background:#ff2a3d;box-shadow:0 0 12px rgba(255,42,61,.7)}
+.stx-sc .sr-av{width:58px;height:58px;border-radius:50%;border:2px solid #ff2a3d;box-shadow:0 0 12px rgba(255,42,61,.5);background:#1a1a20;overflow:hidden;flex:0 0 auto;display:grid;place-items:center}
+.stx-sc .sr-av img{width:100%;height:100%;object-fit:cover}
+.stx-sc .sr-av b{font-size:24px;color:#fff}
+.stx-sc .sr-txt{flex:1;text-align:center;min-width:0}
+.stx-sc .sr-txt b{font-size:18px;font-weight:900;display:block}
+.stx-sc .sr-txt small{color:#c9cad2;font-size:13px}
+.stx-sc .sc-val{display:flex;flex-direction:column;align-items:center;padding-inline-start:14px;border-inline-start:1px solid rgba(255,42,61,.55);min-width:56px}
+.stx-sc .sc-val b{color:#ff2a3d;font-size:28px;font-weight:900;line-height:1}
+.stx-sc .sc-val small{color:#fff;font-size:12px;font-weight:700}
+.gl-list{border:1px solid rgba(255,255,255,.08);border-radius:16px;overflow:hidden;background:rgba(12,11,15,.6);margin-bottom:6px}
+.gl-row{display:flex;align-items:center;gap:12px;padding:9px 14px;cursor:pointer;border-bottom:1px solid rgba(255,255,255,.06);background:linear-gradient(90deg,rgba(255,255,255,.015),rgba(255,255,255,.035))}
+.gl-row:last-child{border-bottom:0}
+.gl-logo{width:38px;height:38px;flex:0 0 auto;display:grid;place-items:center}
+.gl-logo>*{max-width:38px;max-height:38px}
+.gl-logo img{width:38px;height:38px;object-fit:contain}
+.gl-name{flex:1;min-width:0;font-weight:800;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gl-n{min-width:64px;padding:5px 14px;border-radius:999px;background:linear-gradient(90deg,#2a1216,#1c1a20);border:1px solid rgba(255,255,255,.07);text-align:center;font-size:18px;font-weight:900;color:#fff;box-shadow:inset 0 -2px 0 rgba(255,42,61,.35)}
 </style>
 <body>
 <header class="ph">
@@ -3826,7 +3869,7 @@ function tournamentView() {
   </section>
   ${soonBanner(t)}
   ${tabGrid(tabs)}
-  <div class="card tab-body">${body}</div>`;
+  <div class="card tab-body tb-${view.tab}">${body}</div>`;
 }
 // كل أقسام البطولة (الشريط السفلي بياخد الأساسي، والباقي في "المزيد")
 function tournamentTabs() {
@@ -5177,7 +5220,7 @@ function goalBars(t) {
   const rows = teamStats(t).filter(r => r.gf > 0).sort((a, b) => b.gf - a.gf);
   if (!rows.length) return '';
   const max = rows[0].gf;
-  return `<div class="card sub" style="margin-bottom:12px"><h3 style="margin-top:0">الأهداف المسجلة</h3>${rows.map(r => `<div class="bar-row"><span class="bar-name">${esc(r.team.name)}</span><div class="bar"><i data-w="${Math.round(r.gf / max * 100)}"></i></div><b>${r.gf}</b></div>`).join('')}</div>`;
+  return `<h3 class="stx-h">الأهداف المسجلة</h3><div class="gl-list">${rows.map(r => `<div class="gl-row" onclick="openTeam('${r.team.id}')"><span class="gl-logo">${teamBadge(r.team)}</span><span class="gl-name">${esc(r.team.name)}</span><b class="gl-n" style="--w:${Math.round(r.gf / max * 100)}%">${r.gf}</b></div>`).join('')}</div>`;
 }
 /* ===== دفعة ٣: السجل، التراجع، الانضباط، المواجهات، المهام، الإنذارات، التقييمات ===== */
 const pairOf = (t, m) => `${teamName(t, m.homeTeamId)} × ${teamName(t, m.awayTeamId)}`;
@@ -6097,13 +6140,15 @@ function scorersList(t, n) {
     return `<div class="sc-row" onclick="view={name:'player',tid:'${t.id}',pid:'${x.id}'};render()"><span class="sc-rank${i < 3 ? ' top' : ''}">${i + 1}</span>${srAvatar('player', p)}<div class="sr-txt"><b>${esc(p.name)}</b><small>${esc(teamName(t, p.teamId))}</small></div><span class="sc-val"><b data-count="${x.goals}">0</b><small>هدف</small></span></div>`;
   }).join('');
 }
+const STX_NET = '<svg viewBox="0 0 140 130" width="140" height="130"><defs><radialGradient id="stxB" cx="38%" cy="32%" r="70%"><stop offset="0" stop-color="#fff"/><stop offset=".6" stop-color="#d9dbe2"/><stop offset="1" stop-color="#7d808b"/></radialGradient><radialGradient id="stxG" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ff2a3d" stop-opacity=".55"/><stop offset="1" stop-color="#ff2a3d" stop-opacity="0"/></radialGradient></defs><g fill="none" stroke="#ff3a4c" stroke-width=".9" stroke-opacity=".55"><path d="M0 0 Q 10 60 -6 130"/><path d="M16 0 Q 26 60 10 130"/><path d="M32 0 Q 42 60 26 130"/><path d="M48 0 Q 58 60 42 130"/><path d="M64 0 Q 74 60 58 130"/><path d="M80 0 Q 90 60 74 130"/><path d="M96 0 Q 106 60 90 130"/><path d="M112 0 Q 122 60 106 130"/><path d="M128 0 Q 138 60 122 130"/><path d="M0 0 Q 70 12 140 -8"/><path d="M0 15 Q 70 27 140 7"/><path d="M0 30 Q 70 42 140 22"/><path d="M0 45 Q 70 57 140 37"/><path d="M0 60 Q 70 72 140 52"/><path d="M0 75 Q 70 87 140 67"/><path d="M0 90 Q 70 102 140 82"/><path d="M0 105 Q 70 117 140 97"/><path d="M0 120 Q 70 132 140 112"/></g><circle cx="78" cy="70" r="44" fill="url(#stxG)"/><g transform="translate(78 70)"><circle r="25" fill="url(#stxB)"/><path d="M0-9 8.6-2.8 5.3 7.3H-5.3L-8.6-2.8Z" fill="#1b1c21"/><path d="M0-25 5-19-0-9-8.6-2.8-17.5-7 -19-14A25 25 0 0 1 0-25Z" fill="#1b1c21" opacity=".9"/><path d="M8.6-2.8 17.5-7 24-3A25 25 0 0 1 20 14L13 12 5.3 7.3Z" fill="#1b1c21" opacity=".9"/><path d="M-5.3 7.3-13 12-20 14A25 25 0 0 1-24-3L-17.5-7-8.6-2.8Z" fill="#1b1c21" opacity=".85"/><path d="M5.3 7.3 13 12 9 23A25 25 0 0 1-9 23L-13 12-5.3 7.3Z" fill="#1b1c21" opacity=".85"/><circle r="25" fill="none" stroke="#000" stroke-opacity=".25"/></g></svg>';
 function statsTab(t) {
   const s = ['tour', 'teams', 'players', 'awards'].includes(view.stab) ? view.stab : 'tour';
   const seg = `<div class="seg st-seg">${[['tour', 'البطولة'], ['teams', 'الفرق'], ['players', 'اللاعبين'], ['awards', 'الجوائز']].map(([k, l]) => `<button class="${s === k ? 'on' : ''}" onclick="view.stab='${k}';render()">${l}</button>`).join('')}</div>`;
-  if (s === 'awards') return seg + awardsTab(t);
+  const deco = `<div class="stx-deco" aria-hidden="true">${STX_NET}</div>`;
+  if (s === 'awards') return deco + seg + awardsTab(t);
   const P = statsParts(t);
-  if (s === 'teams') return seg + P.teams + goalBars(t) + fairPlayBlock(t) + noticesBlock(t);
-  if (s === 'players') return seg + `<h3>أفضل الهدافين</h3><div class="sc-list">${scorersList(t, 20)}</div>` + P.assists + P.cards + gkBlock(t) + P.gks + topRatedBlock(t) + compareBlock(t);
+  if (s === 'teams') return deco + seg + P.teams + goalBars(t) + fairPlayBlock(t) + noticesBlock(t);
+  if (s === 'players') return deco + seg + `<h3 class="stx-h">أفضل الهدافين</h3><div class="sc-list stx-sc">${scorersList(t, 20)}</div>` + P.assists + P.cards + gkBlock(t) + P.gks + topRatedBlock(t) + compareBlock(t);
   const played = t.matches.filter(isPlayed);
   const goals = played.reduce((a, m) => a + (+m.homeScore || 0) + (+m.awayScore || 0), 0);
   const boxes = `<div class="st-boxes">
@@ -6111,7 +6156,7 @@ function statsTab(t) {
     <div class="st-box"><span>${ico('calendar', 22)}</span><b data-count="${played.length}">0</b><small>مباريات</small></div>
     <div class="st-box"><span>${ico('users', 22)}</span><b data-count="${t.teams.length}">0</b><small>فرق</small></div>
   </div>`;
-  return seg + boxes + `<h3>أفضل الهدافين</h3><div class="sc-list">${scorersList(t, 5)}</div>` + dailyReport(t) + goalBars(t);
+  return deco + seg + boxes + `<h3 class="stx-h">أفضل الهدافين</h3><div class="sc-list stx-sc">${scorersList(t, 5)}</div>` + dailyReport(t) + goalBars(t);
 }
 function statsParts(t) {
   const ps = playerStats(t);
