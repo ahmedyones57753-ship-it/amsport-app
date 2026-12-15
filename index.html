@@ -1752,6 +1752,17 @@ button.lg-ic{background:none!important;border:0!important;padding:4px!important;
 .msp-tg{display:inline-flex;align-items:center;gap:4px;font-size:12px;white-space:nowrap}
 .msp-tg.on{color:#facc15;border-color:#facc15}
 .msp-chk{flex-direction:row!important;align-items:center;gap:6px;font-size:13px}
+
+/* فيديو مرفوع من الموبايل */
+.vf-slot{position:relative;width:100%;aspect-ratio:16/9;background:#000;border-radius:12px;overflow:hidden;display:grid;place-items:center;cursor:pointer}
+.vc-frame .vf-slot{position:absolute;inset:0;height:100%;border-radius:inherit}
+.vf-slot img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.85}
+.vf-slot video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000;z-index:3}
+.vf-pl{position:relative;z-index:1;width:64px;height:64px;border-radius:50%;display:grid;place-items:center;background:rgba(225,29,46,.88);color:#fff;box-shadow:0 0 22px rgba(255,42,61,.7)}
+.vf-st{position:absolute;bottom:10px;left:0;right:0;text-align:center;z-index:1;font-size:12px;color:#fff;text-shadow:0 1px 3px #000}
+.vf-or{align-self:center;font-size:12px;color:var(--muted,#aab);font-weight:700}
+.vf-pick{flex:1;min-width:180px;justify-content:center;display:inline-flex!important;align-items:center;gap:6px;flex-direction:row!important}
+.vf-pick.picked{border-color:#22c55e!important;color:#22c55e}
 </style>
 <body>
 <header class="ph">
@@ -3616,12 +3627,27 @@ function delNews(teamId, nid) {
 }
 
 /* ================= Actions: videos & awards ================= */
-function addVideo() {
+const CLIP_MAX_MB = 25;
+let VF_PEND = null, VF_BUSY = false;
+function pickClipFile(input) {
+  const f = input.files && input.files[0];
+  if (!f) return;
+  if (f.size > CLIP_MAX_MB * 1024 * 1024) { input.value = ''; return notify(`الفيديو أكبر من ${CLIP_MAX_MB} ميجا. قصّره أو صغّر جودته، أو ارفعه على يوتيوب أو فيسبوك وحط الرابط`); }
+  VF_PEND = f;
+  const l = $('#vFileLbl');
+  if (l) { l.classList.add('picked'); l.querySelector('span').textContent = `${f.name.slice(0, 24)} · ${(f.size / 1048576).toFixed(1)} ميجا`; }
+  const u = $('#vUrl'); if (u) u.value = '';
+}
+async function addVideo() {
+  if (VF_BUSY) return;
   const t = T(), title = $('#vTitle').value.trim(), mid = $('#vMatch').value, url = $('#vUrl').value.trim();
   const pid = ($('#vPlayer') || {}).value || '';
-  if (!title || !mid || !url) return notify('اكتب العنوان واختار الماتش والرابط');
-  if (fbShortLink(url)) return notify('ده رابط مشاركة مختصر وفيسبوك مش بيسمح يشتغل برا. افتح الفيديو من متصفح الموبايل وانسخ الرابط الكامل اللي فيه /videos/');
-  if (!embedUrl(url)) return notify('الرابط لازم يكون من فيسبوك (أو يوتيوب)');
+  const file = !url && VF_PEND;
+  if (!title || !mid || (!url && !file)) return notify('اكتب العنوان واختار الماتش، وحط الرابط أو اختار فيديو من الموبايل');
+  if (url) {
+    if (fbShortLink(url)) return notify('ده رابط مشاركة مختصر وفيسبوك مش بيسمح يشتغل برا. افتح الفيديو من متصفح الموبايل وانسخ الرابط الكامل اللي فيه /videos/، أو نزّله وارفعه من "فيديو من الموبايل"');
+    if (!embedUrl(url)) return notify('الرابط لازم يكون من فيسبوك (أو يوتيوب)');
+  }
   const m = t.matches.find(x => x.id === mid);
   const h = { id: uid(), title, matchId: mid, url };
   if (pid) {
@@ -3629,10 +3655,30 @@ function addVideo() {
     if (!p || !m || (p.teamId !== m.homeTeamId && p.teamId !== m.awayTeamId)) return notify('اللاعب ده مش من فريقين الماتش');
     h.playerId = pid;
   }
+  if (file) {
+    VF_BUSY = true;
+    const btn = $('#vAddBtn'), prog = x => { if (btn) btn.textContent = `جاري الرفع ${x}%`; };
+    if (btn) btn.disabled = true;
+    prog(0);
+    const thumb = await vfThumb(file);
+    const o = await vfUpload(file, CLIP_MAX_MB, prog);
+    VF_BUSY = false;
+    if (btn) { btn.disabled = false; btn.textContent = 'إضافة'; }
+    if (!o) return;
+    h.url = `vf:${o.id}:${o.n}:${o.mime}`;
+    if (thumb) h.thumb = thumb;
+    VF_PEND = null;
+  }
   t.highlights.push(h);
-  notify('الملخص اتضاف ', 'ok'); save();
+  notify('الفيديو اتضاف ', 'ok'); save();
 }
-function delVideo(id) { const t = T(); t.highlights = t.highlights.filter(h => h.id !== id); save(); }
+function delVideo(id) {
+  const t = T(), h = t.highlights.find(x => x.id === id), o = h && vfParse(h.url);
+  if (o && !confirm('تمسح الفيديو ده؟')) return;
+  t.highlights = t.highlights.filter(x => x.id !== id); save();
+  // أجزاء الفيديو على السحاب (المدير العام بس اللي يقدر يمسحها)
+  if (o && fdb && isSuper() && !db.tournaments.some(x => (x.highlights || []).some(y => y.url === h.url))) for (let i = 0; i < o.n; i++) fdb.collection('images').doc(`hbv_${o.id}_${i}`).delete().catch(() => {});
+}
 function addAward() {
   const t = T(), title = $('#aTitle').value.trim(), type = $('#aType').value, method = $('#aMethod').value;
   if (!title) return notify('اكتب عنوان الجائزة');
@@ -4664,12 +4710,11 @@ function setHomeLink() {
   saveHomeBg(JSON.stringify({ k: 'vlink', url: u }), 'فيديو الخلفية اتحفظ ');
 }
 const readAsDataURL = f => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(f); });
-async function setHomeVideo(input) {
-  const f = input.files && input.files[0];
-  if (!f || !canHomeBg()) return;
-  if (f.size > HB_MAX_MB * 1024 * 1024) return notify(`الفيديو أكبر من ${HB_MAX_MB} ميجا. قصّره أو صغّر جودته، أو ارفعه على يوتيوب وحط الرابط`);
+// رفع فيديو من الجهاز: بيتقسم أجزاء (كل جزء أقل من 1 ميجا) في images/hbv_<id>_<i>، ويتحفظ على الجهاز كمان
+async function vfUpload(f, maxMb, onProg) {
+  if (f.size > maxMb * 1024 * 1024) { notify(`الفيديو أكبر من ${maxMb} ميجا. قصّره أو صغّر جودته، أو ارفعه على يوتيوب وحط الرابط`); return null; }
   let data;
-  try { data = await readAsDataURL(f); } catch (e) { return notify('الفيديو ما اتقراش'); }
+  try { data = await readAsDataURL(f); } catch (e) { notify('الفيديو ما اتقراش'); return null; }
   const comma = data.indexOf(','), b64 = data.slice(comma + 1);
   const mime = (data.slice(5, data.indexOf(';')) || f.type || 'video/mp4');
   const id = imgId(b64.slice(0, 200000) + b64.length);
@@ -4679,12 +4724,18 @@ async function setHomeVideo(input) {
   if (CLOUD_ON && fdb) {
     try {
       for (let i = 0; i < n; i++) {
-        notify(`جاري رفع الفيديو ${Math.round(i / n * 100)}%`);
+        (onProg || (x => notify(`جاري رفع الفيديو ${x}%`)))(Math.round(i / n * 100));
         await fdb.collection('images').doc(`hbv_${id}_${i}`).set({ d: b64.slice(i * HB_CHUNK, (i + 1) * HB_CHUNK), at: Date.now() });
       }
-    } catch (e) { return notify('الفيديو ما اترفعش: ' + e.message); }
+    } catch (e) { notify('الفيديو ما اترفعش: ' + e.message); return null; }
   }
-  saveHomeBg(JSON.stringify({ k: 'vfile', id, n, mime }), 'فيديو الخلفية اتحفظ ');
+  return { id, n, mime };
+}
+async function setHomeVideo(input) {
+  const f = input.files && input.files[0];
+  if (!f || !canHomeBg()) return;
+  const o = await vfUpload(f, HB_MAX_MB);
+  if (o) saveHomeBg(JSON.stringify({ k: 'vfile', id: o.id, n: o.n, mime: o.mime }), 'فيديو الخلفية اتحفظ ');
 }
 function resetHomeBg() {
   if (!canHomeBg() || !confirm('ترجع للخلفية الأصلية؟')) return;
@@ -4694,21 +4745,79 @@ function resetHomeBg() {
 const HB_VID = {}, HB_LOADING = {};
 async function hbLoadVideo(o) {
   if (HB_VID[o.id] || HB_LOADING[o.id]) return;
-  HB_LOADING[o.id] = true;
+  await vfLoad(o);
+  if (HB_VID[o.id] && view.name === 'overview') hbMount(true);
+}
+// تحميل فيديو مرفوع (من ذاكرة الجهاز أو من السحاب) ويرجع رابطه
+function vfLoad(o, onProg) {
+  if (HB_VID[o.id]) return Promise.resolve(HB_VID[o.id]);
+  if (HB_LOADING[o.id]) return HB_LOADING[o.id];
+  return HB_LOADING[o.id] = (async () => {
   try {
     let rec = await idbGet('hbv_' + o.id);
     if (!rec && CLOUD_ON && fdb) {
-      const parts = await Promise.all(Array.from({ length: o.n }, (_, i) => fdb.collection('images').doc(`hbv_${o.id}_${i}`).get().then(d => (d.data() || {}).d || '')));
+      let done = 0;
+      const parts = await Promise.all(Array.from({ length: o.n }, (_, i) => fdb.collection('images').doc(`hbv_${o.id}_${i}`).get().then(d => { if (onProg) onProg(Math.round(++done / o.n * 100)); return (d.data() || {}).d || ''; })));
       if (parts.every(Boolean)) { rec = { mime: o.mime, b64: parts.join('') }; idbPut('hbv_' + o.id, rec); }
     }
     if (rec) {
       const bin = atob(rec.b64), arr = new Uint8Array(bin.length);
       for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
       HB_VID[o.id] = URL.createObjectURL(new Blob([arr], { type: rec.mime || o.mime || 'video/mp4' }));
-      if (view.name === 'overview') hbMount(true);
     }
   } catch (e) {}
-  HB_LOADING[o.id] = false;
+  delete HB_LOADING[o.id];
+  return HB_VID[o.id] || null;
+  })();
+}
+// الفيديو المرفوع في الملخصات: رابطه بيتكتب vf:<id>:<عدد الأجزاء>:<النوع>
+const vfParse = u => { const m = /^vf:([\w-]+):(\d+):(.+)$/.exec(u || ''); return m ? { id: m[1], n: +m[2], mime: m[3] } : null; };
+function vfSlot(u, thumb, auto) {
+  return `<div class="vf-slot" data-u="${esc(u)}" onclick="vfPlay(this)"${auto ? ' data-auto="1"' : ''}>${thumb ? `<img src="${esc(thumb)}" alt="">` : ''}<span class="vf-pl">${ico('play', 34)}</span><small class="vf-st"></small></div>`;
+}
+async function vfPlay(el) {
+  if (el.dataset.busy) return;
+  const o = vfParse(el.dataset.u);
+  if (!o) return;
+  el.dataset.busy = 1;
+  const st = el.querySelector('.vf-st');
+  if (st) st.textContent = 'جاري التحميل...';
+  const src = await vfLoad(o, x => { if (st) st.textContent = `جاري التحميل ${x}%`; });
+  if (!src) { delete el.dataset.busy; if (st) st.textContent = 'الفيديو ما اتحملش، حاول تاني'; return; }
+  el.onclick = null;
+  el.innerHTML = `<video src="${src}" controls autoplay playsinline></video>`;
+}
+async function vfDownload(u, title) {
+  const o = vfParse(u);
+  if (!o) return;
+  notify('جاري تجهيز الفيديو...');
+  const src = await vfLoad(o);
+  if (!src) return notify('الفيديو ما اتحملش');
+  const a = document.createElement('a');
+  a.href = src; a.download = (title || 'AM Sport').replace(/[\\/:*?"<>|]/g, '') + '.' + ((o.mime.split('/')[1] || 'mp4').replace('quicktime', 'mov'));
+  document.body.appendChild(a); a.click(); a.remove();
+}
+// صورة مصغرة من أول الفيديو
+function vfThumb(f) {
+  return new Promise(res => {
+    try {
+      const v = document.createElement('video'), url = URL.createObjectURL(f);
+      let done = false;
+      const fin = r => { if (done) return; done = true; URL.revokeObjectURL(url); res(r); };
+      v.muted = true; v.playsInline = true; v.preload = 'auto'; v.src = url;
+      v.onloadeddata = () => { try { v.currentTime = Math.min(1, (v.duration || 2) / 3); } catch (e) { fin(''); } };
+      v.onseeked = () => {
+        try {
+          const w = 480, h = Math.round(w * (v.videoHeight || 270) / (v.videoWidth || 480));
+          const c = document.createElement('canvas'); c.width = w; c.height = h;
+          c.getContext('2d').drawImage(v, 0, 0, w, h);
+          fin(c.toDataURL('image/jpeg', .7));
+        } catch (e) { fin(''); }
+      };
+      v.onerror = () => fin('');
+      setTimeout(() => fin(''), 8000);
+    } catch (e) { res(''); }
+  });
 }
 // عنصر الفيديو بيتعمل مرة واحدة ويتنقل بين الرسمات، عشان الفيديو ما يبدأش من الأول مع كل تحديث للصفحة
 let HB_NODE = null, HB_KEY = '';
@@ -4860,6 +4969,12 @@ function wvThumb(u, i) {
 }
 function playVid(el) {
   const u = el.dataset.u, title = el.dataset.ti || '';
+  if (vfParse(u)) {
+    $('#modal').innerHTML = `<div class="sheet wv-sheet"><div class="row" style="justify-content:space-between;align-items:center;margin-bottom:10px"><b>${esc(title)}</b><button class="ghost" onclick="closeModal()">إغلاق</button></div>${vfSlot(u)}</div>`;
+    $('#modal').classList.add('show');
+    vfPlay($('#modal .vf-slot'));
+    return;
+  }
   const src = embedUrl(u);
   if (!src) { if (u) window.open(u, '_blank', 'noopener'); return; }
   $('#modal').innerHTML = `<div class="sheet wv-sheet"><div class="row" style="justify-content:space-between;align-items:center;margin-bottom:10px"><b>${esc(title)}</b><button class="ghost" onclick="closeModal()">إغلاق</button></div>
@@ -4868,7 +4983,7 @@ function playVid(el) {
 }
 function wvCard(it, i, big) {
   return `<div class="wv-card${big ? ' big' : ''}" role="button" tabindex="0" data-u="${esc(it.url)}" data-ti="${esc(it.title)}" onclick="playVid(this)">
-    <div class="wv-th">${wvThumb(it.url, i)}<span class="wv-play">${WV_PLAY}</span>${it.live ? '<span class="lv-pill wv-live">مباشر<i class="ldot"></i></span>' : it.tag ? `<span class="wv-tag">${it.tag}</span>` : ''}</div>
+    <div class="wv-th">${wvThumb(it.url, i)}${it.thumb ? `<img class="wv-img" src="${esc(it.thumb)}" alt="" loading="lazy">` : ''}<span class="wv-play">${WV_PLAY}</span>${it.live ? '<span class="lv-pill wv-live">مباشر<i class="ldot"></i></span>' : it.tag ? `<span class="wv-tag">${it.tag}</span>` : ''}</div>
     <div class="wv-txt"><b>${esc(it.title)}</b>${it.sub ? `<small>${esc(it.sub)}</small>` : ''}</div>
   </div>`;
 }
@@ -4878,7 +4993,7 @@ function watchView() {
   db.tournaments.forEach(t => {
     t.matches.forEach(m => { if (m.liveOn && m.liveUrl && embedUrl(m.liveUrl)) streams.push({ url: m.liveUrl, title: `${teamName(t, m.homeTeamId)} × ${teamName(t, m.awayTeamId)}`, sub: t.name, live: true }); });
     (t.highlights || []).forEach(h => {
-      const it = { url: h.url, title: h.title || matchLabel(t, h.matchId), sub: `${matchLabel(t, h.matchId)} · ${t.name}`, tag: h.playerId ? 'هدف' : 'ملخص' };
+      const it = { url: h.url, thumb: h.thumb, title: h.title || matchLabel(t, h.matchId), sub: `${matchLabel(t, h.matchId)} · ${t.name}`, tag: h.playerId ? 'هدف' : 'ملخص' };
       (h.playerId ? clips : hl).push(it);
     });
   });
@@ -6759,8 +6874,8 @@ function clipCard(t, h) {
   const liked = vLiked(h.id);
   return `<div class="vc-card">
     <div class="vc-head"><div class="vc-tt"><h3 class="stx-h">${esc(h.title)}</h3><small>${esc(matchLabel(t, h.matchId))}</small></div><span class="vc-tag">${h.playerId ? evIco('goal', 14) + ' ' + esc(playerName(t, h.playerId)) : ico('play', 16) + ' ملخص'}</span></div>
-    <div class="vc-frame">${src ? `<iframe src="${esc(src)}" allow="autoplay; encrypted-media; picture-in-picture; web-share" allowfullscreen></iframe>` : `<a class="vc-open" href="${esc(h.url)}" target="_blank" rel="noopener">${ico('play', 40)}</a>`}<i class="vc-c tl"></i><i class="vc-c tr"></i><span class="vc-wm"><b>AM</b> Sport</span></div>
-    <div class="vc-act"><button class="${liked ? 'on' : ''}" onclick="vLike('${h.id}')">${ico(liked ? 'heartFill' : 'heart', 20)} إعجاب</button><a href="${esc(h.url)}" target="_blank" rel="noopener">${ico('download', 20)} فتح</a><button onclick="vShare('${t.id}','${h.id}')">${ico('share', 20)} مشاركة</button></div>
+    <div class="vc-frame">${vfParse(h.url) ? vfSlot(h.url, h.thumb) : src ? `<iframe src="${esc(src)}" allow="autoplay; encrypted-media; picture-in-picture; web-share" allowfullscreen></iframe>` : `<a class="vc-open" href="${esc(h.url)}" target="_blank" rel="noopener">${ico('play', 40)}</a>`}<i class="vc-c tl"></i><i class="vc-c tr"></i><span class="vc-wm"><b>AM</b> Sport</span></div>
+    <div class="vc-act"><button class="${liked ? 'on' : ''}" onclick="vLike('${h.id}')">${ico(liked ? 'heartFill' : 'heart', 20)} إعجاب</button>${vfParse(h.url) ? `<button onclick="vfDownload('${esc(h.url)}','${esc(String(h.title || '').replace(/['\\]/g, ''))}')">${ico('download', 20)} تحميل</button>` : `<a href="${esc(h.url)}" target="_blank" rel="noopener">${ico('download', 20)} فتح</a>`}<button onclick="vShare('${t.id}','${h.id}')">${ico('share', 20)} مشاركة</button></div>
   </div>`;
 }
 function vLiked(id) { try { return (JSON.parse(localStorage.getItem('am_vlikes') || '[]')).includes(id); } catch (e) { return false; } }
@@ -6768,9 +6883,9 @@ function vLike(id) { try { let a = JSON.parse(localStorage.getItem('am_vlikes') 
 function vShare(tid, id) {
   const t = db.tournaments.find(x => x.id === tid), h = t && (t.highlights || []).find(x => x.id === id);
   if (!h) return;
-  const txt = `${h.title} - ${t.name}`;
-  if (navigator.share) navigator.share({ title: txt, url: h.url }).catch(() => {});
-  else window.open('https://wa.me/?text=' + encodeURIComponent(txt + '\n' + h.url), '_blank', 'noopener');
+  const txt = `${h.title} - ${t.name}`, link = vfParse(h.url) ? APP_URL : h.url;
+  if (navigator.share) navigator.share({ title: txt, url: link }).catch(() => {});
+  else window.open('https://wa.me/?text=' + encodeURIComponent(txt + '\n' + link), '_blank', 'noopener');
 }
 function teamClipsCard(t, teamId) {
   const list = (t.highlights || []).filter(h => {
@@ -6800,8 +6915,10 @@ function videosTab(t) {
     <input id="vTitle" placeholder="العنوان (مثلاً: ملخص شها × المنصورة)">
     <select id="vMatch">${opts}</select>
     <select id="vPlayer">${pOpts}</select>
-    <input id="vUrl" placeholder="رابط الفيديو من فيسبوك" style="flex:1;min-width:180px">
-    <button onclick="addVideo()">إضافة</button>
+    <input id="vUrl" placeholder="رابط الفيديو من فيسبوك أو يوتيوب" style="flex:1;min-width:180px">
+    <div class="vf-or">أو</div>
+    <label class="filebtn vf-pick" id="vFileLbl">${ico('video', 18)}<span>فيديو من الموبايل (لحد ${CLIP_MAX_MB} ميجا)</span><input type="file" accept="video/*" onchange="pickClipFile(this)" style="display:none"></label>
+    <button id="vAddBtn" onclick="addVideo()">إضافة</button>
   </div>
   <p class="muted" style="font-size:12px">لو اخترت لاعب، الكليب بيظهر عند اللاعب وفريقه بس. ولو سبته على "ملخص عام"، بيظهر عند الفريقين صاحبي الماتش.</p></section>` : '';
   return form + list;
@@ -8386,7 +8503,7 @@ function clipPost(t, h) {
     <div class="post-tag">${h.playerId ? ' هدف' : ' ملخص'} · ${esc(matchLabel(t, h.matchId))}</div>
     <h4 class="post-title">${esc(h.title)}</h4>
     ${h.playerId ? `<div class="muted" style="font-size:13px;margin-bottom:6px">${evIco('goal', 12)} ${esc(playerName(t, h.playerId))}</div>` : ''}
-    ${src ? `<iframe src="${esc(src)}" style="width:100%;aspect-ratio:16/9;border:0;border-radius:12px" allow="autoplay; encrypted-media; picture-in-picture; web-share" allowfullscreen></iframe>` : `<a href="${esc(h.url)}" target="_blank" rel="noopener" style="color:var(--red2);font-weight:800">▶ شاهد الفيديو</a>`}
+    ${vfParse(h.url) ? vfSlot(h.url, h.thumb) : src ? `<iframe src="${esc(src)}" style="width:100%;aspect-ratio:16/9;border:0;border-radius:12px" allow="autoplay; encrypted-media; picture-in-picture; web-share" allowfullscreen></iframe>` : `<a href="${esc(h.url)}" target="_blank" rel="noopener" style="color:var(--red2);font-weight:800">▶ شاهد الفيديو</a>`}
     <div class="row" style="gap:12px;margin-top:10px;align-items:center">
       <button class="ghost" onclick="toggleLike('${t.id}','${h.id}')">${ico(liked ? 'heartFill' : 'heart', 16)} لايك ${likes.length ? '· ' + likes.length : ''}</button>
       <span class="muted"> ${cms.length} تعليق</span>
