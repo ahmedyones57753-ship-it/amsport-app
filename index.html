@@ -1410,6 +1410,127 @@ header.ph{background:rgba(5,5,8,.82)!important;backdrop-filter:blur(14px);-webki
 .gl-logo img{width:38px;height:38px;object-fit:contain}
 .gl-name{flex:1;min-width:0;font-weight:800;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .gl-n{min-width:64px;padding:5px 14px;border-radius:999px;background:linear-gradient(90deg,#2a1216,#1c1a20);border:1px solid rgba(255,255,255,.07);text-align:center;font-size:18px;font-weight:900;color:#fff;box-shadow:inset 0 -2px 0 rgba(255,42,61,.35)}
+
+/* ===== أقسام الإحصائيات (الفرق، اللاعبين، الجوائز) ===== */
+.tab-body.tb-stats.sx-teams,.tab-body.tb-stats.sx-players,.tab-body.tb-stats.sx-awards{background:none!important;border:0!important;box-shadow:none!important;padding:0!important;overflow:visible}
+.tb-stats:not(.sx-tour) .st-seg{margin:0 0 12px!important;background:rgba(16,15,20,.9);border:1px solid rgba(255,255,255,.1)}
+.sx-card{position:relative;margin:0 0 14px;padding:12px 12px 14px;border-radius:22px;border:1px solid rgba(255,42,61,.5);background:radial-gradient(100% 50% at 50% 0,rgba(255,42,61,.1),transparent 60%),linear-gradient(180deg,rgba(24,20,26,.96),rgba(10,10,13,.97));box-shadow:0 0 20px -8px rgba(255,42,61,.6),inset 0 1px 0 rgba(255,255,255,.04);overflow:hidden}
+.sx-card>.stx-h{margin:0 -2px 10px;background:none;padding:4px 4px 8px}
+.sx-hic{color:#ff2a3d;display:inline-flex;order:-1}
+.stx-h{flex-wrap:nowrap}
+.stx-h::before{order:-2}
+.sx-deco-ic{position:absolute;top:8px;left:16px;color:#ff2a3d;opacity:.9;filter:drop-shadow(0 0 8px rgba(255,42,61,.6))}
+.sx-aw{background:linear-gradient(115deg,rgba(255,42,61,.16) 0 18%,transparent 18% 22%,rgba(255,42,61,.07) 22% 28%,transparent 28%),linear-gradient(180deg,rgba(24,20,26,.96),rgba(10,10,13,.97))}
+.sx-aw>.stx-h{border-bottom:1px solid rgba(255,42,61,.35);padding-bottom:12px;margin-bottom:12px}
+.sx-empty{display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 8px 6px;color:#b9bac3;font-weight:700;border-top:1px solid rgba(255,255,255,.06)}
+.sx-empty svg{color:#9a9ba5}
+.sx-empty.gold,.sx-empty.gold svg{color:#f5b82e;border-top:0}
+.sx-note{font-size:12px;margin:-4px 0 8px}
+.sx-band,.sx-band1{display:flex;justify-content:space-around;align-items:center;padding:8px 12px;border-radius:12px;background:linear-gradient(90deg,rgba(255,42,61,.16),rgba(40,16,22,.6));border:1px solid rgba(255,42,61,.2);color:#eee;font-weight:800;font-size:14px;margin-bottom:8px}
+.sx-band4{display:grid;grid-template-columns:1.4fr 1fr 1.4fr 1.2fr;text-align:center;font-size:13px}
+.sx-band4 span:first-child{text-align:start;padding-inline-start:10px}
+.sx-list{display:flex;flex-direction:column}
+.sx-li{display:flex;align-items:center;gap:10px;padding:8px 6px;border-bottom:1px solid rgba(255,255,255,.06);cursor:pointer;min-width:0}
+.sx-li:last-child{border-bottom:0}
+.sx-n{width:24px;text-align:center;font-weight:900;color:#fff;flex:0 0 auto}
+.sx-n.gold{color:#f5b82e}
+.sx-av{width:46px;height:46px;border-radius:50%;flex:0 0 auto;border:2px solid #ff2a3d;background:#1b1a20;overflow:hidden;display:grid;place-items:center;box-shadow:0 0 10px rgba(255,42,61,.45)}
+.sx-av.sm{width:40px;height:40px}
+.sx-av img{width:100%;height:100%;object-fit:cover}
+.sx-av b{font-size:18px;color:#fff}
+.sx-name{flex:1;min-width:0;font-weight:800;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sx-name small{display:block;color:#a9aab3;font-weight:600;font-size:12px}
+.sx-name.gold{color:#f5b82e}
+.sx-pill{min-width:58px;padding:4px 12px;border-radius:10px;text-align:center;font-weight:900;font-size:17px;color:#fff;background:linear-gradient(180deg,#4a121b,#2a0c11);border:1px solid rgba(255,42,61,.7);box-shadow:0 0 10px -2px rgba(255,42,61,.55);flex:0 0 auto}
+.sx-pill input{width:56px;background:transparent;border:0;color:#fff;text-align:center;font-weight:900;padding:0;min-height:0}
+.cy,.cr{display:inline-block;width:11px;height:15px;border-radius:3px;background:#f5c518;vertical-align:-2px;margin:0 3px;transform:rotate(-8deg)}
+.cr{background:#ff2a3d}
+.sx-cards{display:flex;align-items:center;gap:2px;font-weight:800;color:#ddd;flex:0 0 auto}
+/* جدول ترتيب الفرق */
+.sx-tt{display:flex;flex-direction:column;gap:6px}
+.sx-tr{display:grid;grid-template-columns:28px minmax(0,2.6fr) .8fr .8fr .9fr 1.2fr 1.2fr;align-items:center;gap:2px;padding:6px 6px;border-radius:12px;background:linear-gradient(90deg,rgba(255,255,255,.035),rgba(255,255,255,.015));border:1px solid rgba(255,255,255,.06);text-align:center;font-weight:700;font-size:14px;cursor:pointer}
+.sx-tr .nm{display:flex;align-items:center;gap:6px;min-width:0;text-align:start}
+.sx-tr .nm b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
+.sx-tr .gl-logo{width:26px;height:26px;flex:0 0 auto}
+.sx-tr .gl-logo>*,.sx-tr .gl-logo img{max-width:26px;max-height:26px}
+.sx-th{background:rgba(255,255,255,.05);font-size:12px;color:#ddd;cursor:default;padding:8px 6px}
+.sx-th .cs{font-size:9px;letter-spacing:-.2px}
+.sx-tr.hi{border-color:rgba(255,42,61,.8);background:linear-gradient(90deg,rgba(255,42,61,.22),rgba(60,10,18,.5));box-shadow:0 0 12px -4px rgba(255,42,61,.7)}
+.sx-rk{display:inline-grid;place-items:center;min-width:24px;height:24px;border-radius:7px;background:linear-gradient(180deg,#ff2a3d,#b30f24);color:#fff;font-size:13px}
+/* الأهداف بشريط */
+.gb-list{display:flex;flex-direction:column}
+.gb-row{display:flex;align-items:center;gap:10px;padding:7px 4px;border-bottom:1px solid rgba(255,255,255,.06);cursor:pointer}
+.gb-row:last-child{border-bottom:0}
+.gb-name{width:30%;min-width:0;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gb-bar{flex:1;height:12px;border-radius:999px;background:rgba(255,255,255,.04);overflow:hidden;display:flex;justify-content:flex-end}
+.gb-bar i{display:block;height:100%;border-radius:999px;background:linear-gradient(270deg,rgba(120,10,24,.2),#ff2a3d);box-shadow:0 0 10px rgba(255,42,61,.6)}
+.gb-n{min-width:44px;padding:3px 10px;border-radius:999px;text-align:center;font-weight:900;font-size:16px;background:linear-gradient(180deg,#4a121b,#2a0c11);border:1px solid rgba(255,42,61,.7)}
+/* الإنذارات */
+.sx-chead{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;align-items:center;margin-bottom:6px}
+.sx-band1{margin:0;justify-content:center}
+.sx-cbox{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;align-items:center;column-gap:8px;padding:7px 10px;border-radius:14px;text-align:center}
+.sx-cbox i{grid-row:1/3;width:16px;height:22px}
+.sx-cbox b{font-size:20px;line-height:1}
+.sx-cbox small{font-size:10.5px;color:#ddd;white-space:nowrap}
+.sx-cbox.y{border:1px solid #f5b82e;background:linear-gradient(180deg,rgba(80,60,10,.5),rgba(30,22,6,.6));box-shadow:0 0 10px -3px rgba(245,184,46,.7)}
+.sx-cbox.r{border:1px solid #ff2a3d;background:linear-gradient(180deg,rgba(90,14,24,.55),rgba(30,8,12,.6));box-shadow:0 0 10px -3px rgba(255,42,61,.7)}
+/* الحراس */
+.sx-gk{display:flex;align-items:center;gap:10px;padding:10px;border-radius:16px;background:linear-gradient(90deg,rgba(255,255,255,.04),rgba(255,255,255,.015));border:1px solid rgba(255,255,255,.07);cursor:pointer;flex-wrap:wrap;margin-bottom:8px}
+.sx-gk .sx-av{width:56px;height:56px;border-color:#ddd}
+.sx-gk-n{flex:1;min-width:100px;font-size:15px}
+.sx-gk-n small{color:#b9bac3}
+.sx-gk-s{display:grid;grid-template-columns:repeat(4,1fr);flex:1 1 220px;border-inline-start:1px solid rgba(255,255,255,.08)}
+.sx-gk-s>span{display:flex;flex-direction:column;align-items:center;gap:1px;padding:0 2px;border-inline-end:1px solid rgba(255,255,255,.06)}
+.sx-gk-s>span:last-child{border-inline-end:0}
+.sx-gk-s svg{color:#ddd}
+.sx-gk-s b{font-size:17px}
+.sx-gk-s small{font-size:10.5px;color:#c9cad2;white-space:nowrap}
+.sx-g4{display:grid;grid-template-columns:1.4fr 1fr 1.4fr 1.2fr;text-align:center}
+.sx-g4n{display:flex;align-items:center;gap:6px;min-width:0;text-align:start}
+.sx-g4 .sx-pill{justify-self:center;min-width:44px}
+/* المقارنة */
+.sx-vsb{order:-1;padding:1px 6px;border-radius:6px;background:#ff2a3d;color:#fff;font-size:13px;font-style:italic;font-weight:900}
+.sx-cmp{display:flex;align-items:center;gap:8px}
+.sx-sel{flex:1;min-width:0;position:relative}
+.sx-sel select{width:100%;margin:0;padding:12px 14px;border-radius:14px;background:rgba(14,13,18,.9);border:1px solid rgba(255,255,255,.22);color:#fff;font-weight:800;font-size:14px}
+.sx-vs{flex:0 0 auto;padding:8px 12px;border-radius:10px;background:linear-gradient(180deg,#3a0e15,#1c0a0e);border:1px solid rgba(255,42,61,.6);color:#fff;font-style:italic;font-weight:900;font-size:18px;box-shadow:0 0 14px -3px rgba(255,42,61,.7)}
+.sx-cmp-res{margin-top:12px}
+.sx-cmp-top{display:flex;justify-content:space-between;margin-bottom:8px}
+.sx-cmp-top>span{display:flex;flex-direction:column;align-items:center;gap:4px;width:45%;text-align:center}
+.sx-cmp-top .sx-av{width:64px;height:64px}
+.sx-cmp-row{display:grid;grid-template-columns:1fr 1fr 1fr;text-align:center;padding:7px 0;border-bottom:1px solid rgba(255,255,255,.06)}
+.sx-cmp-row span{color:#b9bac3;font-weight:700}
+.sx-cmp-row b.w{color:#ff2a3d}
+.sx-cmp-share{width:100%;margin-top:10px}
+/* الجوائز المعتمدة */
+.hn-list{display:flex;flex-direction:column;gap:10px}
+.hn-row{position:relative;display:flex;align-items:center;gap:8px;min-height:84px;padding:0 12px 0 0;border-radius:16px;overflow:hidden;background:linear-gradient(90deg,rgba(255,255,255,.04),rgba(255,255,255,.015));border:1px solid rgba(255,255,255,.08);cursor:pointer;box-shadow:inset 0 -1px 0 rgba(255,42,61,.5)}
+.hn-ic{color:#f5b82e;flex:0 0 auto;align-self:flex-start;margin-top:14px}
+.hn-txt{flex:1;min-width:0;align-self:center}
+.hn-txt b{display:block;font-size:17px;font-weight:900}
+.hn-txt small{color:#b9bac3;font-size:12.5px}
+.hn-pl{display:flex;align-items:center;gap:8px;flex:0 0 52%;max-width:52%;height:84px;position:relative}
+.hn-name{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;text-align:start}
+.hn-name b{color:#f5b82e;font-size:16px;font-weight:900;line-height:1.3;overflow-wrap:anywhere;max-width:100%}
+.hn-name small{color:#f5b82e;opacity:.85;font-weight:800;font-size:13px}
+.hn-ph{order:2;width:76px;height:84px;flex:0 0 auto;display:grid;place-items:end center;background:linear-gradient(110deg,transparent 0 14%,#7a0d1c 14% 18%,rgba(255,42,61,.35) 18% 100%);clip-path:polygon(18% 0,100% 0,100% 100%,0 100%)}
+.hn-ph img{width:100%;height:100%;object-fit:cover;object-position:top}
+.hn-ph b{font-size:30px;color:#fff;align-self:center}
+.hn-del{position:absolute;top:4px;left:4px;padding:4px 6px!important;min-height:0!important;z-index:2}
+/* جوائز المرشحين */
+.aw-box{border-radius:16px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.02);padding:10px;margin-bottom:10px}
+.aw-top{display:flex;align-items:center;gap:10px;padding-bottom:10px;border-bottom:1px solid rgba(255,42,61,.35);margin-bottom:4px}
+.aw-top .sx-av{width:58px;height:58px}
+.aw-tt{flex:1;min-width:0}
+.aw-tt b{display:block;font-size:18px;font-weight:900}
+.aw-tt small{color:#b9bac3}
+.aw-type{padding:7px 14px;border-radius:999px;border:1px solid rgba(255,42,61,.75);background:linear-gradient(180deg,#3a0e15,#1c0a0e);font-weight:800;font-size:13px;white-space:nowrap}
+.aw-win{display:flex;align-items:center;justify-content:space-between;margin-top:8px;padding:8px 14px;border-radius:14px;background:linear-gradient(90deg,rgba(255,42,61,.25),rgba(60,10,18,.5));border:1px solid rgba(255,42,61,.45);font-size:18px;font-weight:900}
+.aw-win b{color:#f5b82e}
+.aw-win svg{color:#ff2a3d}
+.sc-rank{position:relative}
+.sc-crown{position:absolute;top:-12px;left:-8px;color:#f5b82e;transform:rotate(-18deg);display:flex}
+.sc-crown svg{fill:#f5b82e}
 </style>
 <body>
 <header class="ph">
@@ -1477,6 +1598,13 @@ const ICONS = {
   shirt: '<path d="M8 3 3 6l2 5 3-1v11h8V10l3 1 2-5-5-3a4 4 0 0 1-8 0z"/>',
   boot: '<path d="M3 7h6l1 4c3 0 6 1 9 3 1.5 1 2 2 2 3v1H3z"/><path d="M3 18h18"/>',
   grid: '<rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/>',
+  glove: '<path d="M7 21v-4.5L4.5 13a2 2 0 0 1 3-2.6L9 12V5a1.5 1.5 0 0 1 3 0v5-6.5a1.5 1.5 0 0 1 3 0V10V5a1.5 1.5 0 0 1 3 0v6l.5-1.5a1.5 1.5 0 0 1 2.8 1L19 18v3z"/><path d="M7 21h12"/>',
+  card: '<rect x="6" y="3.5" width="11" height="16" rx="2" transform="rotate(-12 11.5 11.5)"/>',
+  assist: '<path d="M4 14c2-1 4-1 6 0l5 2c1.5.6 3-.3 3-1.8 0-.9-.6-1.6-1.4-1.9L12 10.5V5.5a1.5 1.5 0 0 0-3 0V12"/><path d="M4 14v5h9l6-2"/><path d="M15 5l3-2M17 8h3"/>',
+  laurel: '<path d="M8 4h8v4a4 4 0 0 1-8 0z"/><path d="M12 12v3M9 18h6M10 15h4"/><path d="M5 5c-2 3-2 7 0 10M3.5 8.5 5 9M3.5 12 5 12.5M19 5c2 3 2 7 0 10M20.5 8.5 19 9M20.5 12 19 12.5"/>',
+  medal: '<path d="M7 3h3l2 5 2-5h3l-3.5 7"/><path d="M10.5 10 7 3"/><circle cx="12" cy="15" r="5.5"/><path d="m12 12.2.9 1.9 2 .3-1.5 1.4.4 2-1.8-1-1.8 1 .4-2-1.5-1.4 2-.3z" fill="currentColor" stroke="none"/>',
+  nogoal: '<circle cx="12" cy="12" r="8.5"/><path d="m6 18 12-12"/>',
+  net: '<path d="M3 20V6h18v14"/><path d="M3 10h18M3 14h18M7 6v14M11 6v14M15 6v14M19 6v14" stroke-width="1.1"/>',
   crown: '<path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z"/><path d="M5 19h14"/>',
   download: '<path d="M12 4v11M7 10l5 5 5-5"/><path d="M4 19h16"/>',
   scale: '<path d="M12 4v16M7 20h10M5 7h14"/><path d="M5 7 2 14a3 3 0 0 0 6 0zM19 7l-3 7a3 3 0 0 0 6 0z"/>',
@@ -3869,7 +3997,7 @@ function tournamentView() {
   </section>
   ${soonBanner(t)}
   ${tabGrid(tabs)}
-  <div class="card tab-body tb-${view.tab}">${body}</div>`;
+  <div class="card tab-body tb-${view.tab}${view.tab === 'stats' ? ' sx-' + (['teams', 'players', 'awards'].includes(view.stab) ? view.stab : 'tour') : ''}">${body}</div>`;
 }
 // كل أقسام البطولة (الشريط السفلي بياخد الأساسي، والباقي في "المزيد")
 function tournamentTabs() {
@@ -6137,18 +6265,80 @@ function scorersList(t, n) {
   if (!ps.length) return '<p class="muted">لسه مفيش أهداف.</p>';
   return ps.map((x, i) => {
     const p = t.players.find(y => y.id === x.id) || { name: '—' };
-    return `<div class="sc-row" onclick="view={name:'player',tid:'${t.id}',pid:'${x.id}'};render()"><span class="sc-rank${i < 3 ? ' top' : ''}">${i + 1}</span>${srAvatar('player', p)}<div class="sr-txt"><b>${esc(p.name)}</b><small>${esc(teamName(t, p.teamId))}</small></div><span class="sc-val"><b data-count="${x.goals}">0</b><small>هدف</small></span></div>`;
+    return `<div class="sc-row" onclick="view={name:'player',tid:'${t.id}',pid:'${x.id}'};render()"><span class="sc-rank${i < 3 ? ' top' : ''}">${i + 1}${i === 0 ? `<em class="sc-crown">${ico('crown', 16)}</em>` : ''}</span>${srAvatar('player', p)}<div class="sr-txt"><b>${esc(p.name)}</b><small>${esc(teamName(t, p.teamId))}</small></div><span class="sc-val"><b data-count="${x.goals}">0</b><small>هدف</small></span></div>`;
   }).join('');
+}
+
+// ===== أجزاء صفحة الإحصائيات بالتصميم الجديد =====
+const sxH = (title, icon) => `<h3 class="stx-h">${esc(title)}${icon ? `<span class="sx-hic">${ico(icon, 24)}</span>` : ''}</h3>`;
+const sxCard = (title, icon, body, cls = '') => `<section class="sx-card ${cls}">${sxH(title, icon)}${body}</section>`;
+const sxEmpty = (icon, txt, gold) => `<div class="sx-empty${gold ? ' gold' : ''}">${ico(icon, 30)}<span>${esc(txt)}</span></div>`;
+const sxAv = p => `<span class="sx-av">${p && p.photo ? `<img src="${esc(p.photo)}" alt="">` : `<b>${esc(String((p && p.name) || '?').trim().slice(0, 1))}</b>`}</span>`;
+function sxTeamsTable(t) {
+  const rows = teamStats(t);
+  if (!rows.length) return sxCard('ترتيب الفرق', '', sxEmpty('users', 'لسه مفيش فرق'));
+  const last = rows.length - 1;
+  return sxCard('ترتيب الفرق', '', `<div class="sx-tt"><div class="sx-tr sx-th"><span>#</span><span class="nm">الفريق</span><span>لعب</span><span>له</span><span>عليه</span><span class="cs">CLEAN SHEETS</span><span class="cd"><i class="cy"></i><i class="cr"></i></span></div>
+    ${rows.map((r, i) => `<div class="sx-tr${i === 0 || (i === last && rows.length > 2) ? ' hi' : ''}" onclick="openTeam('${r.team.id}')"><span><b class="sx-rk">${i + 1}</b></span><span class="nm"><span class="gl-logo">${teamBadge(r.team)}</span><b>${esc(r.team.name)}</b></span><span>${r.played}</span><span>${r.gf}</span><span>${r.ga}</span><span class="cs">${r.cs}</span><span class="cd" dir="ltr">${r.yellow} / ${r.red}</span></div>`).join('')}</div>`, 'sx-teams-card');
+}
+function sxGoalBars(t) {
+  const rows = teamStats(t).filter(r => r.gf > 0).sort((a, b) => b.gf - a.gf);
+  if (!rows.length) return '';
+  const max = rows[0].gf;
+  return sxCard('الأهداف المسجلة', '', `<div class="gb-list">${rows.map(r => `<div class="gb-row" onclick="openTeam('${r.team.id}')"><span class="gl-logo">${teamBadge(r.team)}</span><span class="gb-name">${esc(r.team.name)}</span><span class="gb-bar"><i style="width:${Math.max(6, Math.round(r.gf / max * 100))}%"></i></span><b class="gb-n">${r.gf}</b></div>`).join('')}</div>`);
+}
+function sxFairPlay(t) {
+  const rows = fairPlay(t).filter(r => r.y || r.r);
+  if (!rows.length) return '';
+  return sxCard('ترتيب الانضباط', 'card', `<p class="muted sx-note">الأقل نقط أحسن. كارت أصفر = نقطة، كارت أحمر = 3 نقط.</p><div class="sx-list">${rows.map((r, i) => `<div class="sx-li"><span class="sx-n">${i + 1}</span><span class="gl-logo">${teamBadge(r.tm)}</span><b class="sx-name">${esc(r.tm.name)}</b><span class="sx-cards"><i class="cy"></i>${r.y}<i class="cr"></i>${r.r}</span><b class="sx-pill">${r.pts}</b></div>`).join('')}</div>`);
+}
+function sxAssists(t) {
+  const ps = playerStats(t).filter(x => x.assists > 0).sort((a, b) => b.assists - a.assists).slice(0, 10);
+  const body = ps.length ? `<div class="sx-band"><span>اللاعب</span><span>صناعات</span></div><div class="sx-list">${ps.map((x, i) => { const p = t.players.find(y => y.id === x.id) || { name: '—' }; return `<div class="sx-li" onclick="openPlayer('${x.id}')"><span class="sx-n gold">${i + 1}</span>${sxAv(p)}<b class="sx-name">${esc(p.name)}</b><b class="sx-pill">${x.assists}</b></div>`; }).join('')}</div>` : sxEmpty('assist', 'لسه مفيش صناعات');
+  return sxCard('صانع الألعاب', 'assist', body);
+}
+function sxCardsBlock(t) {
+  const ps = playerStats(t).filter(x => x.yellow || x.red).sort((a, b) => (b.red * 3 + b.yellow) - (a.red * 3 + a.yellow)).slice(0, 10);
+  const Y = playerStats(t).reduce((n, x) => n + (x.yellow || 0), 0), R = playerStats(t).reduce((n, x) => n + (x.red || 0), 0);
+  const head = `<div class="sx-chead"><span class="sx-band1">اللاعب</span><span class="sx-cbox y"><i class="cy"></i><b>${Y}</b><small>بطاقات صفراء</small></span><span class="sx-cbox r"><i class="cr"></i><b>${R}</b><small>بطاقات حمراء</small></span></div>`;
+  const body = ps.length ? `<div class="sx-list">${ps.map((x, i) => { const p = t.players.find(y => y.id === x.id) || { name: '—' }; return `<div class="sx-li" onclick="openPlayer('${x.id}')"><span class="sx-n gold">${i + 1}</span>${sxAv(p)}<b class="sx-name">${esc(p.name)}<small>${esc(teamName(t, p.teamId))}</small></b><span class="sx-cards"><i class="cy"></i>${x.yellow}<i class="cr"></i>${x.red}</span></div>`; }).join('')}</div>` : sxEmpty('whistle', 'مفيش كروت لسه');
+  return sxCard('الإنذارات', 'card', head + body);
+}
+function sxGkBlock(t) {
+  const rows = gkStats(t).filter(x => x.matches > 0);
+  if (!rows.length) return '';
+  return sxCard('الحراس', 'glove', `<div class="sx-list">${rows.map((g, i) => { const p = t.players.find(x => x.id === g.pid) || {}; return `<div class="sx-gk" onclick="openPlayer('${g.pid}')">${sxAv(p)}<span class="sx-gk-n">${i + 1}. <b>${esc(p.name || '—')}</b> <small>(${esc(teamName(t, p.teamId))})</small></span><span class="sx-gk-s"><span>${ico('shield', 18)}<b>${g.clean}</b><small>شباك نظيفة</small></span><span>${ico('net', 18)}<b>${g.conceded}</b><small>متلقى</small></span><span>${ico('nogoal', 18)}<b>${g.saves}</b><small>تصديات</small></span><span>${ico('glove', 18)}<b>${g.matches}</b><small>ماتش</small></span></span></div>`; }).join('')}</div>`);
+}
+function sxBestGk(t) {
+  const rows = bestGKs(t);
+  const head = `<div class="sx-band sx-band4"><span>الحارس</span><span>مباريات</span><span>أهداف في المرمى</span><span>CLEAN SHEET</span></div>`;
+  const body = rows.length ? `<div class="sx-list">${rows.map((r, i) => `<div class="sx-li sx-g4" onclick="openPlayer('${r.gk.id}')"><span class="sx-g4n"><span class="sx-n gold">${i + 1}</span>${sxAv(r.gk)}<b class="sx-name">${esc(r.gk.name)}<small>${esc(teamName(t, r.gk.teamId))}</small></b></span><b>${r.played}</b><b>${r.conceded}</b><b class="sx-pill">${r.cs}</b></div>`).join('')}</div>` : sxEmpty('glove', 'مفيش حارس وصلوا للحد الأدنى من المباريات', true);
+  return sxCard('أفضل حارس', 'trophy', head + body);
+}
+function sxTopRated(t) {
+  const rows = t.players.map(p => ({ p, ...avgRating(t, p.id) })).filter(x => x.n > 0).sort((a, b) => b.avg - a.avg || b.n - a.n).slice(0, 5);
+  if (!rows.length) return '';
+  return sxCard('أعلى اللاعبين تقييماً', 'star', `<div class="sx-list">${rows.map((r, i) => `<div class="sx-li" onclick="openPlayer('${r.p.id}')"><span class="sx-n gold">${i + 1}</span>${sxAv(r.p)}<b class="sx-name">${esc(r.p.name)}<small>${r.n} ماتش</small></b><span class="sx-pill">${avgStars(r.avg)}</span></div>`).join('')}</div>`);
+}
+function sxCompare(t) {
+  const a = view.cmpA || '', b = view.cmpB || '';
+  const opts = cur => '<option value="">— اختار لاعب</option>' + t.players.map(p => `<option value="${p.id}" ${p.id === cur ? 'selected' : ''}>${esc(p.name)} (${esc(teamName(t, p.teamId))})</option>`).join('');
+  const A = a && cmpStats(t, a), B = b && cmpStats(t, b);
+  const keys = [['goals', 'أهداف'], ['assists', 'صناعات'], ['apps', 'مشاركات'], ['minutes', 'دقايق'], ['yellow', 'صفرا'], ['red', 'حمرا'], ['rating', 'تقييم']];
+  const fmt = v => v == null ? '—' : (typeof v === 'number' && !Number.isInteger(v) ? v.toFixed(1) : v);
+  const pl = id => t.players.find(x => x.id === id);
+  const res = A && B ? `<div class="sx-cmp-res"><div class="sx-cmp-top"><span>${sxAv(pl(a))}<b>${esc(A.name)}</b></span><span>${sxAv(pl(b))}<b>${esc(B.name)}</b></span></div>${keys.map(([k, l]) => { const x = +A[k] || 0, y = +B[k] || 0, bad = k === 'yellow' || k === 'red'; const wa = bad ? x < y : x > y, wb = bad ? y < x : y > x; return `<div class="sx-cmp-row"><b class="${wa ? 'w' : ''}">${fmt(A[k])}</b><span>${l}</span><b class="${wb ? 'w' : ''}">${fmt(B[k])}</b></div>`; }).join('')}<button class="ghost sx-cmp-share" onclick="shareCompare()">تصدير المقارنة بهويتنا (صورة)</button></div>` : '';
+  return sxCard('مقارنة لاعبين', '', `<div class="sx-cmp"><label class="sx-sel"><select onchange="view.cmpA=this.value;render()">${opts(a)}</select></label><span class="sx-vs">VS</span><label class="sx-sel"><select onchange="view.cmpB=this.value;render()">${opts(b)}</select></label></div>${res}`, 'sx-cmp-card').replace('<h3 class="stx-h">مقارنة لاعبين', '<h3 class="stx-h">مقارنة لاعبين<span class="sx-vsb">VS</span>');
 }
 const STX_NET = '<svg viewBox="0 0 140 130" width="140" height="130"><defs><radialGradient id="stxB" cx="38%" cy="32%" r="70%"><stop offset="0" stop-color="#fff"/><stop offset=".6" stop-color="#d9dbe2"/><stop offset="1" stop-color="#7d808b"/></radialGradient><radialGradient id="stxG" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ff2a3d" stop-opacity=".55"/><stop offset="1" stop-color="#ff2a3d" stop-opacity="0"/></radialGradient></defs><g fill="none" stroke="#ff3a4c" stroke-width=".9" stroke-opacity=".55"><path d="M0 0 Q 10 60 -6 130"/><path d="M16 0 Q 26 60 10 130"/><path d="M32 0 Q 42 60 26 130"/><path d="M48 0 Q 58 60 42 130"/><path d="M64 0 Q 74 60 58 130"/><path d="M80 0 Q 90 60 74 130"/><path d="M96 0 Q 106 60 90 130"/><path d="M112 0 Q 122 60 106 130"/><path d="M128 0 Q 138 60 122 130"/><path d="M0 0 Q 70 12 140 -8"/><path d="M0 15 Q 70 27 140 7"/><path d="M0 30 Q 70 42 140 22"/><path d="M0 45 Q 70 57 140 37"/><path d="M0 60 Q 70 72 140 52"/><path d="M0 75 Q 70 87 140 67"/><path d="M0 90 Q 70 102 140 82"/><path d="M0 105 Q 70 117 140 97"/><path d="M0 120 Q 70 132 140 112"/></g><circle cx="78" cy="70" r="44" fill="url(#stxG)"/><g transform="translate(78 70)"><circle r="25" fill="url(#stxB)"/><path d="M0-9 8.6-2.8 5.3 7.3H-5.3L-8.6-2.8Z" fill="#1b1c21"/><path d="M0-25 5-19-0-9-8.6-2.8-17.5-7 -19-14A25 25 0 0 1 0-25Z" fill="#1b1c21" opacity=".9"/><path d="M8.6-2.8 17.5-7 24-3A25 25 0 0 1 20 14L13 12 5.3 7.3Z" fill="#1b1c21" opacity=".9"/><path d="M-5.3 7.3-13 12-20 14A25 25 0 0 1-24-3L-17.5-7-8.6-2.8Z" fill="#1b1c21" opacity=".85"/><path d="M5.3 7.3 13 12 9 23A25 25 0 0 1-9 23L-13 12-5.3 7.3Z" fill="#1b1c21" opacity=".85"/><circle r="25" fill="none" stroke="#000" stroke-opacity=".25"/></g></svg>';
 function statsTab(t) {
   const s = ['tour', 'teams', 'players', 'awards'].includes(view.stab) ? view.stab : 'tour';
   const seg = `<div class="seg st-seg">${[['tour', 'البطولة'], ['teams', 'الفرق'], ['players', 'اللاعبين'], ['awards', 'الجوائز']].map(([k, l]) => `<button class="${s === k ? 'on' : ''}" onclick="view.stab='${k}';render()">${l}</button>`).join('')}</div>`;
   const deco = `<div class="stx-deco" aria-hidden="true">${STX_NET}</div>`;
-  if (s === 'awards') return deco + seg + awardsTab(t);
+  if (s === 'awards') return seg + awardsTab(t);
   const P = statsParts(t);
-  if (s === 'teams') return deco + seg + P.teams + goalBars(t) + fairPlayBlock(t) + noticesBlock(t);
-  if (s === 'players') return deco + seg + `<h3 class="stx-h">أفضل الهدافين</h3><div class="sc-list stx-sc">${scorersList(t, 20)}</div>` + P.assists + P.cards + gkBlock(t) + P.gks + topRatedBlock(t) + compareBlock(t);
+  if (s === 'teams') return seg + sxTeamsTable(t) + sxGoalBars(t) + sxFairPlay(t) + (noticesBlock(t) ? sxCard('الإنذارات الإدارية', 'clipboard', noticesBlock(t).replace(/^<div class="card sub"[^>]*><h3[^>]*>[^<]*<\/h3>/, '').replace(/<\/div>$/, '')) : '');
+  if (s === 'players') return seg + sxCard('أفضل الهدافين', '', `<div class="sc-list stx-sc">${scorersList(t, 20)}</div>`) + sxAssists(t) + sxCardsBlock(t) + sxGkBlock(t) + sxBestGk(t) + sxTopRated(t) + sxCompare(t);
   const played = t.matches.filter(isPlayed);
   const goals = played.reduce((a, m) => a + (+m.homeScore || 0) + (+m.awayScore || 0), 0);
   const boxes = `<div class="st-boxes">
@@ -6243,22 +6433,17 @@ function legacyAwardsTab(t) {
       const cell = a.method === 'vote'
         ? (E ? `<input type="number" min="0" value="${n.votes}" style="width:76px" onchange="setVotes('${a.id}','${n.playerId}',this.value)">` : `<span class="stat-cnt">${n.votes}</span>`)
         : `<span class="stat-cnt">${n.score}</span>`;
-      return `<tr><td class="name">${esc(pl ? pl.name : '—')} <span class="muted">(${esc(pl ? teamName(t, pl.teamId) : '')})</span></td><td>${cell}</td></tr>`;
-    }).join('') || '<tr><td class="muted">مفيش مرشحين بعد</td></tr>';
+      return `<div class="sx-li"><span class="sx-av sm">${pl && pl.photo ? `<img src="${esc(pl.photo)}" alt="">` : `<b>${esc(pl ? String(pl.name).trim().slice(0, 1) : '?')}</b>`}</span><b class="sx-name${pl && pl.id === a.winnerId ? ' gold' : ''}">${esc(pl ? pl.name : '—')} <small>(${esc(pl ? teamName(t, pl.teamId) : '')})</small></b><span class="sx-pill">${cell}</span></div>`;
+    }).join('') || '<div class="muted">مفيش مرشحين بعد</div>';
     const w = t.players.find(p => p.id === a.winnerId);
     const hint = a.type === 'best_gk' ? 'الأقل في الأهداف المستقبلة' : 'أهداف + صناعات';
+    const lead = w || (a.nominees[0] && t.players.find(p => p.id === a.nominees[0].playerId));
     return `
-    <div class="card sub">
-      <div class="row" style="justify-content:space-between">
-        <b style="font-size:16px">${esc(a.title)}</b><span class="tag">${AW[a.type]}</span>
-      </div>
-      <div class="muted">${a.method === 'vote' ? 'بالتصويت' : hint}</div>
-      <table>${rows}</table>
-      <div class="row" style="margin-top:10px">
-        الفائز: <b style="color:var(--gold);font-size:16px">${w ? esc(w.name) : '—'}</b>
-        ${E && a.method === 'vote' ? `<button onclick="pickWinner('${a.id}')">اعتمد الفائز</button>` : ''}
-        ${E ? `<button class="ghost" onclick="delAward('${a.id}')">حذف</button>` : ''}
-      </div>
+    <div class="aw-box">
+      <div class="aw-top">${sxAv(lead)}<div class="aw-tt"><b>${esc(a.title)}</b><small>${a.method === 'vote' ? 'بالتصويت' : hint}</small></div><span class="aw-type">${AW[a.type]}</span></div>
+      <div class="sx-list">${rows}</div>
+      <div class="aw-win"><span>الفائز: <b>${w ? esc(w.name) : '—'}</b></span>${ico('laurel', 34)}</div>
+      ${E ? `<div class="row" style="margin-top:8px">${a.method === 'vote' ? `<button onclick="pickWinner('${a.id}')">اعتمد الفائز</button>` : ''}<button class="ghost" onclick="delAward('${a.id}')">حذف</button></div>` : ''}
     </div>`;
   }).join('') || '<div class="empty"><span class="ico"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="9" r="6"/><path d="m8.5 14-1.5 7 5-2.5 5 2.5-1.5-7"/></svg></span>مفيش جوائز لسه.</div>';
   return form + list;
@@ -6299,17 +6484,16 @@ function awardsTab(t) {
     const club = pl ? teamName(t, pl.teamId) : '';
     const icon = h.kind === 'motm' ? ico('award', 18) : ico('star', 18);
     const title = h.kind === 'motm' ? 'رجل الماتش' : esc(h.label || (h.kind === 'week' ? 'لاعب الأسبوع' : 'لاعب الشهر'));
-    const sub = h.kind === 'motm' ? `${matchLabel(t, h.matchId)} · ${club}` : club;
-    return `<div class="card sub row" style="justify-content:space-between">
-      <div><b>${icon} ${title}</b><div class="muted">${esc(sub)}</div></div>
-      <div><b style="color:var(--gold)">${plTxt}</b> ${E ? `<button class="ghost" onclick="delHonor('${h.id}')">حذف</button>` : ''}</div>
+    const sub = h.kind === 'motm' ? matchLabel(t, h.matchId) : club;
+    return `<div class="hn-row"${pl ? ` onclick="openPlayer('${pl.id}')"` : ''}>
+      <span class="hn-ic">${icon}</span><div class="hn-txt"><b>${title}</b><small>${esc(sub)}</small></div>
+      <div class="hn-pl"><span class="hn-ph">${pl && pl.photo ? `<img src="${esc(pl.photo)}" alt="">` : `<b>${esc(pl ? String(pl.name).trim().slice(0, 1) : '?')}</b>`}</span><span class="hn-name"><b>${pl ? esc(pl.name) : '—'}</b>${pl && pl.shirt ? `<small>#${esc(pl.shirt)}</small>` : ''}</span></div>
+      ${E ? `<button class="ghost hn-del" onclick="event.stopPropagation();delHonor('${h.id}')">${ico('trash', 14)}</button>` : ''}
     </div>`;
-  }).join('') || '<div class="muted">مفيش جوائز لسه.</div>';
-  return `${honorForm}
-  <h3>الجوائز المعتمدة</h3>
-  ${honorList}
-  <h3>جوائز المرشحين</h3>
-  ${legacyAwardsTab(t)}`;
+  }).join('') || sxEmpty('award', 'مفيش جوائز لسه');
+  return `${honorForm ? sxCard('إضافة جايزة', 'plus', honorForm.replace('<h3>جوائز الماتش واللاعبين</h3>', '')) : ''}
+  ${sxCard('الجوائز المعتمدة', '', `<span class="sx-deco-ic">${ico('laurel', 54)}</span><div class="hn-list">${honorList}</div>`, 'sx-aw')}
+  ${sxCard('جوائز المرشحين', '', `<span class="sx-deco-ic">${ico('medal', 54)}</span>${legacyAwardsTab(t)}`, 'sx-aw')}`;
 }
 
 /* ================= التصدير (CSV تفتحه Excel بالعربي) ================= */
