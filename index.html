@@ -2874,7 +2874,8 @@ function setMainSponsor(id) {
   notify(on ? `${sp.name} بقى الراعي الرسمي للبطولة` : 'الراعي الرسمي اتشال', 'ok'); save();
 }
 function mainSponsorCard(t) {
-  const sp = (t.sponsors || []).find(x => x.main);
+  // لو محدش اتحدد رسمي، أول راعي ليه لوجو بيظهر
+  const sp = (t.sponsors || []).find(x => x.main) || (t.sponsors || []).find(x => x.logo);
   if (!sp) return '';
   const inner = sp.logo ? `<img src="${esc(sp.logo)}" alt="${esc(sp.name)}">` : `<b class="msp-name">${esc(sp.name)}</b>`;
   const tag = sp.url ? 'a' : 'div';
