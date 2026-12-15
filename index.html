@@ -1768,8 +1768,20 @@ button.lg-ic{background:none!important;border:0!important;padding:4px!important;
 .lv-slot{position:relative;aspect-ratio:16/9;margin-top:8px;border-radius:12px;background:#000}
 .lv-float{position:absolute;z-index:5;border-radius:12px;overflow:hidden;background:#000}
 .lv-float iframe{width:100%;height:100%;border:0;display:block}
+
+/* شاشة البداية */
+#boot{position:fixed;inset:0;z-index:5000;display:grid;place-items:center;background:radial-gradient(60% 45% at 50% 45%,rgba(255,42,61,.22),transparent 70%),#07080b;transition:opacity .4s}
+#boot.quick{display:none}
+#boot.out{opacity:0;pointer-events:none}
+.boot-in{display:flex;flex-direction:column;align-items:center;gap:22px}
+.boot-logo{font-size:46px!important;cursor:default}
+.boot-bar{width:140px;height:4px;border-radius:9px;background:rgba(255,255,255,.1);overflow:hidden}
+.boot-bar i{display:block;width:40%;height:100%;border-radius:9px;background:#ff2a3d;box-shadow:0 0 12px #ff2a3d;animation:bootMv 1.1s ease-in-out infinite}
+@keyframes bootMv{0%{transform:translateX(260%)}100%{transform:translateX(-120%)}}
 </style>
 <body>
+<div id="boot" aria-hidden="true"><div class="boot-in"><span class="am-logo boot-logo"><b>AM</b><i>Sport</i></span><span class="boot-bar"><i></i></span></div></div>
+<script>try{if(localStorage.getItem('am_boot')==='1'&&localStorage.getItem('amsport_pro_v4'))document.getElementById('boot').className='quick'}catch(e){}</script>
 <header class="ph">
   <div class="ph-side ph-r"><button class="ph-btn" onclick="openMenu()" title="القائمة" aria-label="القائمة"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></div>
   <div class="head-title" id="hTitle"><span class="am-logo" role="img" aria-label="AM Sport" onclick="goNav('home')"><b>AM</b><i>Sport</i></span></div>
@@ -2203,6 +2215,7 @@ function initCloud() {
   });
   fdb.collection('tournaments').onSnapshot(snap => {
     lastSnapEmpty = snap.empty;
+    if (!BOOT.t) { BOOT.t = true; setTimeout(bootDone, 0); }
     // أول مرة وأنت مش مشرف: منمسحش البيانات المحلية، بس بنستنى الحالة
     if (snap.empty && db.tournaments.length && (!authChecked || isAdmin())) {
       if (isAdmin()) pushCloud();
@@ -2230,7 +2243,7 @@ function initCloud() {
     if (inline && isSuper()) setTimeout(pushCloud, 1500);
     setConn(!snap.metadata.fromCache);
     render();
-  }, err => { setConn(false); notify('مشكلة في الاتصال بالسحاب: ' + err.message); });
+  }, err => { setConn(false); bootDone(true); notify('مشكلة في الاتصال بالسحاب: ' + err.message); });
 }
 
 /* ================= Admin auth ================= */
@@ -4667,10 +4680,11 @@ function watchHomeBg() {
   if (!CLOUD_ON || !fdb) return;
   fdb.collection('images').doc('home_banner').onSnapshot(d => {
     const v = d.exists ? ((d.data() || {}).d || '') : '';
+    if (!BOOT.bg) { BOOT.bg = true; setTimeout(bootDone, 0); }
     if (v === HOME_BG) return;
     storeHomeBg(v);
     if (view.name === 'overview') render();
-  }, () => {});
+  }, () => { BOOT.bg = true; bootDone(); });
 }
 // حفظ الاختيار الجديد (ولو فيه فيديو قديم مرفوع بنمسح أجزاءه)
 async function saveHomeBg(v, okMsg) {
@@ -8811,8 +8825,19 @@ function closeZoom() {
   document.addEventListener('keydown', e => { if (e.key === 'Escape') closeZoom(); });
 })();
 
+// شاشة البداية: بتفضل لحد ما البطولات وخلفية الرئيسية توصل من السحاب، عشان الصفحة تفتح بالتصميم الحقيقي على طول
+const BOOT = { t: false, bg: false, done: false };
+function bootDone(force) {
+  if (BOOT.done || !(force || (BOOT.t && BOOT.bg))) return;
+  BOOT.done = true;
+  try { localStorage.setItem('am_boot', '1'); } catch (e) {}
+  const b = document.getElementById('boot');
+  if (b) { b.classList.add('out'); setTimeout(() => b.remove(), 450); }
+}
 initCloud();
 render();
+if (!CLOUD_ON || document.getElementById('boot').className === 'quick') bootDone(true);
+setTimeout(() => bootDone(true), 6000);
 </script>
 </body>
 </html>
