@@ -88,6 +88,10 @@ service cloud.firestore {
       allow update: if isAdmin() && isTourMgr() && canDo('photos') && tourCan('photos')
         && changed().hasOnly(['teams', 'highlights']);
 
+      // سلة المحذوفات: مشرف البطولة (صلاحية البطولة) ينقلها للسلة أو يرجعها
+      allow update: if isAdmin() && isTourMgr() && canDo('tournament') && tourCan('tournament')
+        && changed().hasOnly(['deletedAt', 'deletedBy']);
+
       // المشرف اللي عنده صلاحية "إضافة مشرفين": يضيف ويشيل مشرفين تحته (الصلاحيات نفسها بتتقفل في التطبيق على اللي هو معاه)
       allow update: if isAdmin() && isTourMgr() && tourCan('managers')
         && changed().hasOnly(['managers', 'mgrPerms']);

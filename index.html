@@ -1715,6 +1715,26 @@ button.lg-ic{background:none!important;border:0!important;padding:4px!important;
 .tg-vs{display:flex;align-items:center;gap:8px;color:#ddd;font-weight:700;white-space:nowrap}
 .tm-gal .gal-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px}
 .tm-gal .gal-item img{border-radius:14px;border:1px solid rgba(255,255,255,.14)}
+
+/* سلة المحذوفات */
+.tr-note{display:flex;gap:6px;align-items:flex-start;font-size:13px;color:var(--muted,#aab);margin:0 0 12px;line-height:1.6}
+.tr-note svg{flex:none;margin-top:3px;color:#ef4444}
+.tr-list{display:flex;flex-direction:column;gap:10px}
+.tr-item{background:rgba(255,255,255,.03);border:1px solid rgba(239,68,68,.25);border-radius:16px;padding:12px}
+.tr-top{display:flex;align-items:center;gap:10px}
+.tr-logo{width:52px;height:52px;flex:none;display:grid;place-items:center;color:#ef4444}
+.tr-logo img{width:100%;height:100%;object-fit:contain}
+.tr-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.tr-info b{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tr-info small{display:flex;align-items:center;gap:4px;font-size:11.5px;color:var(--muted,#aab);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tr-left{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;width:50px;height:50px;border-radius:14px;background:rgba(34,197,94,.12);color:#22c55e;font-weight:800;font-size:18px;line-height:1}
+.tr-left i{font-style:normal;font-size:10px;font-weight:600;margin-top:3px}
+.tr-left.warn{background:rgba(239,68,68,.14);color:#ef4444}
+.tr-act{display:flex;gap:8px;margin-top:10px}
+.tr-act button,.tr-empty{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;border-radius:12px;padding:10px;font-weight:700;font-size:14px;cursor:pointer}
+.tr-res{background:linear-gradient(135deg,#ef4444,#b91c1c);color:#fff;border:0}
+.tr-del,.tr-empty{background:transparent;color:#ef4444;border:1px solid rgba(239,68,68,.5)}
+.tr-empty{width:100%;margin-top:12px}
 </style>
 <body>
 <header class="ph">
@@ -1809,6 +1829,7 @@ const ICONS = {
   monitor: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',
   logout: '<path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4"/><path d="M10 8l-4 4 4 4M6 12h10"/>',
   login: '<path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4"/><path d="M10 8l4 4-4 4M4 12h10"/>',
+  undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
   refresh: '<path d="M20 11a8 8 0 0 0-14.7-4.4L3 9"/><path d="M3 4v5h5"/><path d="M4 13a8 8 0 0 0 14.7 4.4L21 15"/><path d="M21 20v-5h-5"/>',
   table: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M3 14h18M9 9v11"/>',
   ball: '<circle cx="12" cy="12" r="9"/><path d="m12 7 4 3-1.5 4.5h-5L8 10z"/><path d="M12 3v4M16 10l4.5-1.5M14.5 14.5 17 19M9.5 14.5 7 19M8 10 3.5 8.5"/>'
@@ -2116,7 +2137,7 @@ function pushCloud() {
       });
   });
   Object.keys(synced).forEach(id => {
-    if (!ids.has(id)) {
+    if (!ids.has(id) && !(db.trash || []).some(x => x.id === id)) {
       delete synced[id];
       if (FEES[id]) { try { if (FEES[id].unsub) FEES[id].unsub(); } catch (e) {} delete FEES[id]; }
       col.doc(id).collection('finance').doc('fees').delete().catch(() => {});
@@ -2154,10 +2175,12 @@ function initCloud() {
       return;
     }
     Object.keys(synced).forEach(k => delete synced[k]);
-    const list = [];
+    const list = [], trash = [];
     let inline = false;
     snap.forEach(d => {
-      const data = d.data(); list.push(data); synced[d.id] = sig(data);
+      const data = d.data(); synced[d.id] = sig(data);
+      if (data.deletedAt) { trash.push(data); return; }
+      list.push(data);
       const keep = new Set();
       walkStr(data, v => { if (isBigImg(v)) keep.add(v); else if (typeof v === 'string' && v.startsWith(IMG_PRE)) IMG_KNOWN.add(v.slice(IMG_PRE.length)); return v; });
       REMOTE_INLINE[d.id] = keep;
@@ -2166,7 +2189,9 @@ function initCloud() {
     remoteTs = clone(list);
     db.tournaments = hydrate(list);
     db.tournaments.forEach(applyFees);
+    db.trash = hydrate(trash);
     persistLocal();
+    autoPurge();
     // المشرف الرئيسي بينقل الصور القديمة من جوه البطولات لوثايق لوحدها مرة واحدة
     if (inline && isSuper()) setTimeout(pushCloud, 1500);
     setConn(!snap.metadata.fromCache);
@@ -2582,7 +2607,88 @@ function createT() {
   notify('تم إنشاء البطولة ', 'ok');
   save();
 }
-function delT(id) { if (confirm('تحذف البطولة كلها؟')) { db.tournaments = db.tournaments.filter(t => t.id !== id); save(); } }
+/* ================= سلة المحذوفات =================
+   البطولة اللي بتتمسح بتتعلّم بـ deletedAt وتفضل في السلة TRASH_DAYS يوم، بعدها بتتمسح نهائي */
+const TRASH_DAYS = 30;
+if (!Array.isArray(db.trash)) db.trash = [];
+const trashLeft = x => Math.max(0, Math.ceil(((x.deletedAt || 0) + TRASH_DAYS * 864e5 - Date.now()) / 864e5));
+const myTrash = () => (db.trash || []).filter(x => !CLOUD_ON || isSuper() || (isAdmin() && isMgr(x)));
+function delT(id) {
+  const t = db.tournaments.find(x => x.id === id);
+  if (!t || !confirm(`تنقل "${t.name}" لسلة المحذوفات؟\nتقدر ترجعها من حسابي ← سلة المحذوفات خلال ${TRASH_DAYS} يوم`)) return;
+  const at = Date.now(), by = (CLOUD_ON && me()) || '';
+  const move = () => {
+    db.tournaments = db.tournaments.filter(x => x.id !== id);
+    db.trash = (db.trash || []).filter(x => x.id !== id).concat(Object.assign(t, { deletedAt: at, deletedBy: by }));
+    if (view.tid === id) view = { name: 'home' };
+    persistLocal(); render();
+    notify('البطولة اتنقلت لسلة المحذوفات', 'ok');
+  };
+  if (!fdb) return move();
+  if (!isAdmin()) return notify('الحذف للمشرفين بس');
+  fdb.collection('tournaments').doc(id).update({ deletedAt: at, deletedBy: by }).then(move, e => {
+    if (e && e.code === 'not-found') return move();
+    notify(/permission/i.test(e.message || '') ? 'ما اتنقلتش للسلة: انشر قواعد الأمان الجديدة (firestore.rules)' : 'ما اتنقلتش للسلة: ' + e.message);
+  });
+}
+function restoreT(id) {
+  const t = (db.trash || []).find(x => x.id === id);
+  if (!t) return;
+  const back = () => {
+    db.trash = db.trash.filter(x => x.id !== id);
+    delete t.deletedAt; delete t.deletedBy;
+    if (!db.tournaments.some(x => x.id === id)) db.tournaments.push(t);
+    persistLocal(); render();
+    notify(`"${t.name}" رجعت تاني`, 'ok');
+  };
+  if (!fdb) return back();
+  const FV = firebase.firestore.FieldValue;
+  fdb.collection('tournaments').doc(id).update({ deletedAt: FV.delete(), deletedBy: FV.delete() })
+    .then(back, e => notify('ما رجعتش: ' + e.message));
+}
+function purgeT(id, silent) {
+  const t = (db.trash || []).find(x => x.id === id);
+  if (!t || (!silent && !confirm(`تمسح "${t.name}" نهائي؟ مش هتقدر ترجعها تاني`))) return;
+  const gone = () => { db.trash = db.trash.filter(x => x.id !== id); delete synced[id]; persistLocal(); if (!silent) { render(); notify('البطولة اتمسحت نهائي'); } };
+  if (!fdb) return gone();
+  const col = fdb.collection('tournaments');
+  col.doc(id).collection('finance').doc('fees').delete().catch(() => {});
+  col.doc(id).delete().then(gone, e => { if (!silent) notify('ما اتمسحتش: ' + e.message); });
+}
+function emptyTrash() {
+  const l = myTrash();
+  if (!l.length || !confirm(`تمسح ${l.length} بطولة نهائي؟ مش هتقدر ترجعهم تاني`)) return;
+  l.forEach(x => purgeT(x.id, true));
+  setTimeout(render, 600);
+}
+// البطولات اللي عدّى عليها المدة بتتمسح لوحدها (المدير العام أو الوضع المحلي)
+function autoPurge() {
+  if (CLOUD_ON && !(fdb && isSuper())) return;
+  (db.trash || []).filter(x => !trashLeft(x)).forEach(x => purgeT(x.id, true));
+}
+function trashView() {
+  const l = myTrash().slice().sort((a, b) => (b.deletedAt || 0) - (a.deletedAt || 0));
+  const fmt = ms => new Date(ms).toLocaleDateString('ar-EG', { day: 'numeric', month: 'long', year: 'numeric' });
+  const items = l.map(x => {
+    const left = trashLeft(x);
+    return `<div class="tr-item">
+      <div class="tr-top">
+        <span class="tr-logo">${x.logo ? `<img src="${esc(x.logo)}" alt="">` : ico('trophy', 26)}</span>
+        <div class="tr-info"><b>${esc(x.name || 'بطولة')}</b>
+          <small>${ico('calendar', 13)} اتمسحت ${x.deletedAt ? fmt(x.deletedAt) : ''}${x.deletedBy ? ` · ${esc(x.deletedBy)}` : ''}</small>
+          <small>${ico('users', 13)} ${(x.teams || []).length} فريق · ${(x.matches || []).length} ماتش</small></div>
+        <span class="tr-left${left <= 5 ? ' warn' : ''}">${left}<i>يوم</i></span>
+      </div>
+      <div class="tr-act">
+        <button class="tr-res" onclick="restoreT('${x.id}')">${ico('undo', 16)} استرجاع</button>
+        <button class="tr-del" onclick="purgeT('${x.id}')">${ico('trash', 16)} حذف نهائي</button>
+      </div></div>`;
+  }).join('');
+  return sxCard('سلة المحذوفات', 'trash',
+    `<p class="tr-note">${ico('info', 15)} البطولة اللي بتتمسح بتفضل هنا ${TRASH_DAYS} يوم، تقدر ترجعها بكل بياناتها، وبعد المدة دي بتتمسح نهائي لوحدها.</p>`
+    + (items ? `<div class="tr-list">${items}</div><button class="tr-empty" onclick="emptyTrash()">${ico('trash', 16)} تفريغ السلة</button>`
+      : sxEmpty('trash', 'السلة فاضية، مفيش بطولات ممسوحة')));
+}
 // الضغط الطويل على البطولة (أو زرار ⋮) بيفتح نسخ وحذف
 let tPressTimer = null, tLongDone = false;
 function tPressStart(tid) {
@@ -7739,6 +7845,7 @@ function acSubView() {
   const backJs = "view={name:'settings'};render()";
   const k = view.sub;
   if (k === 'prefs') return pgTop(tr('settings'), backJs) + settingsBody();
+  if (k === 'trash') return pgTop('سلة المحذوفات', backJs) + trashView();
   const t = acTour();
   const titles = { rate: 'تقييم اللاعبين', top: 'أعلى اللاعبين تقييماً', compare: 'مقارنة لاعبين' };
   if (!t) return pgTop(titles[k] || '', backJs) + '<div class="card empty">مفيش بطولات لسه.</div>';
@@ -7760,6 +7867,7 @@ function settingsView() {
     row('scale', 'مقارنة لاعبين', "acSub('compare')"),
     can('tournament') ? row('shirt', 'التصميمات', 'goDesigns()') : '',
     row('download', 'التصدير والنسخ الاحتياطي', 'goExport()'),
+    !CLOUD_ON || isAdmin() ? row('trash', 'سلة المحذوفات', "acSub('trash')", myTrash().length ? `<span class="ac-badge">${myTrash().length}</span>` : '') : '',
     row('search', 'البحث', 'goSearch()'),
     row('settings', 'الإعدادات', "acSub('prefs')"),
     CLOUD_ON && isSuper() ? row('crown', 'الإدارة', 'goAdmins()', adminReqs.filter(r => !adminEmails.includes(r.email)).length ? `<span class="ac-badge">${adminReqs.filter(r => !adminEmails.includes(r.email)).length}</span>` : '', 'gold') : '',
