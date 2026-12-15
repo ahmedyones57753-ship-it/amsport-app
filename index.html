@@ -1739,6 +1739,12 @@ button.lg-ic{background:none!important;border:0!important;padding:4px!important;
 /* الراعي الرسمي تحت بانر البطولة */
 .msp-card{position:relative;margin:30px 0 14px;padding:26px 16px 16px;border-radius:22px;border:2px solid #ff2a3d;background:radial-gradient(90% 120% at 50% 0%,rgba(255,42,61,.18),transparent 70%),#0d0607;box-shadow:0 0 22px -4px rgba(255,42,61,.75),inset 0 0 18px -6px rgba(255,42,61,.6)}
 .msp-pill{position:absolute;top:0;left:50%;transform:translate(-50%,-50%);display:inline-flex;align-items:center;gap:7px;white-space:nowrap;background:linear-gradient(135deg,#ff2a3d,#c8101f);color:#fff;font-weight:800;font-size:14px;padding:7px 16px;border-radius:999px;box-shadow:0 4px 14px -2px rgba(255,42,61,.7)}
+.msp-view{overflow:hidden;border-radius:16px}
+.msp-track{display:flex;transition:transform .65s cubic-bezier(.65,0,.35,1)}
+.msp-track>.msp-logo{flex:0 0 100%;box-sizing:border-box}
+.msp-dots{display:flex;justify-content:center;gap:6px;margin-top:10px}
+.msp-dots i{width:7px;height:7px;border-radius:99px;background:rgba(255,255,255,.25);cursor:pointer;transition:all .3s}
+.msp-dots i.on{width:20px;background:#ff2a3d}
 .msp-logo{display:flex;align-items:center;justify-content:center;min-height:90px;background:#fff;border-radius:16px;padding:10px 14px;text-decoration:none}
 .msp-logo img{display:block;max-width:100%;max-height:130px;object-fit:contain}
 .msp-name{color:#0b1f5c;font-size:26px;font-weight:900;text-align:center}
@@ -2874,14 +2880,41 @@ function setMainSponsor(id) {
   notify(on ? `${sp.name} بقى الراعي الرسمي للبطولة` : 'الراعي الرسمي اتشال', 'ok'); save();
 }
 function mainSponsorCard(t) {
-  // لو محدش اتحدد رسمي، أول راعي ليه لوجو بيظهر
-  const sp = (t.sponsors || []).find(x => x.main) || (t.sponsors || []).find(x => x.logo);
-  if (!sp) return '';
-  const inner = sp.logo ? `<img src="${esc(sp.logo)}" alt="${esc(sp.name)}">` : `<b class="msp-name">${esc(sp.name)}</b>`;
-  const tag = sp.url ? 'a' : 'div';
-  return `<section class="msp-card"><span class="msp-pill">${ico('handshake', 18)}الراعي الرسمي للبطولة</span>
-    <${tag} class="msp-logo"${sp.url ? ` href="${esc(sp.url)}" target="_blank" rel="noopener"` : ''}>${inner}</${tag}></section>`;
+  // الرعاة اللي ليهم لوجو (والرسمي أولهم) بيتعرضوا في سلايدر بيتحرك لليمين
+  const all = t.sponsors || [];
+  const main = all.find(x => x.main);
+  const list = [main, ...all.filter(x => x !== main && x.logo)].filter(Boolean);
+  if (!list.length) return '';
+  const slide = sp => {
+    const tag = sp.url ? 'a' : 'div';
+    return `<${tag} class="msp-logo"${sp.url ? ` href="${esc(sp.url)}" target="_blank" rel="noopener"` : ''}>${sp.logo ? `<img src="${esc(sp.logo)}" alt="${esc(sp.name)}">` : `<b class="msp-name">${esc(sp.name)}</b>`}</${tag}>`;
+  };
+  const many = list.length > 1;
+  return `<section class="msp-card"><span class="msp-pill">${ico('handshake', 18)}${many ? 'رعاة البطولة الرسميين' : 'الراعي الرسمي للبطولة'}</span>
+    <div class="msp-view"><div class="msp-track" data-n="${list.length}" data-i="0">${list.map(slide).join('')}${many ? slide(list[0]) : ''}</div></div>
+    ${many ? `<div class="msp-dots">${list.map((_, k) => `<i class="${k ? '' : 'on'}" onclick="mspGo(this,${k})"></i>`).join('')}</div>` : ''}</section>`;
 }
+// تحريك السلايدر: كل 3.5 ثانية اللوجو اللي بعده بيدخل من الشمال ويتحرك لليمين
+function mspSet(tr, i, anim) {
+  tr.style.transition = anim ? '' : 'none';
+  tr.style.transform = `translateX(${i * 100}%)`;
+  tr.dataset.i = i;
+  const n = +tr.dataset.n, dots = tr.closest('.msp-card').querySelectorAll('.msp-dots i');
+  dots.forEach((d, k) => d.classList.toggle('on', k === i % n));
+}
+function mspGo(dot, k) { const tr = dot.closest('.msp-card').querySelector('.msp-track'); if (tr) { mspSet(tr, k, true); tr._hold = 2; } }
+setInterval(() => {
+  if (document.hidden) return;
+  document.querySelectorAll('.msp-track').forEach(tr => {
+    const n = +tr.dataset.n;
+    if (n < 2) return;
+    if (tr._hold) { tr._hold--; return; }
+    const i = +tr.dataset.i + 1;
+    mspSet(tr, i, true);
+    // بعد ما يوصل للنسخة الأخيرة (نفس الأول) بيرجع للأول من غير ما يبان
+    if (i >= n) setTimeout(() => { mspSet(tr, 0, false); void tr.offsetWidth; }, 700);
+  });
+}, 3500);
 function delSponsor(id) { const t = T(); t.sponsors = t.sponsors.filter(s => s.id !== id); save(); }
 
 /* ================= Actions: teams & players ================= */
