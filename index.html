@@ -2318,6 +2318,8 @@ function openLogin() {
 // دخول بجوجل أو فيسبوك: بنافذة منبثقة، ولو المتصفح منعها بنروح على صفحة الدخول مباشرة
 async function socialLogin(kind) {
   const p = kind === 'google' ? new firebase.auth.GoogleAuthProvider() : new firebase.auth.FacebookAuthProvider();
+  // جوجل: يعرض الحسابات اللي على الجهاز كل مرة عشان تختار منها
+  if (kind === 'google') p.setCustomParameters({ prompt: 'select_account' });
   try {
     await fauth.signInWithPopup(p);
     closeModal(); notify('أهلاً بيك ', 'ok');
