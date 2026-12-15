@@ -1763,6 +1763,11 @@ button.lg-ic{background:none!important;border:0!important;padding:4px!important;
 .vf-or{align-self:center;font-size:12px;color:var(--muted,#aab);font-weight:700}
 .vf-pick{flex:1;min-width:180px;justify-content:center;display:inline-flex!important;align-items:center;gap:6px;flex-direction:row!important}
 .vf-pick.picked{border-color:#22c55e!important;color:#22c55e}
+
+/* البث المباشر جوه الماتش */
+.lv-slot{position:relative;aspect-ratio:16/9;margin-top:8px;border-radius:12px;background:#000}
+.lv-float{position:absolute;z-index:5;border-radius:12px;overflow:hidden;background:#000}
+.lv-float iframe{width:100%;height:100%;border:0;display:block}
 </style>
 <body>
 <header class="ph">
@@ -2875,6 +2880,9 @@ function saveInfo() {
   t.settings.teamSize = +$('#iSize').value || 11;
   t.settings.accent = $('#iAcc').value || null;
   t.settings.contact = ($('#iWa').value || '').trim() || null;
+  const ytIn = $('#iYt') ? $('#iYt').value.trim() : '';
+  if (ytIn && !ytChanId(ytIn)) return notify('محتاج رقم القناة اللي بيبدأ بـ UC (من يوتيوب: الإعدادات ← الإعدادات المتقدمة)، مش رابط @الاسم');
+  t.settings.ytChannel = ytChanId(ytIn) || null;
   t.settings.qualifiersPerGroup = +$('#iQ').value;
   t.settings.groupsCount = newG;
   t.teams.forEach(x => { if (x.groupId && x.groupId.charCodeAt(0) - 65 >= newG) { x.groupId = null; x.slot = null; } });
@@ -4300,6 +4308,7 @@ function render() {
   app.classList.toggle('anim', animate);
   app.innerHTML = f();
   if (view.name === 'overview') hbMount();
+  liveSync();
   countUp();
   renderLiveBar();
   document.querySelectorAll('.gnav').forEach(x => x.remove());
@@ -5078,6 +5087,7 @@ function infoTab(t) {
     <label>كروت الإيقاف<input id="iCards" type="number" min="1" value="${cardsLimit(t)}" style="width:90px"></label>
     <label>لون البطولة<input id="iAcc" type="color" value="${esc(s.accent || '#e11d1d')}" style="width:60px;height:38px"></label>
     <label>واتساب المنظم<input id="iWa" placeholder="01xxxxxxxxx" value="${esc(s.contact || '')}" style="width:150px"></label>
+    <label style="flex:1;min-width:220px">قناة يوتيوب للبث المباشر (رقم القناة UC...)<input id="iYt" placeholder="UCxxxxxxxxxxxxxxxxxxxxxx" value="${esc(s.ytChannel || '')}" dir="ltr"></label>
     <label>عدد المجموعات<select id="iG" ${t.matches.length ? 'disabled' : ''}>${[1,2,3,4,5,6,7,8].map(n => `<option value="${n}" ${s.groupsCount === n ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
     <label>المتأهلين من كل مجموعة<select id="iQ">${[1,2,3,4].map(n => `<option value="${n}" ${s.qualifiersPerGroup === n ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
     <label>نظام اللعب (عدد اللاعبين في الملعب)<select id="iSize">${[[5,'خماسي'],[7,'سباعي'],[11,'11 لاعب']].map(([n, l]) => `<option value="${n}" ${teamSizeOf(t) === n ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
@@ -5475,6 +5485,7 @@ function matchView() {
     </div>` : `
     ${A ? `<div class="row" style="justify-content:center"><button class="ghost" onclick="toggleEnded('${m.id}')">افتح المباراة تاني</button></div>` : ''}`}
   </div>
+  ${liveCard(m)}
   ${mtabsHtml}
   ${mt === 'info' ? `<div class="card">
 ${matchToolsRow(t, m, A)}
@@ -5947,6 +5958,10 @@ function embedUrl(u) {
   const h = x.hostname.replace(/^www\./, '').replace(/^m\./, '');
   if (h === 'youtube.com' || h === 'youtube-nocookie.com') {
     if (x.pathname === '/watch' && x.searchParams.get('v')) return `https://www.youtube.com/embed/${x.searchParams.get('v')}?autoplay=1`;
+    // قناة يوتيوب: البث الشغال دلوقتي على القناة (رابط ثابت لكل المباريات)
+    const ch = x.pathname.match(/^\/channel\/(UC[\w-]{20,})/);
+    if (ch) return `https://www.youtube.com/embed/live_stream?channel=${ch[1]}&autoplay=1`;
+    if (x.pathname === '/embed/live_stream' && /^UC[\w-]{20,}$/.test(x.searchParams.get('channel') || '')) return `https://www.youtube.com/embed/live_stream?channel=${x.searchParams.get('channel')}&autoplay=1`;
     const mm = x.pathname.match(/^\/(live|embed|shorts)\/([\w-]+)/);
     if (mm) return `https://www.youtube.com/embed/${mm[2]}?autoplay=1`;
   }
@@ -5974,20 +5989,45 @@ function setLiveUrl(mid, v) {
 function setLiveOn(mid, on) {
   const t = T(), m = t.matches.find(x => x.id === mid);
   if (!m || !can('matches')) return;
-  if (on && !m.liveUrl) return notify('حط لينك البث الأول');
+  if (on && !m.liveUrl && t.settings.ytChannel) m.liveUrl = ytChanLive(t.settings.ytChannel);
+  if (on && !m.liveUrl) return notify('حط لينك البث الأول، أو حط قناة اليوتيوب في معلومات البطولة');
   m.liveOn = !!on;
   save();
 }
+const ytChanLive = id => `https://www.youtube.com/channel/${id}/live`;
+// رقم القناة (UC...) من رابط القناة أو الرقم نفسه
+function ytChanId(v) {
+  const m = String(v || '').match(/(UC[\w-]{20,})/);
+  return m ? m[1] : '';
+}
 function liveAdminBlock(m) {
-  return `<div class="row" style="margin-top:10px;flex-wrap:wrap"><label style="flex:1;min-width:220px">رابط البث المباشر (يوتيوب أو فيسبوك)<input value="${esc(m.liveUrl || '')}" placeholder="https://..." onchange="setLiveUrl('${m.id}',this.value)"></label><label style="flex-direction:row;align-items:center"><input type="checkbox" ${m.liveOn ? 'checked' : ''} onchange="setLiveOn('${m.id}',this.checked)">  البث شغال دلوقتي</label></div>`;
+  const ch = ((T() || {}).settings || {}).ytChannel;
+  return `<div class="row" style="margin-top:10px;flex-wrap:wrap"><label style="flex:1;min-width:220px">رابط البث المباشر (يوتيوب أو فيسبوك)<input value="${esc(m.liveUrl || '')}" placeholder="${ch ? 'سيبه فاضي = قناة البطولة' : 'https://...'}" onchange="setLiveUrl('${m.id}',this.value)"></label><label style="flex-direction:row;align-items:center"><input type="checkbox" ${m.liveOn ? 'checked' : ''} onchange="setLiveOn('${m.id}',this.checked)">  البث شغال دلوقتي</label></div>`;
 }
 function liveCard(m) {
   if (!m.liveOn || !m.liveUrl) return '';
   const emb = embedUrl(m.liveUrl);
   if (!emb) return `<div class="card sub" style="margin-bottom:12px"><a class="ghost" href="${esc(m.liveUrl)}" target="_blank" rel="noopener" style="text-decoration:none"><i class="ldot"></i>شوف البث</a></div>`;
   return `<div class="card" style="margin-bottom:12px"><div class="row" style="justify-content:space-between"><b><i class="ldot"></i>مباشر الآن</b><span class="tag live">LIVE</span></div>
-    <div style="position:relative;aspect-ratio:16/9;margin-top:8px;border-radius:12px;overflow:hidden;background:#000"><iframe src="${esc(emb)}" style="position:absolute;inset:0;width:100%;height:100%;border:0" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe></div></div>`;
+    <div id="liveSlot" class="lv-slot" data-src="${esc(emb)}"></div></div>`;
 }
+// البث بيتحط في عنصر ثابت برا الصفحة وبيتحرك فوق مكانه، عشان تحديث النتيجة والأحداث ما يقطعش البث ويبدأه من الأول
+const LV = { el: null, src: '' };
+function liveSync() {
+  const ph = document.getElementById('liveSlot');
+  if (!ph) { if (LV.el) { LV.el.remove(); LV.el = null; LV.src = ''; } return; }
+  const src = ph.dataset.src;
+  if (!LV.el || LV.src !== src) {
+    if (LV.el) LV.el.remove();
+    LV.el = document.createElement('div'); LV.el.className = 'lv-float';
+    LV.el.innerHTML = `<iframe src="${esc(src)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`;
+    document.body.appendChild(LV.el); LV.src = src;
+  }
+  const r = ph.getBoundingClientRect();
+  Object.assign(LV.el.style, { top: (r.top + scrollY) + 'px', left: (r.left + scrollX) + 'px', width: r.width + 'px', height: r.height + 'px', display: r.width ? '' : 'none' });
+}
+setInterval(liveSync, 400);
+addEventListener('resize', liveSync);
 function setVideoUrl(mid, v) {
   const m = T().matches.find(x => x.id === mid);
   if (!m) return;
