@@ -1735,6 +1735,17 @@ button.lg-ic{background:none!important;border:0!important;padding:4px!important;
 .tr-res{background:linear-gradient(135deg,#ef4444,#b91c1c);color:#fff;border:0}
 .tr-del,.tr-empty{background:transparent;color:#ef4444;border:1px solid rgba(239,68,68,.5)}
 .tr-empty{width:100%;margin-top:12px}
+
+/* الراعي الرسمي تحت بانر البطولة */
+.msp-card{position:relative;margin:30px 0 14px;padding:26px 16px 16px;border-radius:22px;border:2px solid #ff2a3d;background:radial-gradient(90% 120% at 50% 0%,rgba(255,42,61,.18),transparent 70%),#0d0607;box-shadow:0 0 22px -4px rgba(255,42,61,.75),inset 0 0 18px -6px rgba(255,42,61,.6)}
+.msp-pill{position:absolute;top:0;left:50%;transform:translate(-50%,-50%);display:inline-flex;align-items:center;gap:7px;white-space:nowrap;background:linear-gradient(135deg,#ff2a3d,#c8101f);color:#fff;font-weight:800;font-size:14px;padding:7px 16px;border-radius:999px;box-shadow:0 4px 14px -2px rgba(255,42,61,.7)}
+.msp-logo{display:flex;align-items:center;justify-content:center;min-height:90px;background:#fff;border-radius:16px;padding:10px 14px;text-decoration:none}
+.msp-logo img{display:block;max-width:100%;max-height:130px;object-fit:contain}
+.msp-name{color:#0b1f5c;font-size:26px;font-weight:900;text-align:center}
+.msp-badge{display:inline-block;font-size:11px;font-weight:700;color:#fff;background:#e11d2e;border-radius:999px;padding:2px 8px;margin-inline-start:4px;vertical-align:middle}
+.msp-tg{display:inline-flex;align-items:center;gap:4px;font-size:12px;white-space:nowrap}
+.msp-tg.on{color:#facc15;border-color:#facc15}
+.msp-chk{flex-direction:row!important;align-items:center;gap:6px;font-size:13px}
 </style>
 <body>
 <header class="ph">
@@ -1765,6 +1776,7 @@ const ICONS = {
   volumeOff: '<path d="M11 5 6 9H3v6h3l5 4z"/><path d="m22 9-6 6M16 9l6 6"/>',
   settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
   bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/>',
+  handshake: '<path d="m11 17 2 2a1.4 1.4 0 0 0 2-2"/><path d="m14 14 2.5 2.5a1.4 1.4 0 0 0 2-2l-3.9-3.9a3 3 0 0 0-4.2 0l-.9.9a1.4 1.4 0 0 1-2-2l2.8-2.8a5 5 0 0 1 5.8-.9l.5.2a3 3 0 0 0 2 .2L21 6"/><path d="m21 3 1 11h-2"/><path d="M3 3 2 14l6.5 6.5a1.4 1.4 0 0 0 2-2"/><path d="M3 4h8"/>',
   star: '<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2-4.5-4.4 6.2-.9z"/>',
   shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
   users: '<circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0"/><path d="M16 4a4 4 0 0 1 0 8M22 21a7 7 0 0 0-4-6.3"/>',
@@ -2851,6 +2863,23 @@ function saveInfo() {
   t.teams.forEach(x => { if (x.groupId && x.groupId.charCodeAt(0) - 65 >= newG) { x.groupId = null; x.slot = null; } });
   t.rules = $('#iRules').value;
   notify('اتحفظت المعلومات', 'ok'); save();
+}
+// الراعي الرسمي: واحد بس في البطولة، وبيظهر في كارت كبير تحت بانر البطولة
+function setMainSponsor(id) {
+  const t = T(), sp = t.sponsors.find(x => x.id === id);
+  if (!sp) return;
+  const on = !sp.main;
+  t.sponsors.forEach(x => delete x.main);
+  if (on) sp.main = true;
+  notify(on ? `${sp.name} بقى الراعي الرسمي للبطولة` : 'الراعي الرسمي اتشال', 'ok'); save();
+}
+function mainSponsorCard(t) {
+  const sp = (t.sponsors || []).find(x => x.main);
+  if (!sp) return '';
+  const inner = sp.logo ? `<img src="${esc(sp.logo)}" alt="${esc(sp.name)}">` : `<b class="msp-name">${esc(sp.name)}</b>`;
+  const tag = sp.url ? 'a' : 'div';
+  return `<section class="msp-card"><span class="msp-pill">${ico('handshake', 18)}الراعي الرسمي للبطولة</span>
+    <${tag} class="msp-logo"${sp.url ? ` href="${esc(sp.url)}" target="_blank" rel="noopener"` : ''}>${inner}</${tag}></section>`;
 }
 function delSponsor(id) { const t = T(); t.sponsors = t.sponsors.filter(s => s.id !== id); save(); }
 
@@ -4010,7 +4039,9 @@ function setPlayerPos(pid, pos) {
 function addSponsor() {
   const t = T(), n = $('#sName').value.trim();
   if (!n) return notify('اكتب اسم الراعي');
-  t.sponsors.push({ id: uid(), name: n, logo: pend.sponsor || '', url: $('#sUrl').value.trim() });
+  const main = !!($('#sMain') && $('#sMain').checked);
+  if (main) t.sponsors.forEach(x => delete x.main);
+  t.sponsors.push(Object.assign({ id: uid(), name: n, logo: pend.sponsor || '', url: $('#sUrl').value.trim() }, main ? { main: true } : {}));
   delete pend.sponsor;
   notify('تم إضافة الراعي', 'ok'); save();
 }
@@ -4303,6 +4334,7 @@ function tournamentView() {
     <div class="t-banner-txt"><h1>${esc(t.name)}</h1>${t.season || t.location ? `<small>${esc([t.season, t.location].filter(Boolean).join(' · '))}</small>` : ''}
       ${can('tournament') ? `<label class="filebtn"> تغيير اللوجو<input type="file" accept="image/*" onchange="setTourLogo(this)" style="display:none"></label>` : ''}</div>
   </section>
+  ${mainSponsorCard(t)}
   ${soonBanner(t)}
   ${tabGrid(tabs)}
   <div class="card tab-body tb-${view.tab}${view.tab === 'stats' ? ' sx-' + (['teams', 'players', 'awards'].includes(view.stab) ? view.stab : 'tour') : ''}">${body}</div>`;
@@ -4850,14 +4882,15 @@ function sponsorsBlock(t) {
   const list = (t.sponsors || []).map(sp => `
     <div class="match" style="cursor:default">
       ${sp.logo ? `<img src="${esc(sp.logo)}" alt="" style="height:38px;max-width:96px;object-fit:contain;background:#fff;border-radius:8px;padding:3px">` : `<span class="dot" style="background:var(--red)"></span>`}
-      <div class="t"><b>${esc(sp.name)}</b> ${sp.url ? `<a href="${esc(sp.url)}" target="_blank" rel="noopener" style="color:var(--red2);font-size:13px">الموقع ↗</a>` : ''}</div>
-      ${E ? `<button class="ghost" onclick="delSponsor('${sp.id}')">×</button>` : ''}
+      <div class="t"><b>${esc(sp.name)}</b>${sp.main ? ' <span class="msp-badge">الراعي الرسمي</span>' : ''} ${sp.url ? `<a href="${esc(sp.url)}" target="_blank" rel="noopener" style="color:var(--red2);font-size:13px">الموقع ↗</a>` : ''}</div>
+      ${E ? `<button class="ghost msp-tg${sp.main ? ' on' : ''}" title="الراعي الرسمي" onclick="setMainSponsor('${sp.id}')">${ico('star', 16)}${sp.main ? 'رسمي' : 'خليه رسمي'}</button><button class="ghost" onclick="delSponsor('${sp.id}')">×</button>` : ''}
     </div>`).join('') || '<p class="muted">مفيش رعاة لسه.</p>';
   const form = E ? `<h3>إضافة راعي</h3>
     <div class="row">
       <input id="sName" placeholder="اسم الراعي">
-      <label class="filebtn"> لوجو الراعي<input type="file" accept="image/*" onchange="pickFor(this,'sponsor',240)" style="display:none"></label>
+      <label class="filebtn"> لوجو الراعي<input type="file" accept="image/*" onchange="pickFor(this,'sponsor',720)" style="display:none"></label>
       <input id="sUrl" placeholder="رابط الموقع أو الصفحة" style="flex:1;min-width:180px">
+      <label class="msp-chk"><input type="checkbox" id="sMain"> الراعي الرسمي (يظهر تحت بانر البطولة)</label>
       <button onclick="addSponsor()">إضافة راعي</button>
     </div>` : '';
   return `<h3>الرعاة</h3>${list}${form}`;
