@@ -1635,6 +1635,7 @@ button.lg-ic{background:none!important;border:0!important;padding:4px!important;
 .lg-or{display:flex;align-items:center;gap:10px;color:#c9cad2;margin:6px 0 12px;font-size:14px}
 .lg-or::before,.lg-or::after{content:"";flex:1;height:1px;background:rgba(255,255,255,.15)}
 .lg-google{display:flex!important;width:56%;margin:0 auto!important;font-size:16px!important}
+.lg-fb{margin-top:10px!important}
 /* ===== مقارنة لاعبين ===== */
 .cmp-h{justify-content:center}
 .cmp-swap{flex:0 0 auto;background:none!important;border:0!important;box-shadow:none!important;color:#ff2a3d!important;padding:4px!important;min-height:0!important}
@@ -2306,6 +2307,7 @@ function openLogin() {
     <p class="lg-msg" id="lMsg"></p>
     <div class="lg-or"><span>أو ادخل بـ:</span></div>
     <button class="lg-out lg-google" onclick="socialLogin('google')"><svg width="22" height="22" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg> جوجل</button>
+    <button class="lg-out lg-google lg-fb" onclick="socialLogin('facebook')"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#1877F2"/><path fill="#fff" d="M13.4 21v-7h2.3l.4-2.8h-2.7V9.5c0-.8.3-1.4 1.4-1.4h1.4V5.6c-.3 0-1.1-.1-2.1-.1-2.1 0-3.5 1.3-3.5 3.6v2.1H8.3V14h2.3v7z"/></svg> فيسبوك</button>
     </div>
   </div>`;
   $('#modal').classList.add('lg-modal');
