@@ -4040,6 +4040,13 @@ function teamImg(input, field, teamId, max) {
     notify('الصورة اتحفظت ', 'ok'); save();
   });
 }
+async function clearTeamPhoto(teamId) {
+  const tm = T().teams.find(x => x.id === teamId);
+  if (!tm || !tm.photo) return;
+  if (!confirm('تشيل صورة الغلاف؟ الخلفية هترجع ساده')) return;
+  tm.photo = '';
+  notify('صورة الغلاف اتشالت', 'ok'); save(); render();
+}
 async function addGallery(teamId, input) {
   const tm = T().teams.find(x => x.id === teamId);
   tm.gallery = tm.gallery || [];
@@ -5278,6 +5285,7 @@ function teamView() {
     ${E ? `<div class="row" style="justify-content:center;margin-top:12px">
       <label class="filebtn"> تغيير الصورة الشخصية<input type="file" accept="image/*" onchange="teamImg(this,'logo','${tm.id}',200)" style="display:none"></label>
       <label class="filebtn"> تغيير صورة الغلاف<input type="file" accept="image/*" onchange="teamImg(this,'photo','${tm.id}',640)" style="display:none"></label>
+      ${tm.photo ? `<button class="ghost" onclick="clearTeamPhoto('${tm.id}')">حذف صورة الغلاف</button>` : ''}
       <button class="ghost" onclick="editTeam('${tm.id}')">تعديل بيانات الفريق</button>
     </div>` : ''}
   </section>
