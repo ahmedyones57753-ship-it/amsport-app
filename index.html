@@ -6579,6 +6579,9 @@ function playerView() {
   const goals = [];
   t.matches.forEach(m => m.events.forEach(e => { if (e.type === 'goal' && e.playerId === p.id) goals.push({ m, minute: e.minute }); }));
   const gk = gkStats(t).find(x => x.pid === p.id);
+  // الحارس: بدل عدد الأهداف بيظهر عدد التصديات (من أحداث التصدي المسجلة)
+  const isGK = p.position === 'GK';
+  const saves = t.matches.filter(isPlayed).reduce((n, m) => n + (m.events || []).filter(e => e.type === 'save' && e.playerId === p.id).length, 0);
   const susRows = (t.suspensions || []).filter(s => s.pid === p.id).map(s => `<div style="padding:6px 0;border-bottom:1px solid var(--line)">${esc(SUS_REASON[s.reason] || '')} · ${s.lifted ? 'اترفع' : susLeft(t, s) > 0 ? 'باقي ' + susLeft(t, s) + ' مباراة' : 'اتخدم'}</div>`).join('');
   const notices = can('matches') ? (t.notices || []).filter(n => n.pid === p.id).map(n => `<div style="padding:6px 0;border-bottom:1px solid var(--line)">${esc(n.text)}</div>`).join('') : '';
   const stat = (k, v, ic) => `<div class="stile"><span class="stile-ic">${ic || ''}</span><b>${v}</b><small>${k}</small></div>`;
@@ -6589,7 +6592,7 @@ function playerView() {
   // مؤشرات الأداء: نسب من 100 محسوبة من بيانات اللاعب
   const perf = [
     ['المشاركة', teamPlayed.length ? Math.round(Math.min(1, apps / teamPlayed.length) * 100) : 0, '#22c779', ico('shirt', 16)],
-    ['التهديف', Math.round(Math.min(1, st.goals / nPlayed) * 100), '#2f8cff', evIco('goal', 16)],
+    isGK ? ['التصديات', Math.round(Math.min(1, saves / nPlayed) * 100), '#2f8cff', ico('shield', 16)] : ['التهديف', Math.round(Math.min(1, st.goals / nPlayed) * 100), '#2f8cff', evIco('goal', 16)],
     ['الصناعة', Math.round(Math.min(1, st.assists / nPlayed) * 100), '#8b5cf6', ico('users', 16)],
     ['الانضباط', Math.max(0, 100 - st.yellow * 15 - st.red * 40), '#ff9f1c', ico('shield', 16)]
   ];
@@ -6616,7 +6619,7 @@ function playerView() {
     </div>
   </section>
   <div class="player-stat-strip">
-    <div><span>${ico('ball', 24)}</span><b>${st.goals}</b><small>هدف</small></div>
+    <div>${isGK ? `<span>${ico('shield', 24)}</span><b>${saves}</b><small>تصديات</small>` : `<span>${ico('ball', 24)}</span><b>${st.goals}</b><small>هدف</small>`}</div>
     <div><span>${ico('boot', 24)}</span><b>${st.assists}</b><small>صناعة أهداف</small></div>
     <div><span>${ico('shirt', 24)}</span><b>${apps}</b><small>مشاركة</small></div>
   </div>
