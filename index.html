@@ -1779,6 +1779,83 @@ button.lg-ic{background:none!important;border:0!important;padding:4px!important;
 .boot-bar{width:140px;height:4px;border-radius:9px;background:rgba(255,255,255,.1);overflow:hidden}
 .boot-bar i{display:block;width:40%;height:100%;border-radius:9px;background:#ff2a3d;box-shadow:0 0 12px #ff2a3d;animation:bootMv 1.1s ease-in-out infinite}
 @keyframes bootMv{0%{transform:translateX(260%)}100%{transform:translateX(-120%)}}
+/* خلفيات الرئيسية الجاهزة المتحركة بهوية AM Sport (بتتختار من «تغيير الخلفية») */
+.hero-banner.hb-preset{background:#060609!important;border-color:rgba(255,49,80,.28)!important}
+.hero-banner.hb-preset::after{display:none!important}
+.hp{position:absolute;inset:0;overflow:hidden;container-type:size;background:radial-gradient(120% 140% at 85% 50%,#2a0712 0%,#0c0a10 55%,#060609 100%)}
+.hp>*{position:absolute}
+.hp-txt{inset:0 0 0 auto;width:62%;z-index:4;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:3cqh;padding:0 5.5cqw 0 3cqw;text-align:right}
+.hp-txt .am-logo{font-size:clamp(7px,9cqh,34px);cursor:default;padding-bottom:6px;opacity:0;animation:hpIn .7s .1s cubic-bezier(.2,.9,.25,1.2) forwards}
+.hp-txt h2{margin:0;font-size:clamp(7px,10.5cqh,36px);font-weight:900;line-height:1.45;color:#fff;text-shadow:0 4px 20px rgba(0,0,0,.7)}
+.hp-txt h2 span{display:block;opacity:0;animation:hpUp .7s cubic-bezier(.2,.9,.25,1) forwards}
+.hp-txt h2 span:nth-child(1){animation-delay:.25s}
+.hp-txt h2 span:nth-child(2){animation-delay:.42s}
+.hp-txt h2 em{font-style:normal;display:inline-block;padding:0 .35em .08em;margin-inline-start:.1em;border-radius:.3em;background:linear-gradient(90deg,#ff3150,#c8102e);transform:skewX(-10deg);box-shadow:0 8px 24px -8px rgba(255,49,80,.8)}
+.hp-line{position:static!important;width:14cqw;max-width:70px;height:4px;border-radius:4px;background:#ff3150;transform:skewX(-20deg) scaleX(0);transform-origin:right;animation:hpLine .6s .65s ease-out forwards}
+@keyframes hpIn{from{opacity:0;transform:skewX(-10deg) translateX(30px)}to{opacity:1;transform:skewX(-10deg)}}
+@keyframes hpUp{from{opacity:0;transform:translateY(60%)}to{opacity:1;transform:none}}
+@keyframes hpLine{to{transform:skewX(-20deg) scaleX(1)}}
+.hp-glare{inset:0;z-index:5;pointer-events:none;background:linear-gradient(105deg,transparent 40%,rgba(255,255,255,.16) 48%,transparent 56%);transform:translateX(-120%);animation:hpGlare 7s 1.2s infinite}
+@keyframes hpGlare{0%{transform:translateX(-120%)}22%,100%{transform:translateX(120%)}}
+.hp-fade{inset:0 0 0 auto;width:75%;z-index:3;background:linear-gradient(270deg,rgba(6,6,9,.92) 0%,rgba(6,6,9,.6) 45%,transparent 100%)}
+
+/* 1. سرعة: خطوط ضوء حمرا بتجري وشظايا مايلة */
+.hp-speed .sh{top:-20%;bottom:-20%;width:34cqw;background:linear-gradient(180deg,#ff3150,#8d0520);transform:skewX(-24deg);opacity:.9;box-shadow:0 0 60px rgba(255,49,80,.45)}
+.hp-speed .sh.a{left:-6cqw;animation:hpBreath 5s ease-in-out infinite}
+.hp-speed .sh.b{left:22cqw;width:7cqw;opacity:.55;animation:hpBreath 5s 1.2s ease-in-out infinite}
+.hp-speed .sh.c{left:31cqw;width:2.2cqw;opacity:.8;background:#fff;box-shadow:0 0 30px #fff;animation:hpBreath 5s 2s ease-in-out infinite}
+@keyframes hpBreath{0%,100%{transform:skewX(-24deg) translateX(0)}50%{transform:skewX(-24deg) translateX(3cqw)}}
+.hp-speed .st{height:2px;width:30cqw;border-radius:2px;background:linear-gradient(90deg,transparent,#ff3150 60%,#fff);left:-40cqw;animation:hpStreak 2.6s linear infinite;filter:drop-shadow(0 0 6px #ff3150)}
+@keyframes hpStreak{from{transform:translateX(0) skewX(-24deg)}to{transform:translateX(180cqw) skewX(-24deg)}}
+
+/* 2. الملعب: خطوط الملعب بتترسم وكشافات بتلف */
+.hp-pitch svg{left:0;top:0;width:70%;height:100%}
+.hp-pitch .ln{fill:none;stroke:#ff3150;stroke-width:1.6;stroke-dasharray:900;stroke-dashoffset:900;filter:drop-shadow(0 0 4px #ff3150);animation:hpDraw 6s ease-in-out infinite}
+.hp-pitch .ln.w{stroke:rgba(255,255,255,.55);animation-delay:.4s}
+@keyframes hpDraw{0%{stroke-dashoffset:900}35%,80%{stroke-dashoffset:0}100%{stroke-dashoffset:-900}}
+.hp-pitch .beam{top:-30%;width:26cqw;height:170%;transform-origin:50% 0;background:linear-gradient(180deg,rgba(255,255,255,.28),transparent 75%);clip-path:polygon(45% 0,55% 0,100% 100%,0 100%);mix-blend-mode:screen}
+.hp-pitch .beam.l{left:2cqw;animation:hpSwing 6s ease-in-out infinite}
+.hp-pitch .beam.r{left:36cqw;animation:hpSwing 6s 3s ease-in-out infinite reverse}
+@keyframes hpSwing{0%,100%{transform:rotate(-24deg)}50%{transform:rotate(18deg)}}
+.hp-pitch .ball{fill:#fff;filter:drop-shadow(0 0 6px #fff)}
+
+/* 3. مباشر: دواير نبض وأعمدة صوت */
+.hp-live .core{left:20cqw;top:50%;width:5cqh;height:5cqh;margin:-2.5cqh;border-radius:50%;background:#ff3150;box-shadow:0 0 30px #ff3150}
+.hp-live .rg{left:20cqw;top:50%;width:80cqh;height:80cqh;margin:-40cqh;border-radius:50%;border:2px solid #ff3150;opacity:0;animation:hpRing 3.6s cubic-bezier(.2,.6,.3,1) infinite}
+@keyframes hpRing{0%{transform:scale(.08);opacity:1}100%{transform:scale(1.6);opacity:0}}
+.hp-live .eq{left:3cqw;bottom:14%;display:flex;align-items:flex-end;gap:.8cqw;height:30%}
+.hp-live .eq i{display:block;width:1.2cqw;max-width:8px;height:100%;border-radius:3px;background:linear-gradient(180deg,#fff,#ff3150);transform-origin:bottom;animation:hpEq 1s ease-in-out infinite alternate}
+.hp-live .eq i:nth-child(2n){animation-duration:.7s}.hp-live .eq i:nth-child(3n){animation-duration:1.3s}.hp-live .eq i:nth-child(4n){animation-delay:.3s}
+@keyframes hpEq{from{transform:scaleY(.15)}to{transform:scaleY(1)}}
+.hp-live .chip{left:3cqw;top:12%;z-index:4;display:flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;background:#ff3150;color:#fff;font:900 clamp(10px,6cqh,15px)/1.4 'CairoLocal','Cairo',sans-serif;letter-spacing:1px}
+.hp-live .chip::before{content:"";width:7px;height:7px;border-radius:50%;background:#fff;animation:hpBlink 1s infinite}
+@keyframes hpBlink{50%{opacity:.2}}
+.hp-live .scan{left:0;right:0;height:30%;background:linear-gradient(180deg,transparent,rgba(255,49,80,.12),transparent);animation:hpScan 4s linear infinite}
+@keyframes hpScan{from{top:-30%}to{top:100%}}
+
+/* 4. الكأس: كشاف وجزيئات دهبي وأحمر طالعة لفوق */
+.hp-cup .spot{left:4cqw;top:-10%;width:40cqw;height:130%;background:radial-gradient(50% 60% at 50% 45%,rgba(255,200,90,.35),transparent 70%);animation:hpPulse 4s ease-in-out infinite}
+@keyframes hpPulse{50%{opacity:.55;transform:scale(1.08)}}
+.hp-cup svg{left:12cqw;top:12%;height:76%;width:auto;filter:drop-shadow(0 10px 30px rgba(255,190,80,.35));animation:hpFloat 5s ease-in-out infinite}
+@keyframes hpFloat{50%{transform:translateY(-4%)}}
+.hp-cup .pt{bottom:-6%;width:5px;height:5px;border-radius:50%;background:#ffc95a;box-shadow:0 0 8px #ffc95a;animation:hpRise 5s linear infinite;opacity:0}
+.hp-cup .pt.r{background:#ff3150;box-shadow:0 0 8px #ff3150;width:4px;height:4px}
+@keyframes hpRise{0%{transform:translateY(0);opacity:0}15%{opacity:1}100%{transform:translateY(-110cqh) translateX(3cqw);opacity:0}}
+
+/* 5. شبكة: أرضية بتتحرك ناحية الأفق ونور أحمر */
+.hp-grid .sun{left:8cqw;top:8%;width:46cqh;height:46cqh;border-radius:50%;background:linear-gradient(180deg,#ff6a3d,#ff3150 50%,#8d0520);box-shadow:0 0 70px rgba(255,49,80,.6);-webkit-mask:repeating-linear-gradient(180deg,#000 0 9%,transparent 9% 12%);mask:repeating-linear-gradient(180deg,#000 0 9%,transparent 9% 12%)}
+.hp-grid .floor{left:-30%;right:-30%;bottom:-30%;height:80%;transform:perspective(180px) rotateX(62deg);transform-origin:50% 0;background-image:linear-gradient(rgba(255,49,80,.75) 2px,transparent 2px),linear-gradient(90deg,rgba(255,49,80,.55) 2px,transparent 2px);background-size:40px 40px;animation:hpFloor 1.6s linear infinite;-webkit-mask:linear-gradient(180deg,transparent,#000 40%);mask:linear-gradient(180deg,transparent,#000 40%)}
+@keyframes hpFloor{to{background-position:0 40px}}
+.hp-grid .hz{left:0;right:0;top:54%;height:2px;background:linear-gradient(90deg,transparent,#ff3150 30%,#fff 50%,#ff3150 70%,transparent);box-shadow:0 0 22px #ff3150}
+
+/* معاينة التصميمات في نافذة «تغيير الخلفية» */
+.hb-preset .hb-tools{top:auto;bottom:10px;right:auto;left:10px}
+.hp-pick{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 12px}
+.hp-pick button{position:relative;display:block!important;padding:0!important;min-height:0;margin:0;border-radius:12px;overflow:hidden;aspect-ratio:16/8;border:2px solid rgba(255,255,255,.12);background:#060609;cursor:pointer}
+.hp-pick button.on{border-color:var(--red2)}
+.hp-pick button .hp{pointer-events:none}
+.hp-pick button>b{position:absolute;bottom:6px;left:6px;z-index:9;padding:1px 9px;border-radius:999px;background:rgba(0,0,0,.7);color:#fff;font-size:11.5px;font-weight:800}
+@media (prefers-reduced-motion:reduce){.hp *,.hp *::before{animation:none!important}.hp-txt .am-logo,.hp-txt h2 span{opacity:1}.hp-line{transform:skewX(-20deg)}.hp-pitch .ln{stroke-dashoffset:0}}
 </style>
 <body>
 <div id="boot" aria-hidden="true"><div class="boot-in"><span class="am-logo boot-logo"><b>AM</b><i>Sport</i></span><span class="boot-bar"><i></i></span></div></div>
@@ -4685,7 +4762,7 @@ function storeHomeBg(v) { HOME_BG = v || ''; try { if (HOME_BG) localStorage.set
 function hbInfo(v = HOME_BG) {
   if (!v) return null;
   if (v.startsWith('data:image/')) return { k: 'img', src: v };
-  try { const o = JSON.parse(v); return o && (o.k === 'vlink' || o.k === 'vfile') ? o : null; } catch (e) { return null; }
+  try { const o = JSON.parse(v); return o && (o.k === 'vlink' || o.k === 'vfile' || o.k === 'preset') ? o : null; } catch (e) { return null; }
 }
 function watchHomeBg() {
   if (!CLOUD_ON || !fdb) return;
@@ -4713,7 +4790,8 @@ function openHomeBg() {
   if (!canHomeBg()) return;
   $('#modal').innerHTML = `<div class="sheet hb-sheet">
     <h2>خلفية الرئيسية</h2>
-    <p class="muted" style="margin-top:0">الكلام بيتشال من على البانر، فخلي الكلام اللي عايزه جوه الصورة أو الفيديو نفسه.</p>
+    ${hpPicker()}
+    <p class="muted" style="margin-top:0">أو ارفع صورة أو فيديو بتوعك. الكلام بيتشال من على البانر، فخلي الكلام اللي عايزه جوه الصورة أو الفيديو نفسه.</p>
     <label class="hb-opt">${ico('camera', 22)}<span><b>صورة</b><small>من الجهاز</small></span><input type="file" accept="image/*" onchange="closeModal();setHomeBg(this)" style="display:none"></label>
     <label class="hb-opt">${ico('video', 22)}<span><b>فيديو من الجهاز</b><small>لحد ${HB_MAX_MB} ميجا · بيشتغل من غير صوت ويعيد نفسه</small></span><input type="file" accept="video/*" onchange="closeModal();setHomeVideo(this)" style="display:none"></label>
     <div class="hb-opt hb-link">${ico('play', 22)}<span><b>رابط فيديو</b><small>يوتيوب (الأفضل) أو فيسبوك أو رابط مباشر (mp4). رابط المشاركة المختصر من فيسبوك مش بيشتغل</small>
@@ -4770,6 +4848,42 @@ async function setHomeVideo(input) {
   if (!f || !canHomeBg()) return;
   const o = await vfUpload(f, HB_MAX_MB);
   if (o) saveHomeBg(JSON.stringify({ k: 'vfile', id: o.id, n: o.n, mime: o.mime }), 'فيديو الخلفية اتحفظ ');
+}
+// خلفيات الرئيسية الجاهزة: تصميمات متحركة بهوية AM Sport، بتتحفظ في home_banner كـ {k:'preset',id}
+const HP_LIST = [['speed', 'سرعة'], ['pitch', 'الملعب'], ['live', 'مباشر'], ['cup', 'الكأس'], ['grid', 'الأفق']];
+function hpArt(id) {
+  const rep = (n, f) => Array.from({ length: n }, (_, i) => f(i)).join('');
+  if (id === 'speed') return '<div class="sh a"></div><div class="sh b"></div><div class="sh c"></div>' +
+    rep(5, i => `<i class="st" style="top:${[18, 34, 52, 68, 84][i]}%;animation-delay:${[0.2, 1.1, 0.6, 1.7, 0.9][i]}s;width:${[30, 18, 30, 22, 26][i]}cqw"></i>`);
+  if (id === 'pitch') return '<div class="beam l"></div><div class="beam r"></div>' +
+    `<svg viewBox="0 0 400 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <rect class="ln" x="20" y="20" width="360" height="160" rx="4"/><line class="ln w" x1="200" y1="20" x2="200" y2="180"/>
+      <circle class="ln w" cx="200" cy="100" r="34"/><rect class="ln" x="20" y="60" width="48" height="80"/><rect class="ln" x="332" y="60" width="48" height="80"/>
+      <circle class="ball" r="4"><animateMotion dur="6s" repeatCount="indefinite" path="M60,140 C140,40 220,170 330,70 C260,30 140,170 60,140"/></circle></svg>`;
+  if (id === 'live') return '<div class="scan"></div><div class="core"></div>' +
+    rep(3, i => `<i class="rg" style="animation-delay:${i * 1.2}s"></i>`) +
+    `<div class="eq">${rep(9, () => '<i></i>')}</div><div class="chip">LIVE</div>`;
+  if (id === 'cup') return '<div class="spot"></div>' +
+    `<svg viewBox="0 0 120 130" aria-hidden="true"><defs><linearGradient id="hpG" x1="0" x2="1"><stop offset="0" stop-color="#8a5a12"/><stop offset=".45" stop-color="#ffe2a0"/><stop offset=".6" stop-color="#e0a83a"/><stop offset="1" stop-color="#7a4b0c"/></linearGradient></defs>
+      <path fill="url(#hpG)" d="M30 8h60v30c0 20-12 36-30 38-18-2-30-18-30-38zM30 14H12v8c0 14 9 24 20 25l1-7c-7-1-14-8-14-18v-1h11zM90 14h18v8c0 14-9 24-20 25l-1-7c7-1 14-8 14-18v-1H90zM54 76h12v22H54zM38 98h44l4 14H34zM30 112h60v10H30z"/></svg>` +
+    rep(10, i => `<i class="pt${i % 2 ? ' r' : ''}" style="left:${4 + i * 4}cqw;animation-delay:${(i * 0.47 % 4.5).toFixed(2)}s"></i>`);
+  if (id === 'grid') return '<div class="floor"></div><div class="sun"></div><div class="hz"></div>';
+  return '';
+}
+function hpBanner(id) {
+  return `<div class="hp hp-${id}">${hpArt(id)}<div class="hp-fade"></div>
+    <div class="hp-txt"><span class="am-logo"><b>AM</b><i>Sport</i></span><h2><span>متابعة البطولات</span><span>والمباريات <em>لحظة بلحظة</em></span></h2><span class="hp-line"></span></div>
+    <div class="hp-glare"></div></div>`;
+}
+function hpPicker() {
+  const cur = hbInfo();
+  const curId = cur && cur.k === 'preset' ? cur.id : '';
+  return `<p class="muted" style="margin:0 0 8px"><b style="color:#fff">تصميمات متحركة جاهزة</b> بهوية AM Sport</p>
+    <div class="hp-pick">${HP_LIST.map(([id, name]) => `<button type="button" class="${id === curId ? 'on' : ''}" onclick="closeModal();setHomePreset('${id}')">${hpBanner(id)}<b>${name}</b></button>`).join('')}</div>`;
+}
+function setHomePreset(id) {
+  if (!canHomeBg() || !HP_LIST.some(p => p[0] === id)) return;
+  saveHomeBg(JSON.stringify({ k: 'preset', id }), 'الخلفية اتغيرت ');
 }
 function resetHomeBg() {
   if (!canHomeBg() || !confirm('ترجع للخلفية الأصلية؟')) return;
@@ -4885,7 +4999,7 @@ function hbMount(force) {
 function homeBanner() {
   const o = hbInfo();
   const tools = canHomeBg() ? `<div class="hb-tools"><button class="hb-btn" onclick="openHomeBg()" title="تغيير الخلفية">${ico('camera', 16)}<span>تغيير الخلفية</span></button></div>` : '';
-  if (!o) return `<section class="hero-banner"><div class="hb-art">${HM_STADIUM}</div>${tools}<div class="hb-text"><h2>متابعة البطولات<br>والمباريات لحظة بلحظة</h2><span class="hb-line"></span></div></section>`;
+  if (!o || o.k === 'preset') return `<section class="hero-banner hb-preset">${hpBanner(o ? o.id : 'speed')}${tools}</section>`;
   if (o.k === 'img') return `<section class="hero-banner hb-custom"><div class="hb-art"><img src="${esc(o.src)}" alt=""></div>${tools}</section>`;
   return `<section class="hero-banner hb-custom hb-video"><div class="hb-art" id="hbMedia"></div>${tools}</section>`;
 }
