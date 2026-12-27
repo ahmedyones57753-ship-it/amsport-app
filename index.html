@@ -4742,13 +4742,15 @@ function acceptReg(rid) {
   fdb.collection('registrations').doc(rid).delete().catch(() => {});
   notify(`فريق ${name} اتضاف بـ ${(r.players || []).length} لاعب`, 'ok');
 }
-// ===== رسالة ترحيب للفريق: لما تتقبل طلب تسجيل فريق، أول ما الزوار يفتحوا الرئيسية تظهر "بطولة كذا ترحب بالفريق كذا" (مرة واحدة على كل جهاز، للفرق اللي اتضافت آخر 30 يوم) =====
-const WL_DAYS = 30;
-const welcomeSeen = () => { try { return JSON.parse(localStorage.getItem('am_welcome_seen') || '[]'); } catch (e) { return []; } };
+// ===== رسالة ترحيب: أول ما أي زائر يفتح الموقع، بتظهر "بطولة كذا ترحب بالفريق كذا" لكل فرق البطولات اللي لسه ما بدأتش (تختفي لما البطولة تبدأ) =====
 function welcomeQueue() {
-  const seen = welcomeSeen(), since = Date.now() - WL_DAYS * 864e5, out = [];
-  db.tournaments.forEach(t => (t.teams || []).forEach(tm => { if (tm.joined && tm.joined >= since && !seen.includes(tm.id)) out.push({ t, tm }); }));
-  return out.sort((a, b) => b.tm.joined - a.tm.joined);
+  const out = [];
+  db.tournaments.forEach(t => {
+    const [stt] = tStatus(t);
+    if (stt === 'جارية' || stt === 'انتهت') return;
+    (t.teams || []).forEach(tm => out.push({ t, tm }));
+  });
+  return out;
 }
 function welcomeMaybe() {
   if (window.__wlShown || view.name !== 'overview' || !BOOT.done || $('#modal').classList.contains('show')) return;
@@ -4759,7 +4761,6 @@ function welcomeShow() {
   const q = window.__wlQ || [], i = window.__wlI || 0;
   if (!q[i]) return closeModal();
   const { t, tm } = q[i];
-  const seen = welcomeSeen(); if (!seen.includes(tm.id)) { seen.push(tm.id); try { localStorage.setItem('am_welcome_seen', JSON.stringify(seen)); } catch (e) {} }
   const last = i >= q.length - 1;
   $('#modal').innerHTML = `<div class="sheet wl-sheet">
     <div class="wl-badge">${tm.logo ? `<img src="${esc(tm.logo)}" alt="">` : teamBadge(tm)}</div>
