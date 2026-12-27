@@ -1864,6 +1864,7 @@ button.lg-ic{background:none!important;border:0!important;padding:4px!important;
 .hp-pick button>b{position:absolute;bottom:6px;left:6px;z-index:9;padding:1px 9px;border-radius:999px;background:rgba(0,0,0,.7);color:#fff;font-size:11.5px;font-weight:800}
 @media (prefers-reduced-motion:reduce){.hp *,.hp *::before{animation:none!important}.hp-txt .am-logo,.hp-txt h2 span{opacity:1}.hp-line{transform:skewX(-20deg)}.hp-pitch .ln{stroke-dashoffset:0}}
 .wl-card{flex:0 0 240px;display:flex;flex-direction:column;align-items:center;gap:10px;padding:18px 14px;border-radius:18px;background:var(--surface2);border:1px solid rgba(240,68,82,.25);text-align:center}.wl-card b{font-size:15px;line-height:1.7}.wl-badge{width:72px;height:72px;border-radius:50%;overflow:hidden;display:flex;align-items:center;justify-content:center}.wl-badge img{width:100%;height:100%;object-fit:cover}
+.ly-entry{display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:16px;background:linear-gradient(135deg,#7a0f1f,#2a0a10);border:1px solid rgba(240,68,82,.35);color:#fff;margin:14px 0;cursor:pointer}.ly-entry b{display:block;font-size:16px}.ly-entry small{opacity:.75}.ly-go{width:100%;margin:6px 0 14px}.ly-admin select,.ly-admin input{width:100%;margin:4px 0 10px}.ly-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}.ly-screen{position:fixed;inset:0;z-index:10000;background:#000;overflow:hidden;touch-action:pan-y}.ly-screen video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}.ly-cap{position:absolute;bottom:0;left:0;right:0;padding:30px 20px 24px;background:linear-gradient(transparent,rgba(0,0,0,.8));color:#fff;text-align:center;pointer-events:none;transition:opacity .6s;z-index:3}.ly-cap b{display:block;font-size:20px}.ly-cap small{opacity:.8;font-size:14px}.ly-tap{position:absolute;top:0;bottom:0;width:50%;z-index:2}.ly-tap.prev{left:0}.ly-tap.next{right:0}.ly-x{position:absolute;top:14px;right:14px;z-index:5;width:40px;height:40px;border-radius:50%;border:0;background:rgba(0,0,0,.55);color:#fff;font-size:24px;line-height:1}.ly-msg{position:absolute;left:50%;bottom:110px;transform:translateX(-50%);z-index:4;background:rgba(0,0,0,.75);color:#fff;padding:10px 18px;border-radius:12px;font-size:15px;align-items:center;white-space:nowrap}
 </style>
 <body>
 <div id="boot" aria-hidden="true"><div class="boot-in"><span class="am-logo boot-logo"><b>AM</b><i>Sport</i></span><span class="boot-bar"><i></i></span></div></div>
@@ -4416,10 +4417,10 @@ function render() {
   applyAccent(view.tid && view.name !== 'home' && view.name !== 'admins' ? db.tournaments.find(x => x.id === view.tid) : null);
   const animate = key !== lastKey;
   lastKey = key;
-  const f = { home: homeView, tournament: tournamentView, match: matchView, team: teamView, player: playerView, fan: fanView, admins: adminsView, display: displayView, fixtures: fixturesView, settings: settingsView, export: exportView, designs: designsView, newT: newTView, search: searchView, overview: overviewView, watch: watchView, reg: regView }[view.name] || homeView;
+  const f = { home: homeView, tournament: tournamentView, match: matchView, team: teamView, player: playerView, fan: fanView, admins: adminsView, display: displayView, fixtures: fixturesView, settings: settingsView, export: exportView, designs: designsView, newT: newTView, search: searchView, overview: overviewView, watch: watchView, reg: regView, ly: lyView }[view.name] || homeView;
   const app = $('#app');
   // الصفحات العامة (الرئيسية، المباريات، البحث، الإعدادات، التصدير) الأزرار فيها ظاهرة للكل، والباقي للقراءة بس لغير المشرف
-  const PUBLIC_VIEWS = ['home', 'overview', 'watch', 'fixtures', 'search', 'settings', 'export', 'reg'];
+  const PUBLIC_VIEWS = ['home', 'overview', 'watch', 'fixtures', 'search', 'settings', 'export', 'reg', 'ly'];
   document.body.classList.toggle('ro', !ADMIN() && !PUBLIC_VIEWS.includes(view.name));
   app.classList.toggle('anim', animate);
   app.innerHTML = f();
@@ -4571,7 +4572,7 @@ function bottomNav() {
   return `<nav class="bnav">${items}<button class="tabbtn" onclick="openMoreTabs()"><span class="bi"></span>المزيد</button></nav>`;
 }
 const GNAV = [['home', 'الرئيسية', 'home'], ['matches', 'المباريات', 'calendar'], ['tours', 'البطولات', 'trophy'], ['watch', 'المشاهدة', 'grid'], ['account', 'حسابي', 'user']];
-const NAV_OF = { overview: 'home', fixtures: 'matches', home: 'tours', tournament: 'tours', match: 'tours', team: 'tours', player: 'tours', fan: 'tours', admins: 'tours', newT: 'tours', watch: 'watch', settings: 'account', designs: 'account', export: 'account', search: 'account' };
+const NAV_OF = { overview: 'home', ly: 'home', fixtures: 'matches', home: 'tours', tournament: 'tours', match: 'tours', team: 'tours', player: 'tours', fan: 'tours', admins: 'tours', newT: 'tours', watch: 'watch', settings: 'account', designs: 'account', export: 'account', search: 'account' };
 function goNav(k) {
   const to = { home: { name: 'overview' }, matches: { name: 'fixtures' }, tours: { name: 'home' }, watch: { name: 'watch' }, account: { name: 'settings' } }[k];
   if (!to) return;
@@ -4758,6 +4759,144 @@ function welcomeSection() {
       <div class="wl-badge">${tm.logo ? `<img src="${esc(tm.logo)}" alt="">` : teamBadge(tm)}</div>
       <b>${esc(t.name)} ترحب بالفريق ${esc(tm.name)}</b>
     </div>`).join('')}</div>`;
+}
+// ===== أهداف العام الماضي: شاشة ليد بدون أزرار تشغيل، الفيديوهات بتتقلب لوحدها بالصوت. المنظم يرفع الفيديوهات من الصفحة دي =====
+let LY = { el: null, i: 0, tok: 0 };
+let LY_PEND = null, LY_BUSY = false;
+function lyList() {
+  const out = [];
+  db.tournaments.forEach(t => (t.lyGoals || []).forEach(g => out.push({ t, g })));
+  return out;
+}
+function lyOpen() { view = { name: 'ly' }; snd('click'); render(); }
+function lyEntryHtml() {
+  if (!lyList().length && !ADMIN()) return '';
+  return `<div class="ly-entry" role="button" tabindex="0" onclick="lyOpen()">${ico('play', 26)}<div><b>أهداف العام الماضي</b><small>شاشة الأهداف، الفيديوهات بتتقلب لوحدها بالصوت</small></div></div>`;
+}
+function lyView() {
+  const list = lyList();
+  const mine = db.tournaments.filter(t => isMgr(t));
+  const canManage = ADMIN() && mine.length;
+  const form = canManage ? `<div class="card sub ly-admin"><h3>${ico('plus', 16)} إضافة فيديو هدف</h3>
+      <label>البطولة<select id="lyT">${mine.map(t => `<option value="${t.id}">${esc(t.name)}</option>`).join('')}</select></label>
+      <label>العنوان<input id="lyTi" placeholder="مثلاً: هدف من نص الملعب"></label>
+      <label>السنة<input id="lyY" inputmode="numeric" value="${new Date().getFullYear() - 1}"></label>
+      <label id="lyFileLbl" class="upl-lbl">${ico('camera', 18)}<span>اختار فيديو</span><input type="file" accept="video/*" onchange="lyPick(this)" style="display:none"></label>
+      <button id="lyAddBtn" onclick="lyAdd()">إضافة الفيديو</button>
+      <small class="muted">الفيديو لازم يكون أقل من ${CLIP_MAX_MB} ميجا.</small>
+    </div>` : '';
+  const manage = canManage && list.length ? `<h3>الفيديوهات (${list.length})</h3>` + list.map(({ t, g }) => `<div class="card sub ly-row"><div class="sr-txt"><b>${esc(g.title || 'هدف')}</b><small>${esc(t.name)}${g.year ? ' · ' + esc(g.year) : ''}</small></div><button class="ghost" onclick="lyDel('${t.id}','${g.id}')">حذف</button></div>`).join('') : '';
+  return `<div class="ly-page">
+    <div class="sec-title">أهداف العام الماضي</div>
+    ${list.length ? `<button class="dr-spin ly-go" onclick="lyStart()">${ico('play', 20)} ابدأ العرض على الشاشة</button>` : '<div class="empty-state"><span>مفيش فيديوهات أهداف لسه.</span></div>'}
+    ${form}${manage}
+  </div>`;
+}
+function lyPick(input) {
+  const f = input.files && input.files[0];
+  if (!f) return;
+  if (f.size > CLIP_MAX_MB * 1048576) { input.value = ''; return notify(`الفيديو أكبر من ${CLIP_MAX_MB} ميجا. قصّره أو صغّر جودته`); }
+  LY_PEND = f;
+  const l = $('#lyFileLbl');
+  if (l) { l.classList.add('picked'); l.querySelector('span').textContent = `${f.name.slice(0, 24)} · ${(f.size / 1048576).toFixed(1)} ميجا`; }
+}
+async function lyAdd() {
+  if (LY_BUSY) return;
+  const t = db.tournaments.find(x => x.id === ($('#lyT') || {}).value);
+  const title = (($('#lyTi') || {}).value || '').trim(), year = (($('#lyY') || {}).value || '').trim();
+  if (!t) return notify('اختار البطولة');
+  if (!LY_PEND) return notify('اختار الفيديو الأول');
+  if (!title) return notify('اكتب العنوان');
+  LY_BUSY = true;
+  const btn = $('#lyAddBtn'), prog = x => { if (btn) btn.textContent = `جاري الرفع ${x}%`; };
+  if (btn) btn.disabled = true;
+  prog(0);
+  let o = null;
+  try { o = await vfUpload(LY_PEND, CLIP_MAX_MB, prog); } catch (e) {}
+  LY_BUSY = false;
+  if (btn) { btn.disabled = false; btn.textContent = 'إضافة الفيديو'; }
+  if (!o) return notify('الرفع ما نجحش، حاول تاني');
+  (t.lyGoals = t.lyGoals || []).push({ id: uid(), title, year, url: `vf:${o.id}:${o.n}:${o.mime}`, at: Date.now() });
+  LY_PEND = null;
+  notify('الفيديو اتضاف', 'ok');
+  save();
+}
+function lyDel(tid, gid) {
+  const t = db.tournaments.find(x => x.id === tid), g = t && (t.lyGoals || []).find(x => x.id === gid);
+  if (!g || !confirm('تمسح الفيديو ده؟')) return;
+  t.lyGoals = t.lyGoals.filter(x => x.id !== gid);
+  save();
+  const o = vfParse(g.url);
+  if (o && fdb && isSuper()) for (let i = 0; i < o.n; i++) fdb.collection('images').doc(`hbv_${o.id}_${i}`).delete().catch(() => {});
+}
+// الشاشة: ملء الشاشة، من غير أزرار تشغيل. الصوت بيشتغل بعد أول لمسة (المتصفح بيمنع الصوت من غير لمسة)
+function lyStart() {
+  if (LY.el || !lyList().length) return;
+  const el = document.createElement('div');
+  el.id = 'lyScreen';
+  el.className = 'ly-screen';
+  el.innerHTML = `<video playsinline></video><div class="ly-msg" style="display:none"></div><div class="ly-cap"><b></b><small></small></div><div class="ly-tap prev" onclick="lyStep(-1)"></div><div class="ly-tap next" onclick="lyStep(1)"></div><button class="ly-x" onclick="lyStop()" aria-label="إغلاق">×</button>`;
+  document.body.appendChild(el);
+  LY = { el, v: el.querySelector('video'), msg: el.querySelector('.ly-msg'), cap: el.querySelector('.ly-cap'), i: 0, tok: 0, wl: null };
+  LY.v.onended = () => lyStep(1);
+  LY.v.onerror = () => lyStep(1);
+  let x0 = null;
+  el.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; }, { passive: true });
+  el.addEventListener('touchend', e => {
+    if (x0 == null) return;
+    const dx = e.changedTouches[0].clientX - x0; x0 = null;
+    if (Math.abs(dx) > 50) lyStep(dx < 0 ? 1 : -1);
+  }, { passive: true });
+  try { if (navigator.wakeLock) navigator.wakeLock.request('screen').then(w => { if (LY.el) LY.wl = w; }).catch(() => {}); } catch (e) {}
+  lyPlayAt(0);
+}
+function lyStep(d) { if (LY.el) lyPlayAt(LY.i + d); }
+async function lyPlayAt(i) {
+  if (!LY.el) return;
+  const list = lyList();
+  if (!list.length) return lyStop();
+  const n = list.length;
+  LY.i = ((i % n) + n) % n;
+  const tok = ++LY.tok;
+  const { t, g } = list[LY.i], o = vfParse(g.url);
+  LY.cap.querySelector('b').textContent = g.title || 'هدف';
+  LY.cap.querySelector('small').textContent = [t.name, g.year].filter(Boolean).join(' · ');
+  LY.cap.style.opacity = 1;
+  clearTimeout(LY.ct);
+  LY.ct = setTimeout(() => { if (LY.cap) LY.cap.style.opacity = 0; }, 5000);
+  LY.msg.style.display = 'flex';
+  LY.msg.textContent = 'جاري التحميل...';
+  LY.msg.onclick = null;
+  const src = o && await vfLoad(o, x => { if (tok === LY.tok && LY.msg) LY.msg.textContent = `جاري التحميل ${x}%`; });
+  if (!LY.el || tok !== LY.tok) return;
+  if (!src) {
+    LY.msg.textContent = 'الفيديو ده ما اتحملش، بنروح للي بعده';
+    setTimeout(() => { if (LY.el && tok === LY.tok) lyStep(1); }, 1500);
+    return;
+  }
+  LY.msg.style.display = 'none';
+  LY.v.muted = false;
+  LY.v.src = src;
+  LY.v.play().catch(() => {
+    // لو المتصفح منع الصوت: بنشغل بدون صوت، ولمسة على الرسالة بترجع الصوت
+    LY.v.muted = true;
+    LY.v.play().catch(() => {});
+    LY.msg.style.display = 'flex';
+    LY.msg.textContent = 'اضغط هنا عشان يشتغل الصوت';
+    LY.msg.onclick = () => { LY.v.muted = false; LY.v.play().catch(() => {}); LY.msg.style.display = 'none'; };
+  });
+  // الفيديو اللي بعده بيتحمل من بدري
+  const nx = list[(LY.i + 1) % n], no = n > 1 && nx ? vfParse(nx.g.url) : null;
+  if (no) vfLoad(no);
+}
+function lyStop() {
+  if (!LY.el) return;
+  LY.tok++;
+  clearTimeout(LY.ct);
+  try { LY.v.pause(); LY.v.removeAttribute('src'); LY.v.load(); } catch (e) {}
+  try { if (LY.wl) LY.wl.release(); } catch (e) {}
+  LY.el.remove();
+  LY = { el: null, i: 0, tok: 0 };
 }
 function rejectReg(rid) {
   if (!confirm('ترفض الطلب ده وتمسحه؟')) return;
@@ -5090,6 +5229,7 @@ function overviewView() {
   ${homeBanner()}
   <div class="qcats">${HOME_CATS.map(([ic, l, k]) => `<div class="qcat" role="button" tabindex="0" onclick="homeQuick('${k}')">${ico(ic, 22)}<span>${l}</span></div>`).join('')}</div>
 
+  ${lyEntryHtml()}
   <div class="sec-title">مباشر الآن</div>
   ${live.map(({ t, m }) => homeLiveCard(t, m)).join('') || HM_LIVE_EMPTY}
 
