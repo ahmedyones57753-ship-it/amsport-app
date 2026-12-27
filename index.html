@@ -1863,6 +1863,7 @@ button.lg-ic{background:none!important;border:0!important;padding:4px!important;
 .hp-pick button .hp{pointer-events:none}
 .hp-pick button>b{position:absolute;bottom:6px;left:6px;z-index:9;padding:1px 9px;border-radius:999px;background:rgba(0,0,0,.7);color:#fff;font-size:11.5px;font-weight:800}
 @media (prefers-reduced-motion:reduce){.hp *,.hp *::before{animation:none!important}.hp-txt .am-logo,.hp-txt h2 span{opacity:1}.hp-line{transform:skewX(-20deg)}.hp-pitch .ln{stroke-dashoffset:0}}
+.wl-sheet{text-align:center}.wl-badge{width:96px;height:96px;margin:0 auto 12px;border-radius:50%;overflow:hidden;display:flex;align-items:center;justify-content:center}.wl-badge img{width:100%;height:100%;object-fit:cover}.wl-tag{color:var(--red2);font-weight:700;letter-spacing:.5px}.wl-sheet h2{margin:8px 0 10px;font-size:20px;line-height:1.6}
 </style>
 <body>
 <div id="boot" aria-hidden="true"><div class="boot-in"><span class="am-logo boot-logo"><b>AM</b><i>Sport</i></span><span class="boot-bar"><i></i></span></div></div>
@@ -4423,6 +4424,7 @@ function render() {
   app.classList.toggle('anim', animate);
   app.innerHTML = f();
   if (view.name === 'overview') hbMount();
+  if (view.name === 'overview' && BOOT.done) setTimeout(welcomeMaybe, 900);
   liveSync();
   countUp();
   renderLiveBar();
@@ -4731,7 +4733,7 @@ function acceptReg(rid) {
   let name = r.team.name;
   if (teamNameTaken(t, name)) { name = prompt('فيه فريق بنفس الاسم، اكتب اسم تاني:', name + ' 2'); if (!name || teamNameTaken(t, name)) return notify('الاسم لسه متكرر'); }
   const tid = uid();
-  t.teams.push({ id: tid, name, short: '', area: '', manager: r.contact.name + ' · ' + r.contact.phone, color: r.team.color || '#666', logo: r.team.logo || '', photo: '', gallery: [], groupId: null, slot: null, news: [] });
+  t.teams.push({ id: tid, name, short: '', area: '', manager: r.contact.name + ' · ' + r.contact.phone, color: r.team.color || '#666', logo: r.team.logo || '', photo: '', gallery: [], groupId: null, slot: null, news: [], joined: Date.now() });
   (r.players || []).forEach(p => {
     let pn = p.name; if (playerNameTaken(t, pn)) pn = pn + ' (' + name + ')';
     t.players.push({ id: uid(), teamId: tid, name: pn, position: POS[p.pos] ? p.pos : 'MID', shirt: p.num || null, photo: p.photo || '', birthYear: null });
@@ -4740,6 +4742,35 @@ function acceptReg(rid) {
   fdb.collection('registrations').doc(rid).delete().catch(() => {});
   notify(`فريق ${name} اتضاف بـ ${(r.players || []).length} لاعب`, 'ok');
 }
+// ===== رسالة ترحيب للفريق: لما تتقبل طلب تسجيل فريق، أول ما الزوار يفتحوا الرئيسية تظهر "بطولة كذا ترحب بالفريق كذا" (مرة واحدة على كل جهاز، للفرق اللي اتضافت آخر 30 يوم) =====
+const WL_DAYS = 30;
+const welcomeSeen = () => { try { return JSON.parse(localStorage.getItem('am_welcome_seen') || '[]'); } catch (e) { return []; } };
+function welcomeQueue() {
+  const seen = welcomeSeen(), since = Date.now() - WL_DAYS * 864e5, out = [];
+  db.tournaments.forEach(t => (t.teams || []).forEach(tm => { if (tm.joined && tm.joined >= since && !seen.includes(tm.id)) out.push({ t, tm }); }));
+  return out.sort((a, b) => b.tm.joined - a.tm.joined);
+}
+function welcomeMaybe() {
+  if (window.__wlShown || view.name !== 'overview' || !BOOT.done || $('#modal').classList.contains('show')) return;
+  const q = welcomeQueue(); if (!q.length) return;
+  window.__wlShown = true; window.__wlQ = q; window.__wlI = 0; welcomeShow();
+}
+function welcomeShow() {
+  const q = window.__wlQ || [], i = window.__wlI || 0;
+  if (!q[i]) return closeModal();
+  const { t, tm } = q[i];
+  const seen = welcomeSeen(); if (!seen.includes(tm.id)) { seen.push(tm.id); try { localStorage.setItem('am_welcome_seen', JSON.stringify(seen)); } catch (e) {} }
+  const last = i >= q.length - 1;
+  $('#modal').innerHTML = `<div class="sheet wl-sheet">
+    <div class="wl-badge">${tm.logo ? `<img src="${esc(tm.logo)}" alt="">` : teamBadge(tm)}</div>
+    <small class="wl-tag">فريق جديد في البطولة</small>
+    <h2>${esc(t.name)} ترحب بالفريق ${esc(tm.name)}</h2>
+    ${q.length > 1 ? `<p class="muted">${i + 1} من ${q.length}</p>` : ''}
+    <button onclick="welcomeNext()">${last ? 'تمام' : 'التالي'}</button>
+  </div>`;
+  $('#modal').classList.add('show');
+}
+function welcomeNext() { window.__wlI = (window.__wlI || 0) + 1; welcomeShow(); }
 function rejectReg(rid) {
   if (!confirm('ترفض الطلب ده وتمسحه؟')) return;
   fdb.collection('registrations').doc(rid).delete().then(() => notify('الطلب اترفض'), e => notify('ما اتمسحش: ' + e.message));
@@ -9125,6 +9156,7 @@ function bootDone(force) {
   try { localStorage.setItem('am_boot', '1'); } catch (e) {}
   const b = document.getElementById('boot');
   if (b) { b.classList.add('out'); setTimeout(() => b.remove(), 450); }
+  setTimeout(() => { if (view.name === 'overview') welcomeMaybe(); }, 900);
 }
 initCloud();
 render();
