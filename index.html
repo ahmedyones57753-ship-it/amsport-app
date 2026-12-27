@@ -4108,7 +4108,7 @@ function pickFor(input, key, max) {
 }
 // صورة لاعب عادية: بتظهر في صفحة اللاعب ومقارنة اللاعبين (مش في التشكيلة)
 async function pickPlayerPhoto(input, target) {
-  const u = await imgFrom(input.files && input.files[0], 720, false, true);
+  const u = await imgFrom(input.files && input.files[0], 1080, false, true);
   if (!u) return;
   pend[target] = u;
   input.parentElement.classList.add('picked');
@@ -5416,7 +5416,7 @@ function teamView() {
     ${E ? `<div class="row" style="justify-content:center;margin-top:12px">
       <label class="filebtn"> تغيير الصورة الشخصية<input type="file" accept="image/*" onchange="teamImg(this,'logo','${tm.id}',200)" style="display:none"></label>
       <label class="filebtn"> تغيير صورة الغلاف<input type="file" accept="image/*" onchange="teamImg(this,'photo','${tm.id}',640)" style="display:none"></label>
-      <label class="filebtn"> تغيير صورة المدرب<input type="file" accept="image/*" onchange="teamImg(this,'managerPhoto','${tm.id}',600)" style="display:none"></label>
+      <label class="filebtn"> تغيير صورة المدرب<input type="file" accept="image/*" onchange="teamImg(this,'managerPhoto','${tm.id}',1080)" style="display:none"></label>
       ${tm.managerPhoto ? `<button class="ghost" onclick="clearTeamField('${tm.id}','managerPhoto')">حذف صورة المدرب</button>` : ''}
       ${tm.photo ? `<button class="ghost" onclick="clearTeamPhoto('${tm.id}')">حذف صورة الغلاف</button>` : ''}
       <button class="ghost" onclick="editTeam('${tm.id}')">تعديل بيانات الفريق</button>
