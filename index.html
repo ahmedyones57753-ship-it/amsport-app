@@ -1688,6 +1688,11 @@ button.lg-ic{background:none!important;border:0!important;padding:4px!important;
 .tm-hero2 .tm-hero-sub svg{color:#ff2a3d}
 .tm-hero2>.row{position:relative;z-index:1;flex-basis:100%}
 .tm-hero2{flex-wrap:wrap}
+/* الغلاف فوق لوحده وواضح، والشعار والاسم تحته من غير ما يتداخلوا معاه */
+.tm-hero2{flex-direction:column!important;align-items:stretch!important;text-align:start!important}
+.tm-hero2 .tm-hero-banner{position:relative;height:170px;margin:-18px -18px 14px;overflow:hidden;border-radius:21px 21px 0 0}
+.tm-hero2 .tm-hero-banner .tm-hero-cover{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:1}
+.tm-hero2 .tm-hero-body{display:flex;align-items:center;gap:14px;position:relative;z-index:1}
 .tm-tabs{display:flex!important;gap:6px!important;overflow:visible!important}
 .tm-tabs .mtab-b{display:inline-flex!important;align-items:center;justify-content:center;gap:4px;flex:1 1 0;min-width:0;padding:9px 4px!important;font-size:12.5px!important;white-space:nowrap}
 .tm-tabs .mtab-b svg{color:#ff2a3d}
@@ -5392,10 +5397,12 @@ function teamView() {
   return `
   ${pgTop(esc(tm.name), navStack.length ? 'goBackApp()' : "goTab('teams')", `<button class="ph-btn" onclick="downloadTeamICS('${t.id}','${tm.id}')" title="مواعيد الفريق" aria-label="مواعيد الفريق">${ico('calendar', 20)}</button>`)}
   <section class="tm-hero tm-hero2" style="--tc:${esc(tm.color || '#e11d1d')}">
-    ${tm.photo ? `<img class="tm-hero-cover" src="${esc(tm.photo)}" alt="" data-zoom>` : ''}
+    ${tm.photo ? `<div class="tm-hero-banner"><img class="tm-hero-cover" src="${esc(tm.photo)}" alt="" data-zoom></div>` : ''}
+    <div class="tm-hero-body">
     <div class="tm-hero-crest">${tm.logo ? `<img src="${esc(tm.logo)}" alt="" data-zoom>` : teamBadge(tm)}</div>
     <div class="tm-hero-txt"><h2>${esc(tm.name)}</h2>
     <div class="tm-hero-sub">${tm.groupId ? ico('users', 16) + ' ' : ''}${[tm.groupId ? 'المجموعة ' + tm.groupId : '', tm.area || '', tm.manager ? 'المدرب: ' + tm.manager : ''].filter(Boolean).map(esc).join(' · ')}</div></div>
+    </div>
     ${E ? `<div class="row" style="justify-content:center;margin-top:12px">
       <label class="filebtn"> تغيير الصورة الشخصية<input type="file" accept="image/*" onchange="teamImg(this,'logo','${tm.id}',200)" style="display:none"></label>
       <label class="filebtn"> تغيير صورة الغلاف<input type="file" accept="image/*" onchange="teamImg(this,'photo','${tm.id}',640)" style="display:none"></label>
