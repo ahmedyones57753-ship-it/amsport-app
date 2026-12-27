@@ -1693,6 +1693,8 @@ button.lg-ic{background:none!important;border:0!important;padding:4px!important;
 .tm-hero2 .tm-hero-banner{position:relative;height:170px;margin:-18px -18px 14px;overflow:hidden;border-radius:21px 21px 0 0}
 .tm-hero2 .tm-hero-banner .tm-hero-cover{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:1}
 .tm-hero2 .tm-hero-body{display:flex;align-items:center;gap:14px;position:relative;z-index:1}
+.tm-hero-mgr{position:relative;display:flex;align-items:center;gap:8px;margin-top:8px;color:#e6e7ec;font-weight:700;font-size:13px}
+.tm-hero-mgr img{width:36px;height:36px;border-radius:50%;object-fit:cover;border:2px solid var(--tc,#e11d1d);flex:0 0 auto}
 .tm-tabs{display:flex!important;gap:6px!important;overflow:visible!important}
 .tm-tabs .mtab-b{display:inline-flex!important;align-items:center;justify-content:center;gap:4px;flex:1 1 0;min-width:0;padding:9px 4px!important;font-size:12.5px!important;white-space:nowrap}
 .tm-tabs .mtab-b svg{color:#ff2a3d}
@@ -4122,7 +4124,14 @@ function teamImg(input, field, teamId, max) {
     notify('الصورة اتحفظت ', 'ok'); save();
   });
 }
-async function clearTeamPhoto(teamId) {
+async function clearTeamField(teamId, field) {
+  const tm = T().teams.find(x => x.id === teamId);
+  if (!tm || !tm[field]) return;
+  if (!confirm('تشيل الصورة دي؟')) return;
+  tm[field] = '';
+  notify('الصورة اتشالت', 'ok'); save(); render();
+}
+function clearTeamPhoto(teamId) {
   const tm = T().teams.find(x => x.id === teamId);
   if (!tm || !tm.photo) return;
   if (!confirm('تشيل صورة الغلاف؟ الخلفية هترجع ساده')) return;
@@ -5401,11 +5410,14 @@ function teamView() {
     <div class="tm-hero-body">
     <div class="tm-hero-crest">${tm.logo ? `<img src="${esc(tm.logo)}" alt="" data-zoom>` : teamBadge(tm)}</div>
     <div class="tm-hero-txt"><h2>${esc(tm.name)}</h2>
-    <div class="tm-hero-sub">${tm.groupId ? ico('users', 16) + ' ' : ''}${[tm.groupId ? 'المجموعة ' + tm.groupId : '', tm.area || '', tm.manager ? 'المدرب: ' + tm.manager : ''].filter(Boolean).map(esc).join(' · ')}</div></div>
+    <div class="tm-hero-sub">${tm.groupId ? ico('users', 16) + ' ' : ''}${[tm.groupId ? 'المجموعة ' + tm.groupId : '', tm.area || ''].filter(Boolean).map(esc).join(' · ')}</div>
+    ${tm.manager ? `<div class="tm-hero-mgr">${tm.managerPhoto ? `<img src="${esc(tm.managerPhoto)}" alt="" data-zoom>` : ico('user', 16)}<span>المدرب: ${esc(tm.manager)}</span></div>` : ''}</div>
     </div>
     ${E ? `<div class="row" style="justify-content:center;margin-top:12px">
       <label class="filebtn"> تغيير الصورة الشخصية<input type="file" accept="image/*" onchange="teamImg(this,'logo','${tm.id}',200)" style="display:none"></label>
       <label class="filebtn"> تغيير صورة الغلاف<input type="file" accept="image/*" onchange="teamImg(this,'photo','${tm.id}',640)" style="display:none"></label>
+      <label class="filebtn"> تغيير صورة المدرب<input type="file" accept="image/*" onchange="teamImg(this,'managerPhoto','${tm.id}',300)" style="display:none"></label>
+      ${tm.managerPhoto ? `<button class="ghost" onclick="clearTeamField('${tm.id}','managerPhoto')">حذف صورة المدرب</button>` : ''}
       ${tm.photo ? `<button class="ghost" onclick="clearTeamPhoto('${tm.id}')">حذف صورة الغلاف</button>` : ''}
       <button class="ghost" onclick="editTeam('${tm.id}')">تعديل بيانات الفريق</button>
     </div>` : ''}
