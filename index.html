@@ -277,7 +277,7 @@ img[data-zoom]{cursor:zoom-in}
 #modal .sheet{overflow-x:hidden}
 #zoombox{position:fixed;inset:0;z-index:1200;background:rgba(0,0,0,.94);display:none;align-items:center;justify-content:center;overflow:hidden;touch-action:none}
 #zoombox.show{display:flex}
-#zoombox img{max-width:100vw;max-height:100vh;object-fit:contain;transform-origin:center;user-select:none;-webkit-user-drag:none;pointer-events:none}
+#zoombox img{width:100vw;height:100vh;max-width:100vw;max-height:100vh;object-fit:contain;transform-origin:center;user-select:none;-webkit-user-drag:none;pointer-events:none}
 .zoom-x{position:absolute;top:12px;left:12px;width:42px;height:42px;border-radius:50%;border:0;background:rgba(255,255,255,.16);color:#fff;font-size:26px;cursor:pointer;z-index:2}
 #livebar{position:fixed;left:8px;right:8px;bottom:8px;z-index:900;background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:0 20px 40px -12px #000;display:none;max-height:62vh;overflow:auto}
 #livebar.show{display:block}
@@ -5416,7 +5416,7 @@ function teamView() {
     ${E ? `<div class="row" style="justify-content:center;margin-top:12px">
       <label class="filebtn"> تغيير الصورة الشخصية<input type="file" accept="image/*" onchange="teamImg(this,'logo','${tm.id}',200)" style="display:none"></label>
       <label class="filebtn"> تغيير صورة الغلاف<input type="file" accept="image/*" onchange="teamImg(this,'photo','${tm.id}',640)" style="display:none"></label>
-      <label class="filebtn"> تغيير صورة المدرب<input type="file" accept="image/*" onchange="teamImg(this,'managerPhoto','${tm.id}',300)" style="display:none"></label>
+      <label class="filebtn"> تغيير صورة المدرب<input type="file" accept="image/*" onchange="teamImg(this,'managerPhoto','${tm.id}',600)" style="display:none"></label>
       ${tm.managerPhoto ? `<button class="ghost" onclick="clearTeamField('${tm.id}','managerPhoto')">حذف صورة المدرب</button>` : ''}
       ${tm.photo ? `<button class="ghost" onclick="clearTeamPhoto('${tm.id}')">حذف صورة الغلاف</button>` : ''}
       <button class="ghost" onclick="editTeam('${tm.id}')">تعديل بيانات الفريق</button>
