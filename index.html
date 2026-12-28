@@ -3934,9 +3934,53 @@ function delNews(teamId, nid) {
 const CLIP_MAX_MB = 25, CLIP_MAX_SEC = 180, CLIP_BPS = 2.5e6;
 // فيديو الموبايل بيبقى حجمه كبير حتى لو ثواني (4K)، وصيغة الآيفون MOV ممكن متشتغلش على أندرويد. الاتنين بيتصغّروا قبل الرفع
 // وأي فيديو فوق 3 ميجا بيتشاف: لو التصغير هيوفر كتير بيتصغّر، عشان الرفع والمشاهدة يبقوا أسرع
-const vfHeavy = f => f.size > 3 * 1048576 || /quicktime/i.test(f.type || '') || /\.mov$/i.test(f.name || '');
+const vfHeavy = f => f.size > 3 * 1048576 || vfMov(f);
 const vfInfo = f => `${f.name.slice(0, 24)} · ${(f.size / 1048576).toFixed(1)} ميجا${f.size > 3 * 1048576 ? ' (هيتصغّر لوحده)' : ''}`;
-// بيشغّل الفيديو في الخلفية ويسجله من جديد بمقاس 720p. لازم يتنادى على طول من ضغطة الزرار عشان الآيفون يسمح بالصوت
+// تحويل الملف مباشرة من غير تشغيل وتسجيل: أسرع، والتوقيتات والصوت بيتنقلوا زي الأصل (مكتبة mediabunny في assets/vconv.js، بتتحمل وقت الرفع بس)
+const VC_LIB = () => import('./assets/vconv.js');
+const vfMov = f => /quicktime/i.test(f.type || '') || /\.mov$/i.test(f.name || '');
+const vfLight = (f, dur) => f.size <= CLIP_MAX_MB * 1048576 && f.size < dur * (CLIP_BPS + 128e3) / 8 * 1.6;
+const vcOpen = (L, f) => new L.Input({ source: new L.BlobSource(f), formats: [L.MP4, L.QTFF, L.WEBM, L.MATROSKA] });
+async function vfConvert(L, f, onProg) {
+  const inp = vcOpen(L, f);
+  try {
+    const v = await inp.getPrimaryVideoTrack().catch(() => { throw new Error('read'); });
+    if (!v) throw new Error('read');
+    const dur = await v.computeDuration(), codec = await v.getCodec(), light = vfLight(f, dur);
+    if (dur > CLIP_MAX_SEC) throw new Error('long');
+    if (light && !vfMov(f) && codec !== 'hevc') throw new Error('skip');
+    const copy = light && codec === 'avc';
+    if (!copy && !await v.canDecode()) throw new Error('support');
+    const w = await v.getDisplayWidth(), hh = await v.getDisplayHeight(), k = Math.min(1, 1280 / Math.max(w, hh)), even = x => Math.max(2, Math.round(x * k / 2) * 2);
+    const fps = copy ? 0 : (await v.computePacketStats(120)).averagePacketRate;
+    const out = new L.Output({ format: new L.Mp4OutputFormat({ fastStart: 'in-memory' }), target: new L.BufferTarget() });
+    const conv = await L.Conversion.init({
+      input: inp, output: out, tags: {}, showWarnings: false,
+      video: (t, n) => n > 1 ? { discard: true } : copy ? {} : { width: even(w), height: even(hh), fit: 'fill', codec: 'avc', keyFrameInterval: 2, allowTransformationMetadata: false, bitrate: Math.round(Math.min(CLIP_BPS, (CLIP_MAX_MB * 0.75 * 8388608) / dur - 128e3)), ...(fps > 31 ? { frameRate: 30 } : {}) },
+      audio: (t, n) => n > 1 ? { discard: true } : { codec: 'aac' }
+    });
+    const a = await inp.getPrimaryAudioTrack();
+    // لو الصوت مش هيتنقل، نسيبها للطريقة التانية بدل ما الهدف يطلع ساكت
+    if (!conv.isValid || !conv.utilizedTracks.includes(v) || (a && !conv.utilizedTracks.includes(a))) throw new Error('support');
+    let k2, stuck;
+    const stall = new Promise((_, no) => { stuck = no; }), beat = () => { clearTimeout(k2); k2 = setTimeout(() => { stuck(new Error('slow')); conv.cancel().catch(() => {}); }, 30000); };
+    conv.onProgress = x => { beat(); onProg(Math.min(99, Math.round(x * 100))); };
+    beat();
+    const run = conv.execute(); run.catch(() => {});
+    try { await Promise.race([run, stall]); } finally { clearTimeout(k2); }
+    return { file: new Blob([out.target.buffer], { type: 'video/mp4' }), sound: true };
+  } finally { inp.dispose(); }
+}
+// بيتأكد إن الفيديو الناتج بنفس مدة الأصلي صورة وصوت. مسجل الآيفون ساعات بيطلّع ملف مسرّع وصوته مقطوع
+async function vfSame(L, f, out) {
+  const A = vcOpen(L, f), B = vcOpen(L, out);
+  try {
+    const len = async (i, a) => { const t = a ? await i.getPrimaryAudioTrack() : await i.getPrimaryVideoTrack(); return t ? await t.computeDuration() - await t.getFirstTimestamp() : 0; };
+    const near = (x, y) => Math.abs(x - y) <= Math.max(1, x * 0.05), av = await len(A), bv = await len(B), ba = await len(B, 1);
+    return bv > 0 && near(av, bv) && (!ba || near(await len(A, 1), ba));
+  } finally { A.dispose(); B.dispose(); }
+}
+// الطريقة القديمة للأجهزة اللي مفيهاش التحويل المباشر: بيشغّل الفيديو في الخلفية ويسجله من جديد بمقاس 720p. لازم يتنادى على طول من ضغطة الزرار عشان الآيفون يسمح بالصوت
 async function vfShrink(f, onProg) {
   const url = URL.createObjectURL(f), v = document.createElement('video');
   let ctx = null, rec = null, alive = true, wl = null, stream = null;
@@ -3956,8 +4000,7 @@ async function vfShrink(f, onProg) {
     const dur = v.duration;
     if (isFinite(dur) && dur > CLIP_MAX_SEC) throw new Error('long');
     if (!v.videoWidth) throw new Error('read');
-    const mov = /quicktime/i.test(f.type || '') || /\.mov$/i.test(f.name || '');
-    if (!mov && f.size <= CLIP_MAX_MB * 1048576 && isFinite(dur) && f.size < dur * (CLIP_BPS + 128e3) / 8 * 1.6) throw new Error('skip'); // أصلاً خفيف
+    if (!vfMov(f) && isFinite(dur) && vfLight(f, dur)) throw new Error('skip'); // أصلاً خفيف
     if (v.currentTime > 0) { const s = on('seeked'); v.currentTime = 0; await wait(10000, s, 'read'); }
     try { if (navigator.wakeLock) wl = await wait(1500, navigator.wakeLock.request('screen'), ''); } catch (e) {}
     const k = Math.min(1, 1280 / Math.max(v.videoWidth, v.videoHeight)), c = document.createElement('canvas');
@@ -3991,7 +4034,15 @@ async function vfReady(f, say) {
   if (!vfHeavy(f)) return f;
   const fits = f.size <= CLIP_MAX_MB * 1048576;
   try {
-    const r = await vfShrink(f, x => say(`بنصغّر الفيديو ${x}%`));
+    const prog = x => say(`بنصغّر الفيديو ${x}%`);
+    let L = null, r = null;
+    if (window.VideoEncoder && window.VideoDecoder) {
+      L = await VC_LIB().catch(() => null);
+      if (L) r = await vfConvert(L, f, prog).catch(e => { if (['long', 'skip', 'slow'].includes(e && e.message)) throw e; console.warn('convert', e); return null; });
+    }
+    if (!r) r = await vfShrink(f, prog);
+    if (!L) L = await VC_LIB().catch(() => null);
+    if (L && !await vfSame(L, f, r.file).catch(() => false)) throw new Error('record');
     if (r.file.size > CLIP_MAX_MB * 1048576) throw new Error('record');
     if (!r.sound) { if (fits) return f; notify('الفيديو اتصغّر، بس الصوت ما اتسجلش'); }
     if (fits && r.file.size >= f.size && !/quicktime|\.mov$/i.test(f.type + f.name)) return f;
