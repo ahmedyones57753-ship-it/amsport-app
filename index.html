@@ -1658,7 +1658,7 @@ button.lg-ic{background:none!important;border:0!important;padding:4px!important;
 /* ===== الفيديوهات ===== */
 .tab-body.tb-videos{background:none!important;border:0!important;box-shadow:none!important;padding:0!important;overflow:visible}
 .vc-wrap{position:relative;margin-bottom:14px}
-.vc-del{display:flex!important;margin:-6px auto 0;font-size:12px!important;padding:4px 12px!important;min-height:0!important;align-items:center;gap:4px}
+.vc-adm{display:flex;justify-content:center;gap:8px;margin-top:-6px}.vc-del{display:flex!important;margin:0;font-size:12px!important;padding:4px 12px!important;min-height:0!important;align-items:center;gap:4px}
 .vc-card{padding:14px 14px 8px;border-radius:22px;border:1px solid rgba(255,42,61,.5);background:linear-gradient(180deg,rgba(24,20,26,.96),rgba(10,10,13,.97));box-shadow:0 0 20px -8px rgba(255,42,61,.6);margin-bottom:12px}
 .sx-card .vc-card{border-color:rgba(255,255,255,.1);box-shadow:none;margin:0 0 10px}
 .vc-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:10px}
@@ -4046,6 +4046,26 @@ async function addVideo() {
   t.highlights.push(h);
   notify('الفيديو اتضاف ', 'ok'); save();
 }
+// تعديل عنوان فيديو مرفوع من غير ما يترفع تاني. ly = أهداف العام الماضي، وليها سنة كمان
+const clipOf = (tid, id, ly) => { const t = db.tournaments.find(x => x.id === tid); return t && ((ly ? t.lyGoals : t.highlights) || []).find(x => x.id === id); };
+function clipEdit(tid, id, ly) {
+  const g = clipOf(tid, id, ly);
+  if (!g) return;
+  $('#modal').innerHTML = `<form class="sheet" onsubmit="event.preventDefault();clipSave('${tid}','${id}',${ly ? 1 : 0})">
+    <h2>تعديل الفيديو</h2>
+    <label>العنوان<input id="ceT" maxlength="80" value="${esc(g.title || '')}"></label>
+    ${ly ? `<label>السنة<input id="ceY" inputmode="numeric" maxlength="4" value="${esc(g.year || '')}"></label>` : ''}
+    <div class="row" style="margin-top:14px"><button type="submit">حفظ</button><button type="button" class="ghost" onclick="closeModal()">إلغاء</button></div></form>`;
+  $('#modal').classList.add('show');
+}
+function clipSave(tid, id, ly) {
+  const g = clipOf(tid, id, ly), title = $('#ceT').value.trim();
+  if (!g) { closeModal(); return notify('الفيديو ده اتمسح'); }
+  if (!title) return notify('اكتب العنوان');
+  g.title = title;
+  if (ly) g.year = $('#ceY').value.trim();
+  closeModal(); notify('العنوان اتعدل', 'ok'); save();
+}
 function delVideo(id) {
   const t = T(), h = t.highlights.find(x => x.id === id), o = h && vfParse(h.url);
   if (o && !confirm('تمسح الفيديو ده؟')) return;
@@ -5138,7 +5158,7 @@ function lyView() {
       <button id="lyAddBtn" onclick="lyAdd()">إضافة الفيديو</button>
       <small class="muted" style="display:block;margin-top:10px">لحد ${CLIP_MAX_SEC / 60} دقايق. لو حجمه كبير الموقع بيصغّره لوحده، فسيب الصفحة مفتوحة لحد ما يخلص.</small>
     </div>` : '';
-  const manage = canManage && list.length ? `<h3>الفيديوهات (${list.length})</h3>` + list.map(({ t, g }) => `<div class="card sub ly-row"><div class="sr-txt"><b>${esc(g.title || 'هدف')}</b><small>${esc(t.name)}${g.year ? ' · ' + esc(g.year) : ''}</small></div><button class="ghost" onclick="lyDel('${t.id}','${g.id}')">حذف</button></div>`).join('') : '';
+  const manage = canManage && list.length ? `<h3>الفيديوهات (${list.length})</h3>` + list.map(({ t, g }) => `<div class="card sub ly-row"><div class="sr-txt"><b>${esc(g.title || 'هدف')}</b><small>${esc(t.name)}${g.year ? ' · ' + esc(g.year) : ''}</small></div><button class="ghost" onclick="clipEdit('${t.id}','${g.id}',1)">${ico('edit', 14)} تعديل</button><button class="ghost" onclick="lyDel('${t.id}','${g.id}')">حذف</button></div>`).join('') : '';
   return `<div class="ly-page">
     <div class="sec-title">أهداف العام الماضي</div>
     ${list.length ? `<button class="dr-spin ly-go" onclick="lyStart()">${ico('play', 20)} ابدأ العرض على الشاشة</button>` : '<div class="empty-state"><span>مفيش فيديوهات أهداف لسه.</span></div>'}
@@ -9343,7 +9363,7 @@ function videosTab(t) {
   const list = (t.highlights || []).map(h => `
     <div class="vc-wrap">
       ${clipCard(t, h)}
-      ${E ? `<button class="ghost vc-del" onclick="delVideo('${h.id}')">${ico('trash', 14)} حذف</button>` : ''}
+      ${E ? `<div class="vc-adm"><button class="ghost vc-del" onclick="clipEdit('${t.id}','${h.id}')">${ico('edit', 14)} تعديل العنوان</button><button class="ghost vc-del" onclick="delVideo('${h.id}')">${ico('trash', 14)} حذف</button></div>` : ''}
     </div>`).join('') || '<div class="empty"><span class="ico"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="14" height="12" rx="2"/><path d="m22 8-6 4 6 4z"/></svg></span>مفيش ملخصات لسه.</div>';
   const form = E ? `<section class="sx-card">
   <h3 class="stx-h">إضافة ملخص أو هدف</h3>
