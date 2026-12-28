@@ -1940,6 +1940,9 @@ button.lg-ic{background:none!important;border:0!important;padding:4px!important;
 #app .gw-snd{position:absolute;bottom:8px;inset-inline-end:8px;z-index:2;width:44px;height:44px;min-height:0;padding:0;margin:0;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.6);border:1px solid rgba(255,255,255,.25);color:#fff;box-shadow:none}#app .gw-snd.on{background:#e5384a;border-color:#ff8d98}
 .gw-hint{text-align:center;font-size:12.5px;color:#b9bec9;padding:8px 0 2px}
 @media(min-width:900px){.gw-rail{grid-template-rows:repeat(min(2,var(--n)),auto);grid-auto-columns:calc(50% - 4px)}.gw-rail.more{grid-auto-columns:47%}}
+.rf-lnk{cursor:pointer}.rf-lnk b{color:#ff8d98!important}.rf-go{text-align:center;margin-top:8px;font-size:12.5px;font-weight:700;color:#ff8d98}
+.rf-m{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer}.rf-m:last-child{border-bottom:0}.rf-t{display:flex;flex-direction:column;align-items:center;gap:5px;min-width:0;text-align:center;font-size:12.5px;font-weight:700}.rf-t>span:last-child{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rf-s{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:84px}.rf-s b{font-size:19px;font-weight:900}.rf-s small{color:#b9bcc8;font-size:11.5px}.rf-s>span{display:flex;align-items:center;gap:4px;font-size:12px;font-weight:700}.rf-s .cy,.rf-s .cr{display:inline-block;width:8px;height:12px;border-radius:2px;background:#f5b82e;margin:0 2px 0 0;transform:none}.rf-s .cr{background:#e11d2e;margin-inline-start:6px}
 /* قوالب الحركة */
 .mo{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;container-type:size;contain:strict}
 .mo *{position:absolute;display:block}
@@ -4687,7 +4690,7 @@ function editReferee(id) {
     <h2>تعديل الحكم</h2>
     <label>اسم الحكم<input id="erName" value="${esc(r.name)}"></label>
     <div class="row" style="margin-top:10px">
-      <label class="filebtn"> تغيير الصورة<input type="file" accept="image/*" onchange="pickFor(this,'referee',200)" style="display:none"></label>
+      <label class="filebtn"> تغيير الصورة<input type="file" accept="image/*" onchange="pickFor(this,'referee',720)" style="display:none"></label>
     </div>
     <div class="row" style="margin-top:12px"><button onclick="saveRefEdit('${id}')">حفظ</button><button class="ghost" onclick="closeModal()">إلغاء</button></div>
   </div>`;
@@ -4747,11 +4750,11 @@ function render() {
   }
   if (CLOUD_ON) watchAllFees();
   autoBackupDaily();
-  const key = [view.name, view.tab, view.tid, view.mid, view.teamId, view.pid, view.fanId].map(x => x || '').join('|');
+  const key = [view.name, view.tab, view.tid, view.mid, view.teamId, view.pid, view.rid, view.fanId].map(x => x || '').join('|');
   applyAccent(view.tid && view.name !== 'home' && view.name !== 'admins' ? db.tournaments.find(x => x.id === view.tid) : null);
   const animate = key !== lastKey;
   lastKey = key;
-  const f = { home: homeView, tournament: tournamentView, match: matchView, team: teamView, player: playerView, fan: fanView, admins: adminsView, display: displayView, fixtures: fixturesView, settings: settingsView, export: exportView, designs: designsView, newT: newTView, search: searchView, overview: overviewView, watch: watchView, reg: regView, ly: lyView, oracle: oracleView, mag: magView, scout: scoutView, coach: coachView, vref: vrefView, chant: chantView }[view.name] || homeView;
+  const f = { home: homeView, tournament: tournamentView, match: matchView, team: teamView, player: playerView, ref: refView, fan: fanView, admins: adminsView, display: displayView, fixtures: fixturesView, settings: settingsView, export: exportView, designs: designsView, newT: newTView, search: searchView, overview: overviewView, watch: watchView, reg: regView, ly: lyView, oracle: oracleView, mag: magView, scout: scoutView, coach: coachView, vref: vrefView, chant: chantView }[view.name] || homeView;
   const app = $('#app');
   // الصفحات العامة (الرئيسية، المباريات، البحث، الإعدادات، التصدير) الأزرار فيها ظاهرة للكل، والباقي للقراءة بس لغير المشرف
   const PUBLIC_VIEWS = ['home', 'overview', 'watch', 'fixtures', 'search', 'settings', 'export', 'reg', 'ly', 'oracle', 'scout', 'coach', 'chant'];
@@ -7603,7 +7606,7 @@ function matchView() {
   const isKO = m.stage !== 'group';
   const ref = (t.referees || []).find(r => r.id === m.refId);
   const refBlock = ref
-    ? `<span class="ref-chip">${ref.photo ? `<img src="${esc(ref.photo)}" alt="">` : ico('whistle', 18)}<b>${esc(ref.name)}</b></span>`
+    ? `<span class="ref-chip" role="button" tabindex="0" style="cursor:pointer" onclick="event.stopPropagation();openRef('${ref.id}')">${ref.photo ? `<img src="${esc(ref.photo)}" alt="">` : ico('whistle', 18)}<b>${esc(ref.name)}</b></span>`
     : '<span class="muted">مفيش حكم متحدد</span>';
   const mvp = t.players.find(p => p.id === m.mvpId);
   const fNote = m.forfeit ? `<div class="forfeit-note">انسحب ${esc(m.forfeit === 'home' ? hn : an)} — النتيجة 3-0 للفريق التاني</div>` : '';
@@ -7710,7 +7713,7 @@ function summaryCard(t, m) {
     ${rows || '<p class="muted">مفيش أهداف ولا كروت متسجلة لسه.</p>'}
     <div class="sum-facts">
       <div><span class="muted">لاعب الماتش</span><b>${mvp ? esc(mvp.name) : '—'}</b></div>
-      <div><span class="muted">الحكم</span><b>${ref ? esc(ref.name) : '—'}</b></div>
+      <div${ref ? ` role="button" tabindex="0" class="rf-lnk" onclick="openRef('${ref.id}')"` : ''}><span class="muted">الحكم</span><b>${ref ? esc(ref.name) : '—'}</b></div>
       <div><span class="muted">كروت صفرا</span><b>${yellows}</b></div>
       <div><span class="muted">كروت حمرا</span><b>${reds}</b></div>
     </div>
@@ -7902,9 +7905,110 @@ function refStats(t, rid) {
     if (e.type === 'red') red++;
     if (e.type === 'goal' || e.type === 'own_goal') goals++;
   }));
+  const pens = ms.reduce((n, m) => n + m.events.filter(e => e.type === 'pen_miss' || (e.type === 'goal' && e.pen)).length, 0);
+  const calm = ms.filter(m => !m.events.some(e => e.type === 'yellow' || e.type === 'red')).length;
   const rated = t.matches.filter(m => m.refId === rid && m.refRating);
   const rating = rated.length ? (rated.reduce((a, m) => a + m.refRating, 0) / rated.length).toFixed(1) : '—';
-  return { matches: ms.length, yellow, red, goals, rating };
+  const at = m => Date.parse(m.kickoff) || 0;
+  return { matches: ms.length, yellow, red, goals, rating, pens, calm, rated: rated.length,
+    list: ms.slice().sort((a, b) => at(b) - at(a)), next: t.matches.filter(m => m.refId === rid && !isPlayed(m)).sort((a, b) => (at(a) || Infinity) - (at(b) || Infinity) || 0),
+    avg: n => ms.length ? String(+(n / ms.length).toFixed(1)) : '0' };
+}
+function openRef(id) { view = { name: 'ref', tid: view.tid, rid: id }; snd('click'); render(); }
+const refCards = m => ({ y: m.events.filter(e => e.type === 'yellow').length, r: m.events.filter(e => e.type === 'red').length });
+const refDay = m => m.kickoff ? new Date(m.kickoff).toLocaleDateString('ar-EG', { day: 'numeric', month: 'short' }) : '';
+// صفحة الحكم: نفس شكل صفحة اللاعب
+function refView() {
+  const t = T();
+  if (!t) { view = { name: 'home' }; return homeView(); }
+  const r = (t.referees || []).find(x => x.id === view.rid);
+  if (!r) { view = { name: 'tournament', tid: t.id, tab: 'referees' }; return tournamentView(); }
+  const s = refStats(t, r.id), rv = parseFloat(s.rating), full = isNaN(rv) ? 0 : Math.round(rv);
+  const tile = (k, v, ic) => `<div class="stile"><span class="stile-ic">${ic}</span><b>${v}</b><small>${k}</small></div>`;
+  const row = (m, done) => { const c = refCards(m); return `<div class="rf-m" role="button" tabindex="0" onclick="openM('${m.id}')">
+      <div class="rf-t">${teamBadge(teamOf(t, m.homeTeamId))}<span>${esc(teamName(t, m.homeTeamId))}</span></div>
+      <div class="rf-s">${done ? `<b>${scoreOf(m, 'home')} - ${scoreOf(m, 'away')}</b>` : '<b>×</b>'}<small>${esc(refDay(m) || '—')}</small>${done && (c.y || c.r) ? `<span>${c.y ? `<i class="cy"></i>${c.y}` : ''}${c.r ? `<i class="cr"></i>${c.r}` : ''}</span>` : ''}</div>
+      <div class="rf-t">${teamBadge(teamOf(t, m.awayTeamId))}<span>${esc(teamName(t, m.awayTeamId))}</span></div></div>`; };
+  return `
+  ${pgTop('', navStack.length ? 'goBackApp()' : `view={name:'tournament',tid:'${t.id}',tab:'referees'};render()`, `<button class="ph-btn" onclick="refExport('${r.id}')" title="تصدير كارت الحكم" aria-label="تصدير كارت الحكم">${ico('download', 20)}</button>`)}
+  <section class="player-cover">
+    <div class="player-cover-art">${r.photo ? `<img src="${esc(r.photo)}" alt="${esc(r.name)}" data-zoom>` : `<div class="player-cover-placeholder">${ico('whistle', 110)}</div>`}</div>
+    <div class="player-cover-shade"></div><div class="player-cover-shards"></div>
+    <div class="player-cover-info">
+      <h1>${esc(r.name)}</h1>
+      <div class="player-role"><i></i>حكم</div>
+      <div class="player-rating"><strong>${isNaN(rv) ? '–' : rv.toFixed(1)}</strong><span>${s.rated ? 'تقييم الحكم' : 'لسه متقيمش'}</span><div>${[1, 2, 3, 4, 5].map(n => `<i class="${n <= full ? 'filled' : ''}">★</i>`).join('')}</div></div>
+    </div>
+  </section>
+  <div class="player-stat-strip">
+    <div><span>${ico('whistle', 24)}</span><b>${s.matches}</b><small>مباريات</small></div>
+    <div><span>${evIco('yellow', 24)}</span><b>${s.yellow}</b><small>كروت صفرا</small></div>
+    <div><span>${evIco('red', 24)}</span><b>${s.red}</b><small>كروت حمرا</small></div>
+  </div>
+  <div class="card"><h3>إحصائيات الحكم</h3><div class="stat-grid">
+    ${tile('كروت في الماتش', s.avg(s.yellow + s.red), ico('chart', 18))}${tile('أهداف في الماتش', s.avg(s.goals), evIco('goal', 18))}${tile('كل الأهداف', s.goals, ico('ball', 18))}${tile('ضربات جزاء', s.pens, ico('target', 18))}${tile('ماتش من غير كروت', s.calm, ico('shield', 18))}${tile('مرات التقييم', s.rated, ico('star', 18))}
+  </div></div>
+  ${s.next.length ? `<div class="card"><h3>مبارياته الجاية</h3>${s.next.map(m => row(m)).join('')}</div>` : ''}
+  <div class="card"><h3>المباريات اللي حكمها (${s.matches})</h3>${s.list.map(m => row(m, 1)).join('') || '<p class="muted">لسه محكمش مباريات.</p>'}</div>`;
+}
+async function refDraw(t, r) {
+  const W = 390, S = 3, s = refStats(t, r.id), rv = parseFloat(s.rating);
+  await pcFonts();
+  const [photo, tLogo, ph, wh, ...ic] = await Promise.all([pcImg(r.photo), pcImg(t.logo), pcIcon(ico('whistle'), 'rgba(255,255,255,.22)'), pcIcon(ico('whistle'), '#fff'), ...['chart', 'ball', 'target', 'shield'].map(k => pcIcon(ico(k), '#aeb2bf'))]);
+  if ((r.photo && !photo) || (t.logo && !tLogo)) throw new Error('images');
+  const last = s.list.slice(0, 5), logos = {};
+  await Promise.all([...new Set(last.flatMap(m => [m.homeTeamId, m.awayTeamId]))].map(async id => { logos[id] = await pcImg(teamOf(t, id).logo).catch(() => null); }));
+  const c = document.createElement('canvas'), x = c.getContext('2d'), { txt, cut, lines, lin, box, glow, fit, head, bg, crest, hero } = pcKit(x, S);
+  const nm = lines(r.name || 'الحكم', 900, 28.86, 167.3, 3), LH = 33.2, hd = head(t, tLogo, W), Y0 = hd.h;
+  const CH = Math.max(400, 20 + nm.length * LH + 48 + 119 + 74) + 2, strip = Y0 + CH - 62, PY = strip + 107.6 + 16, P1 = 146, MY = PY + P1 + 16, P2 = 54 + Math.max(1, last.length) * 46 + 8, H = Math.ceil(MY + P2 + 16);
+  c.width = W * S; c.height = H * S; x.scale(S, S); x.imageSmoothingQuality = 'high';
+  bg(W, H); hd.draw(); hero(photo, ph, Y0, CH);
+  const R = 361, L = 193.7, bw = R - L, mx = L + bw / 2; let y = Y0 + 21;
+  nm.forEach(l => { txt(l, R, y + LH / 2, 900, 28.86, '#f7f7fa'); y += LH; });
+  y += 10; box(358, y + 5, 3, 16, 1.5, '#ff3656'); txt('حكم', 350, y + 13, 700, 14, '#d3d5dd'); y += 44;
+  glow(L, y, bw, 105, 16, 'rgba(237,27,59,.8)', 12, 30, -12);
+  box(L, y, bw, 105, 16, lin(L, y, bw, 105, 135, [[0, 'rgba(214,22,58,.9)'], [1, 'rgba(90,12,40,.92)']]), 'rgba(255,80,105,.75)');
+  txt(isNaN(rv) ? '–' : rv.toFixed(1), mx, y + 28, 900, 34, '#f7f7fa', 'center', 'ltr'); txt(s.rated ? 'تقييم الحكم' : 'لسه متقيمش', mx, y + 58.5, 400, 12, '#fbe3e8', 'center');
+  for (let i = 0; i < 5; i++) {
+    const sx = L + 40.3 + 20.93 * i, sy = y + 83.5; x.beginPath();
+    for (let j = 0; j < 10; j++) { const a = -Math.PI / 2 + j * Math.PI / 5, q = j % 2 ? 3.1 : 8.1; x[j ? 'lineTo' : 'moveTo'](sx + q * Math.cos(a), sy + q * Math.sin(a)); }
+    // من اليمين للشمال زي الصفحة
+    x.closePath(); x.fillStyle = !isNaN(rv) && 4 - i < Math.round(rv) ? '#f5b82e' : 'rgba(255,255,255,.25)'; x.fill();
+  }
+  x.restore(); roundPath(x, 12.5, Y0 + 0.5, 365, CH - 1, 21.5); x.strokeStyle = 'rgba(140,120,220,.16)'; x.lineWidth = 1; x.stroke();
+  [[258.7, '', s.matches, 'مباريات'], [139.3, '#f5b82e', s.yellow, 'كروت صفرا'], [20, '#e11d2e', s.red, 'كروت حمرا']].forEach(([X, col, v, l]) => {
+    box(X, strip, 111.3, 107.6, 16, lin(X, strip, 111.3, 107.6, 160, [[0, 'rgba(40,36,70,.96)'], [1, 'rgba(20,18,36,.97)']]), 'rgba(150,140,230,.28)');
+    const m = X + 55.65; if (col) box(m - 8, strip + 13, 16, 23, 3, col); else if (wh) x.drawImage(wh, m - 12, strip + 13, 24, 24);
+    txt(String(v), m, strip + 54.3, 900, 26, '#f7f7fa', 'center', 'ltr'); txt(l, m, strip + 83.1, 400, 12.5, '#d0d2de', 'center');
+  });
+  const panel = (Y, h2, title) => { box(12, Y, 366, h2, 17, lin(12, Y, 366, h2, 160, [[0, '#151720'], [1, '#0f1116']]), 'rgba(255,255,255,.09)'); box(360, Y + 20, 4, 17, 2, '#ff3656'); txt(title, 352, Y + 28.5, 900, 15, '#fff'); };
+  panel(PY, P1, 'إحصائيات الحكم');
+  [['كروت / ماتش', s.avg(s.yellow + s.red)], ['أهداف / ماتش', s.avg(s.goals)], ['ضربات جزاء', s.pens], ['من غير كروت', s.calm]].forEach(([l, v], i) => {
+    const X = i % 2 ? 26 : 199, m = PY + 66 + (i >> 1) * 44; box(X, m - 18, 165, 36, 11, 'rgba(255,255,255,.045)', 'rgba(255,255,255,.07)');
+    if (ic[i]) x.drawImage(ic[i], X + 141, m - 8, 16, 16); txt(l, X + 135, m, 700, 12.5, '#d3d5dd'); txt(String(v), X + 12, m, 900, 18, '#f7f7fa', 'left', 'ltr');
+  });
+  panel(MY, P2, s.matches > last.length ? `آخر ${last.length} مباريات حكمها` : 'المباريات اللي حكمها');
+  last.forEach((m, i) => {
+    const Y = MY + 48 + i * 46, q = Y + 20, k = refCards(m), side = (id, bx, tx, al) => { const tm = teamOf(t, id); if (logos[id]) fit(logos[id], bx, q - 12, 24, 24); else crest(tm, bx, q - 12, 24); txt(cut(teamName(t, id), 700, 12.5, 82), tx, q, 700, 12.5, '#f0f1f5', al); };
+    box(24, Y, 342, 40, 11, 'rgba(255,255,255,.045)', 'rgba(255,255,255,.07)');
+    side(m.homeTeamId, 334, 328, 'right'); side(m.awayTeamId, 32, 62, 'left');
+    const mk = [[k.y, '#f5b82e'], [k.r, '#e11d2e']].filter(z => z[0]);
+    // الأرض الأول من اليمين، فرقمه بيتكتب على اليمين
+    txt(String(scoreOf(m, 'home')), 207, q - (mk.length ? 6 : 0), 900, 16, '#fff', 'center', 'ltr'); txt('-', 195, q - (mk.length ? 6 : 0), 900, 14, '#a2a6b2', 'center', 'ltr'); txt(String(scoreOf(m, 'away')), 183, q - (mk.length ? 6 : 0), 900, 16, '#fff', 'center', 'ltr');
+    mk.forEach(([n, col], j) => { const X = 195 + (mk.length > 1 ? (j ? -14 : 14) : 0); box(X + 1, q + 7, 6, 9, 1.5, col); txt(String(n), X - 2, q + 11.5, 700, 10, '#d3d5dd', 'right', 'ltr'); });
+  });
+  if (!last.length) txt('لسه محكمش مباريات', 352, MY + 68, 400, 13, '#a2a6b2');
+  return c;
+}
+async function refExport(id) {
+  const t = T(), r = t && (t.referees || []).find(x => x.id === id);
+  if (!r || pcExport.busy) return;
+  pcExport.busy = true; notify('الكارت بيتجهز...', 'ok');
+  try {
+    const cv = await refDraw(t, r), blob = await new Promise((res, rej) => cv.toBlob(b => b ? res(b) : rej(new Error('blob')), 'image/png'));
+    if (view.name !== 'ref' || view.rid !== id) return;
+    pcShow(blob, `الحكم ${r.name} - ${t.name}`, 'كارت الحكم ' + r.name);
+  } catch (e) { notify(e && e.message === 'images' ? 'الصور لسه بتتحمّل، جرب تاني بعد ثواني' : 'الكارت متعملش، جرب تاني'); } finally { pcExport.busy = false; }
 }
 function refereesTab(t) {
   const E = can('matches');
@@ -7912,8 +8016,8 @@ function refereesTab(t) {
   const cards = refs.map(r => {
     const st = refStats(t, r.id);
     const rv = parseFloat(st.rating), full = isNaN(rv) ? 0 : Math.round(rv);
-    return `<div class="ref-card">
-      ${r.photo ? `<img class="ref-photo" src="${esc(r.photo)}" alt="" data-zoom>` : '<div class="ref-photo">' + ico('whistle', 36) + '</div>'}
+    return `<div class="ref-card" role="button" tabindex="0" style="cursor:pointer" onclick="openRef('${r.id}')">
+      ${r.photo ? `<img class="ref-photo" src="${esc(r.photo)}" alt="">` : '<div class="ref-photo">' + ico('whistle', 36) + '</div>'}
       <div class="ref-name">${esc(r.name)}</div>
       <div class="ref-stats">
         <span><b>${st.matches}</b><i class="rs-ic">${ico('whistle', 18)}</i><small>مباريات</small></span>
@@ -7922,13 +8026,14 @@ function refereesTab(t) {
         <span><b>${st.goals}</b><i class="rs-ic w">${ico('ball', 18)}</i><small>أهداف</small></span>
       </div>
       <div class="ref-rate"><span>التقييم</span><b>${isNaN(rv) ? '–' : rv.toFixed(1)}</b><span class="ref-stars">${[1, 2, 3, 4, 5].map(i => `<i class="${i <= full ? 'on' : ''}">★</i>`).join('')}</span></div>
-      ${E ? `<div class="row" style="justify-content:center;margin-top:8px"><button class="ghost" onclick="editReferee('${r.id}')">تعديل</button><button class="ghost" onclick="delReferee('${r.id}')">حذف</button></div>` : ''}
+      <div class="rf-go">المباريات والكارت</div>
+      ${E ? `<div class="row" style="justify-content:center;margin-top:8px" onclick="event.stopPropagation()"><button class="ghost" onclick="editReferee('${r.id}')">تعديل</button><button class="ghost" onclick="delReferee('${r.id}')">حذف</button></div>` : ''}
     </div>`;
   }).join('') || '<div class="empty"><span class="ico"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="14" r="5"/><path d="M12.5 12.5 21 6v5h-4"/></svg></span>مفيش حكام لسه.</div>';
   const form = E ? `<h3>إضافة حكم</h3>
     <div class="row">
       <input id="rName" placeholder="اسم الحكم">
-      <label class="filebtn"> صورة الحكم<input type="file" accept="image/*" onchange="pickFor(this,'referee',200)" style="display:none"></label>
+      <label class="filebtn"> صورة الحكم<input type="file" accept="image/*" onchange="pickFor(this,'referee',720)" style="display:none"></label>
       <button onclick="addReferee()">إضافة</button>
     </div>` : '';
   return `${form ? `<section class="sx-card">${form.replace('<h3>إضافة حكم</h3>', '<h3 class="stx-h">إضافة حكم</h3>')}</section>` : ''}<section class="sx-card sx-hero"><h3 class="stx-h">الحكام وإحصائياتهم</h3><p class="sx-sub">الإحصائيات بتتحسب من المباريات اللي أدارها الحكم.</p><span class="sx-hero-art wh-art" aria-hidden="true">${ico('whistle', 70)}</span></section><div class="ref-grid">${cards}</div>`;
@@ -10842,7 +10947,7 @@ function searchResultsHTML() {
   const html = sec('players', 'اللاعبين', players, x => row(srAvatar('player', x.p), x.p.name, `${teamName(x.t, x.p.teamId)} · ${x.t.name}`, `view={name:'player',tid:'${x.t.id}',pid:'${x.p.id}'};render()`))
     + sec('teams', 'الفرق', teams, x => row(srAvatar('team', x.tm), x.tm.name, x.t.name, `view={name:'team',tid:'${x.t.id}',teamId:'${x.tm.id}'};render()`))
     + sec('tours', 'البطولات', tours, t => row(srAvatar('tour', t), t.name, [t.season, t.location].filter(Boolean).join(' · ') || `${t.teams.length} فريق`, `openT('${t.id}')`))
-    + sec('refs', 'الحكام', refs, x => row(srAvatar('ref', x.r), x.r.name, `حكم · ${x.t.name}`, `view={name:'tournament',tid:'${x.t.id}',tab:'referees'};render()`));
+    + sec('refs', 'الحكام', refs, x => row(srAvatar('ref', x.r), x.r.name, `حكم · ${x.t.name}`, `view={name:'ref',tid:'${x.t.id}',rid:'${x.r.id}'};render()`));
   return html || `<div class="card empty"><span class="ico">${ico('search', 40)}</span>${q ? 'مفيش نتايج.' : 'لسه مفيش بيانات.'}</div>`;
 }
 function searchType(v) { view.q = v; const el = $('#sRes'); if (el) el.innerHTML = searchResultsHTML(); }
