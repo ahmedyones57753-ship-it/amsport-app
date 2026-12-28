@@ -1951,6 +1951,10 @@ button.lg-ic{background:none!important;border:0!important;padding:4px!important;
 .st-desk{display:flex;align-items:center;justify-content:space-around;margin-top:16px}.st-man{display:flex;flex-direction:column;align-items:center;gap:6px;opacity:.75;transition:.2s}.st-man svg{box-sizing:content-box;padding:15px;border-radius:50%;background:#d6163a}.st-man.st-wa svg{background:#1f6fd6}.st-set.on-h .st-man.st-wh,.st-set.on-a .st-man.st-wa{opacity:1;transform:scale(1.12)}
 .st-chat{display:flex;flex-direction:column;gap:8px;margin:14px 0}.st-l{max-width:86%;padding:10px 14px;border-radius:16px;background:rgba(214,22,58,.2);border:1px solid rgba(214,22,58,.45);align-self:flex-start;transition:.2s}.st-l.st-wa{align-self:flex-end;background:rgba(31,111,214,.2);border-color:rgba(31,111,214,.45)}.st-l small{font-weight:800;opacity:.75}.st-l p{margin:2px 0 0;line-height:1.7}.st-l.on{background:#b3142f}.st-l.st-wa.on{background:#1a5cb0}
 @media (prefers-reduced-motion:reduce){.st-set.talk .cm-eq i{animation:none}}
+.bd-h{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}.bd-h h3{margin:0}.bd-h h3 small{font-weight:700;opacity:.65;margin-inline-start:6px}.bd-sh{display:inline-flex;align-items:center;gap:6px;font-weight:800;font-size:13px;color:#ffe08a;cursor:pointer;padding:6px 0;white-space:nowrap}
+.bd-g{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px 6px}.bd{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;cursor:pointer;min-width:0}.bd>i{display:grid;place-items:center;width:56px;height:56px;border-radius:50%;background:#1c1f29;border:1px dashed rgba(255,255,255,.22);color:rgba(255,255,255,.4)}.bd b{font-size:12.5px;line-height:1.35}.bd small{font-size:11px;opacity:.65}.bd:not(.on) b{opacity:.6}
+.bd.on>i{border:0;color:#3a2300;background:linear-gradient(135deg,#ffe9a3,#f5b82e 50%,#a86a08);box-shadow:inset 0 0 0 5px rgba(255,255,255,.18),0 6px 18px -6px rgba(245,184,46,.8)}.bd em{position:absolute;top:-6px;inset-inline-start:50%;font-style:normal;font-size:10px;font-weight:900;background:#ff3656;color:#fff;border-radius:99px;padding:2px 7px}
+.bd-s{text-align:center}.bd-s .bd{cursor:default;margin:6px 0 10px}.bd-s .bd>i{width:104px;height:104px}.bd-s .pf-track{margin:14px 0 6px}
 /* قوالب الحركة */
 .mo{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;container-type:size;contain:strict}
 .mo *{position:absolute;display:block}
@@ -5951,6 +5955,100 @@ async function nkExport(pid) {
   } catch (e) { notify(e && e.message === 'images' ? 'الصور لسه بتتحمّل، جرب تاني بعد ثواني' : 'الكارت متعملش، جرب تاني'); } finally { pcExport.busy = false; }
 }
 
+/* ---------- أوسمة اللاعب ---------- */
+// بتتحسب من الماتشات كل مرة ومش بتتحفظ، فلو نتيجة اتصلحت الوسام بيتظبط لوحده
+// [المفتاح، الأيقونة، الاسم، الشرح، المطلوب، القيمة من العدادات، لمين: g حارس / f غير الحارس / فاضي للكل]
+const BADGES = [
+  ['goal1', 'ball', 'أول جون', 'سجل أول هدف ليه في البطولة', 1, s => s.goals, 'f'],
+  ['brace', 'target', 'دوبليه', 'سجل هدفين في ماتش واحد', 2, s => s.maxG, 'f'],
+  ['hat', 'crown', 'هاتريك', 'سجل 3 أهداف في ماتش واحد', 3, s => s.maxG, 'f'],
+  ['goal5', 'net', 'صياد الشباك', 'وصل لـ 5 أهداف في البطولة', 5, s => s.goals, 'f'],
+  ['goal10', 'flag', 'مكنة أهداف', 'وصل لـ 10 أهداف في البطولة', 10, s => s.goals, 'f'],
+  ['fast', 'stopwatch', 'البرق', 'سجل في أول 5 دقايق من الماتش', 1, s => s.fast, 'f'],
+  ['ast3', 'boot', 'صانع الفرحة', 'صنع 3 أهداف لزمايله', 3, s => s.assists, 'f'],
+  ['both', 'handshake', 'سجل وصنع', 'سجل وصنع في نفس الماتش', 1, s => s.both, 'f'],
+  ['cs1', 'glove', 'شباك نضيفة', 'خلص ماتش من غير ما يدخله جون', 1, s => s.clean, 'g'],
+  ['cs3', 'shield', 'سور المرمى', 'خلص 3 ماتشات بشباك نضيفة', 3, s => s.clean, 'g'],
+  ['save10', 'nogoal', 'إيد من حديد', 'وصل لـ 10 تصديات', 10, s => s.saves, 'g'],
+  ['mvp1', 'star', 'رجل الماتش', 'اتختار رجل الماتش', 1, s => s.mvp],
+  ['mvp3', 'medal', 'نجم فوق العادة', 'اتختار رجل الماتش 3 مرات', 3, s => s.mvp],
+  ['fair5', 'card', 'اللعب النضيف', 'لعب 5 ماتشات ورا بعض من غير كروت', 5, s => s.maxFair],
+  ['app10', 'shirt', 'ابن الملعب', 'شارك في 10 ماتشات', 10, s => s.apps],
+  ['champ', 'trophy', 'بطل البطولة', 'فريقه كسب النهائي', 1, s => s.champ]
+];
+function bdOf(t, p) {
+  const s = { goals: 0, maxG: 0, fast: 0, assists: 0, both: 0, clean: 0, saves: 0, mvp: 0, fair: 0, maxFair: 0, apps: 0, champ: 0 }, at = {};
+  let last = '';
+  t.matches.filter(m => aiDone(m) && (m.homeTeamId === p.teamId || m.awayTeamId === p.teamId)).map((m, i) => [m, i]).sort((a, b) => String(a[0].kickoff || '').localeCompare(String(b[0].kickoff || '')) || a[1] - b[1]).forEach(([m]) => {
+    const ev = m.events || [], mine = ev.filter(e => e.playerId === p.id), G = mine.filter(e => e.type === 'goal'), A = ev.filter(e => e.type === 'goal' && e.assistPlayerId === p.id).length;
+    const gk = m.homeGkId === p.id ? 'away' : m.awayGkId === p.id ? 'home' : '', L = lineupOf(m, p.teamId) || {}, cards = mine.filter(e => e.type === 'yellow' || e.type === 'red').length;
+    // البديل بيتحسب مشارك لو نزل بس
+    const in_ = (L.starters || []).includes(p.id) || mine.length || A || gk || m.mvpId === p.id || (m.pRatings && m.pRatings[p.id] != null) || ev.some(e => e.type === 'sub' && e.assistPlayerId === p.id);
+    if (in_) {
+      s.apps++; s.goals += G.length; s.assists += A; s.maxG = Math.max(s.maxG, G.length);
+      s.saves += mine.filter(e => e.type === 'save').length;
+      if (G.some(e => +e.minute >= 1 && +e.minute <= 5)) s.fast++;
+      if (G.length && A) s.both++;
+      if (gk && !m.forfeit && scoreOf(m, gk) === 0) s.clean++;
+      if (m.mvpId === p.id) s.mvp++;
+      s.fair = cards ? 0 : s.fair + 1; s.maxFair = Math.max(s.maxFair, s.fair);
+    }
+    if (m.stage === 'final') { const w = resultOf(m); if (w && w.win === p.teamId) s.champ = 1; }
+    if (in_ || m.stage === 'final') last = m.id;
+    BADGES.forEach(b => { if (!at[b[0]] && b[5](s) >= b[4]) at[b[0]] = m.id; });
+  });
+  return BADGES.filter(b => at[b[0]] || !b[6] || (b[6] === 'g') === (p.position === 'GK')).map(([k, ic, n, d, need, v]) => ({ k, ic, n, d, need, v: Math.min(need, v(s)), mid: at[k] || '', fresh: !!at[k] && at[k] === last }));
+}
+function bdCard(t, p) {
+  const L = bdOf(t, p).sort((a, b) => !!b.mid - !!a.mid), got = L.filter(x => x.mid).length;
+  return `<div class="card"><div class="bd-h"><h3>الأوسمة <small>${got} من ${L.length}</small></h3>${got ? `<span class="bd-sh" role="button" tabindex="0" onclick="bdExport('${p.id}')">${ico('share', 16)} شارك أوسمته</span>` : ''}</div>
+    <div class="bd-g">${L.map(x => `<div class="bd ${x.mid ? 'on' : ''}" role="button" tabindex="0" onclick="bdOpen('${p.id}','${x.k}')"><i>${ico(x.mid ? x.ic : 'lock', 24)}</i><b>${x.n}</b>${x.mid ? (x.fresh ? '<em>جديد</em>' : '') : `<small>${x.v} من ${x.need}</small>`}</div>`).join('')}</div></div>`;
+}
+function bdOpen(pid, k) {
+  const t = T(), p = t && t.players.find(x => x.id === pid), x = p && bdOf(t, p).find(b => b.k === k);
+  if (!x) return;
+  const m = x.mid && t.matches.find(y => y.id === x.mid);
+  $('#modal').innerHTML = `<div class="sheet bd-s"><div class="bd ${m ? 'on' : ''}"><i>${ico(m ? x.ic : 'lock', 44)}</i></div><h2>${x.n}</h2><p>${x.d}</p>
+    ${m ? `<p class="muted">خده في ماتش ${esc(matchLabel(t, m.id))}${m.kickoff ? '، ' + esc(new Date(m.kickoff).toLocaleDateString('ar-EG', { day: 'numeric', month: 'long' })) : ''}</p>` : `<div class="pf-track"><i style="width:${Math.round(x.v / x.need * 100)}%;background:#f5b82e"></i></div><p class="muted">وصل لـ ${x.v} من ${x.need}</p>`}
+    <div class="row" style="justify-content:center;margin-top:12px">${m ? `<button onclick="closeModal();bdExport('${pid}','${k}')">${ico('share', 18)} شارك الوسام</button>` : ''}<button class="ghost" onclick="closeModal()">إغلاق</button></div></div>`;
+  $('#modal').classList.add('show');
+}
+// k: وسام واحد كبير، ومن غيره كل الأوسمة اللي خدها
+async function bdDraw(t, p, k) {
+  const W = 390, S = 3, tm = teamOf(t, p.teamId), L = bdOf(t, p).filter(x => x.mid && (!k || x.k === k));
+  if (!L.length) throw new Error('none');
+  await pcFonts();
+  const [photo, tLogo, logo, ph, ...ic] = await Promise.all([pcImg(p.photo), pcImg(t.logo), pcImg(tm.logo), pcIcon(ico('user'), 'rgba(255,255,255,.22)'), ...L.map(x => pcIcon(ico(x.ic), '#3a2300'))]);
+  if ((p.photo && !photo) || (t.logo && !tLogo) || (tm.logo && !logo)) throw new Error('images');
+  const c = document.createElement('canvas'), x = c.getContext('2d'), { txt, cut, lines, lin, box, glow, fit, head, bg, crest, hero } = pcKit(x, S);
+  const hd = head(t, tLogo, W), Y0 = hd.h, CH = 340, nm = lines(p.name, 900, 26, 167, 3), Y1 = Y0 + CH + 14, rows = Math.ceil(L.length / 3), H = Math.ceil(Y1 + (k ? 196 : 46 + rows * 118) + 14);
+  c.width = W * S; c.height = H * S; x.scale(S, S); x.imageSmoothingQuality = 'high';
+  bg(W, H); hd.draw(); hero(photo, ph, Y0, CH);
+  let q = Y0 + 24; nm.forEach(l => { txt(l, 361, q + 15, 900, 26, '#f7f7fa'); q += 31; });
+  q += 8; box(358, q + 5, 3, 16, 1.5, '#ff3656'); txt(POS[p.position] || 'لاعب', 350, q + 13, 700, 14, '#d3d5dd'); q += 38;
+  box(193.7, q, 167.3, 46, 23, 'rgba(18,16,34,.72)', 'rgba(255,255,255,.14)'); txt(cut(tm.name || '—', 800, 14, 112), 308, q + 23, 800, 14, '#f7f7fa');
+  if (logo) fit(logo, 318, q + 8, 30, 30); else crest(tm, 318, q + 8, 30);
+  x.restore();
+  const coin = (cx, cy, z, im) => { glow(cx - z, cy - z, z * 2, z * 2, z, 'rgba(245,184,46,.75)', 4, z * 0.7, -z * 0.15); box(cx - z, cy - z, z * 2, z * 2, z, lin(cx - z, cy - z, z * 2, z * 2, 135, [[0, '#ffe9a3'], [0.5, '#f5b82e'], [1, '#a86a08']])); box(cx - z * 0.8, cy - z * 0.8, z * 1.6, z * 1.6, z * 0.8, 'rgba(255,255,255,.16)', 'rgba(90,55,0,.45)'); if (im) x.drawImage(im, cx - z * 0.46, cy - z * 0.46, z * 0.92, z * 0.92); };
+  box(12, Y1, 366, H - Y1 - 14, 20, lin(12, Y1, 366, H - Y1 - 14, 160, [[0, '#1a1710'], [1, '#0f1116']]), 'rgba(245,184,46,.35)');
+  if (k) { coin(195, Y1 + 62, 44, ic[0]); txt(L[0].n, 195, Y1 + 136, 900, 28, '#ffe08a', 'center'); txt(L[0].d, 195, Y1 + 170, 700, 14, '#e3e5ec', 'center'); }
+  else {
+    box(360, Y1 + 16, 4, 17, 2, '#f5b82e'); txt('الأوسمة', 352, Y1 + 24.5, 900, 15, '#fff'); txt(String(L.length), 30, Y1 + 24.5, 900, 17, '#ffe08a', 'left', 'ltr');
+    L.forEach((b, i) => { const n = Math.min(3, L.length - Math.floor(i / 3) * 3), w = 366 / n, cx = 378 - w * (i % 3 + 0.5), cy = Y1 + 46 + Math.floor(i / 3) * 118 + 38; coin(cx, cy, 31, ic[i]); txt(b.n, cx, cy + 50, 800, 13.5, '#f7f7fa', 'center'); });
+  }
+  return c;
+}
+async function bdExport(pid, k) {
+  const t = T(), p = t && t.players.find(q => q.id === pid);
+  if (!p || pcExport.busy) return;
+  pcExport.busy = true; notify('الصورة بتتجهز...', 'ok');
+  try {
+    const cv = await bdDraw(t, p, k), blob = await new Promise((res, rej) => cv.toBlob(b => b ? res(b) : rej(new Error('blob')), 'image/png'));
+    if (view.name !== 'player' || view.pid !== pid) return;
+    pcShow(blob, `أوسمة ${p.name} - ${t.name}`, 'أوسمة ' + p.name);
+  } catch (e) { notify(e && e.message === 'images' ? 'الصور لسه بتتحمّل، جرب تاني بعد ثواني' : 'الصورة متعملتش، جرب تاني'); } finally { pcExport.busy = false; }
+}
+
 /* ---------- ستوديو التحليل ---------- */
 // بيتحفظ في الماتش: m.studio = {sig, d:[{s:'h'|'a', x}], ai, url}. لو أحداث الماتش اتغيرت، sig بتبوّظ القديم
 let ST = { mid: '', draft: null, busy: '' };
@@ -9503,6 +9601,7 @@ function playerView() {
     <div><span>${ico('shirt', 24)}</span><b>${apps}</b><small>مشاركة</small></div>
   </div>
   <div class="ai-row">${prBtn(t, p)}${nkBtn(t, p)}</div>
+  ${bdCard(t, p)}
   <div class="card player-performance"><h3>مؤشرات الأداء</h3>
     <div class="pf-grid">
       <div class="pf-ring" style="--p:${ringPct}"><b>${ringPct}%</b><small>معدل الأداء</small></div>
