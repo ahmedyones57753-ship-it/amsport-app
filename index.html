@@ -3919,15 +3919,80 @@ function delNews(teamId, nid) {
 }
 
 /* ================= Actions: videos & awards ================= */
-const CLIP_MAX_MB = 25;
+const CLIP_MAX_MB = 25, CLIP_MAX_SEC = 180;
+// فيديو الموبايل بيبقى حجمه كبير حتى لو ثواني (4K)، وصيغة الآيفون MOV ممكن متشتغلش على أندرويد. الاتنين بيتصغّروا قبل الرفع
+const vfHeavy = f => f.size > CLIP_MAX_MB * 1048576 || /quicktime/i.test(f.type || '') || /\.mov$/i.test(f.name || '');
+const vfInfo = f => `${f.name.slice(0, 24)} · ${(f.size / 1048576).toFixed(1)} ميجا${f.size > CLIP_MAX_MB * 1048576 ? ' (هيتصغّر لوحده)' : ''}`;
+// بيشغّل الفيديو في الخلفية ويسجله من جديد بمقاس 720p. لازم يتنادى على طول من ضغطة الزرار عشان الآيفون يسمح بالصوت
+async function vfShrink(f, onProg) {
+  const url = URL.createObjectURL(f), v = document.createElement('video');
+  let ctx = null, rec = null, alive = true, wl = null, stream = null;
+  const wait = (ms, p, why) => { let k; return Promise.race([p, new Promise((_, no) => { k = setTimeout(() => no(new Error(why)), ms); })]).finally(() => clearTimeout(k)); };
+  const on = ev => new Promise((ok, no) => { v.addEventListener(ev, ok, { once: true }); v.addEventListener('error', () => no(new Error('read')), { once: true }); });
+  v.playsInline = true; v.preload = 'auto'; v.style.cssText = 'position:fixed;left:0;bottom:0;width:2px;height:2px;opacity:.01;pointer-events:none;z-index:-1';
+  document.body.appendChild(v);
+  try {
+    if (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) throw new Error('support');
+    const meta = v.readyState ? null : on('loadeddata');
+    let out = null;
+    try { ctx = new (window.AudioContext || window.webkitAudioContext)(); out = ctx.createMediaStreamDestination(); ctx.createMediaElementSource(v).connect(out); ctx.resume().catch(() => {}); } catch (e) { out = null; }
+    v.src = url;
+    const first = v.play(); first.catch(() => {}); if (meta) meta.catch(() => {}); // إذن التشغيل من الضغطة نفسها
+    await wait(20000, meta, 'read'); await wait(10000, first, 'play').catch(e => { if (!v.videoWidth) throw e; });
+    v.pause();
+    const dur = v.duration;
+    if (isFinite(dur) && dur > CLIP_MAX_SEC) throw new Error('long');
+    if (!v.videoWidth) throw new Error('read');
+    if (v.currentTime > 0) { const s = on('seeked'); v.currentTime = 0; await wait(10000, s, 'read'); }
+    try { if (navigator.wakeLock) wl = await wait(1500, navigator.wakeLock.request('screen'), ''); } catch (e) {}
+    const k = Math.min(1, 1280 / Math.max(v.videoWidth, v.videoHeight)), c = document.createElement('canvas');
+    c.width = Math.round(v.videoWidth * k / 2) * 2; c.height = Math.round(v.videoHeight * k / 2) * 2;
+    const x = c.getContext('2d'); x.drawImage(v, 0, 0, c.width, c.height);
+    stream = c.captureStream(30);
+    const sound = !!(out && ctx.state === 'running'); if (sound) out.stream.getAudioTracks().forEach(a => stream.addTrack(a));
+    const mime = ['video/mp4;codecs=avc1.42E01F,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp8,opus', 'video/webm'].find(m => MediaRecorder.isTypeSupported(m));
+    if (!mime) throw new Error('support');
+    const secs = isFinite(dur) && dur > 0 ? dur : CLIP_MAX_SEC, parts = [];
+    rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: Math.round(Math.min(5e6, (CLIP_MAX_MB * 0.75 * 8388608) / secs - 128e3)), audioBitsPerSecond: 128e3 });
+    rec.ondataavailable = e => { if (e.data && e.data.size) parts.push(e.data); };
+    const stopped = new Promise((ok, no) => { rec.onstop = ok; rec.onerror = () => no(new Error('record')); });
+    const draw = () => { if (!alive) return; x.drawImage(v, 0, 0, c.width, c.height); if (onProg) onProg(Math.min(99, Math.round(v.currentTime / secs * 100))); requestAnimationFrame(draw); };
+    const ended = on('ended'); rec.start(1000); draw(); await v.play();
+    await wait(secs * 3000 + 20000, ended, 'slow');
+    rec.stop(); await wait(15000, stopped, 'record');
+    const blob = new Blob(parts, { type: mime.split(';')[0] });
+    if (blob.size < 5000) throw new Error('record');
+    return { file: blob, sound };
+  } finally {
+    alive = false; try { if (rec && rec.state !== 'inactive') rec.stop(); } catch (e) {}
+    try { v.pause(); v.removeAttribute('src'); v.load(); } catch (e) {}
+    if (stream) stream.getTracks().forEach(a => a.stop());
+    v.remove(); URL.revokeObjectURL(url); if (ctx) ctx.close().catch(() => {}); if (wl) wl.release().catch(() => {});
+  }
+}
+// بيرجع الفيديو الجاهز للرفع، أو null بعد ما يقول السبب
+async function vfReady(f, say) {
+  if (!vfHeavy(f)) return f;
+  const fits = f.size <= CLIP_MAX_MB * 1048576;
+  try {
+    const r = await vfShrink(f, x => say(`بنصغّر الفيديو ${x}%`));
+    if (r.file.size > CLIP_MAX_MB * 1048576) throw new Error('record');
+    if (!r.sound) { if (fits) return f; notify('الفيديو اتصغّر، بس الصوت ما اتسجلش'); }
+    return r.file;
+  } catch (e) {
+    if (fits) return f;
+    const why = { long: `الفيديو أطول من ${CLIP_MAX_SEC / 60} دقايق، قصّره الأول`, read: 'الموبايل مقدرش يقرا الفيديو ده، جرب فيديو تاني', support: 'المتصفح ده مش بيعرف يصغّر الفيديو، جرب من Safari أو Chrome محدّث' }[e && e.message];
+    notify(why || 'تصغير الفيديو وقف. سيب الصفحة مفتوحة قدامك وجرب تاني', undefined, 7000);
+    return null;
+  }
+}
 let VF_PEND = null, VF_BUSY = false;
 function pickClipFile(input) {
   const f = input.files && input.files[0];
   if (!f) return;
-  if (f.size > CLIP_MAX_MB * 1024 * 1024) { input.value = ''; return notify(`الفيديو أكبر من ${CLIP_MAX_MB} ميجا. قصّره أو صغّر جودته، أو ارفعه على يوتيوب أو فيسبوك وحط الرابط`); }
   VF_PEND = f;
   const l = $('#vFileLbl');
-  if (l) { l.classList.add('picked'); l.querySelector('span').textContent = `${f.name.slice(0, 24)} · ${(f.size / 1048576).toFixed(1)} ميجا`; }
+  if (l) { l.classList.add('picked'); l.querySelector('span').textContent = vfInfo(f); }
   const u = $('#vUrl'); if (u) u.value = '';
 }
 async function addVideo() {
@@ -3949,13 +4014,13 @@ async function addVideo() {
   }
   if (file) {
     VF_BUSY = true;
-    const btn = $('#vAddBtn'), prog = x => { if (btn) btn.textContent = `جاري الرفع ${x}%`; };
-    if (btn) btn.disabled = true;
-    prog(0);
-    const thumb = await vfThumb(file);
-    const o = await vfUpload(file, CLIP_MAX_MB, prog);
-    VF_BUSY = false;
-    if (btn) { btn.disabled = false; btn.textContent = 'إضافة'; }
+    const say = s => { const b = $('#vAddBtn'); if (b) { b.disabled = true; b.textContent = s; } };
+    let o = null, thumb = '';
+    try {
+      say('ثواني...');
+      const ready = await vfReady(file, say);
+      if (ready) { thumb = await vfThumb(ready); o = await vfUpload(ready, CLIP_MAX_MB, x => say(`جاري الرفع ${x}%`)); }
+    } finally { VF_BUSY = false; const b = $('#vAddBtn'); if (b) { b.disabled = false; b.textContent = 'إضافة'; } }
     if (!o) return;
     h.url = `vf:${o.id}:${o.n}:${o.mime}`;
     if (thumb) h.thumb = thumb;
@@ -4963,9 +5028,9 @@ function lyView() {
       <label>البطولة<select id="lyT">${mine.map(t => `<option value="${t.id}">${esc(t.name)}</option>`).join('')}</select></label>
       <label>العنوان<input id="lyTi" placeholder="مثلاً: هدف من نص الملعب"></label>
       <label>السنة<input id="lyY" inputmode="numeric" value="${new Date().getFullYear() - 1}"></label>
-      <label id="lyFileLbl" class="upl-lbl">${ico('camera', 18)}<span>اختار فيديو</span><input type="file" accept="video/*" onchange="lyPick(this)" style="display:none"></label>
+      <label id="lyFileLbl" class="filebtn vf-pick${LY_PEND ? ' picked' : ''}">${ico('video', 18)}<span>${LY_PEND ? esc(vfInfo(LY_PEND)) : 'اختار فيديو'}</span><input type="file" accept="video/*" onchange="lyPick(this)" style="display:none"></label>
       <button id="lyAddBtn" onclick="lyAdd()">إضافة الفيديو</button>
-      <small class="muted">الفيديو لازم يكون أقل من ${CLIP_MAX_MB} ميجا.</small>
+      <small class="muted" style="display:block;margin-top:10px">لحد ${CLIP_MAX_SEC / 60} دقايق. لو حجمه كبير الموقع بيصغّره لوحده، فسيب الصفحة مفتوحة لحد ما يخلص.</small>
     </div>` : '';
   const manage = canManage && list.length ? `<h3>الفيديوهات (${list.length})</h3>` + list.map(({ t, g }) => `<div class="card sub ly-row"><div class="sr-txt"><b>${esc(g.title || 'هدف')}</b><small>${esc(t.name)}${g.year ? ' · ' + esc(g.year) : ''}</small></div><button class="ghost" onclick="lyDel('${t.id}','${g.id}')">حذف</button></div>`).join('') : '';
   return `<div class="ly-page">
@@ -4977,10 +5042,9 @@ function lyView() {
 function lyPick(input) {
   const f = input.files && input.files[0];
   if (!f) return;
-  if (f.size > CLIP_MAX_MB * 1048576) { input.value = ''; return notify(`الفيديو أكبر من ${CLIP_MAX_MB} ميجا. قصّره أو صغّر جودته`); }
   LY_PEND = f;
   const l = $('#lyFileLbl');
-  if (l) { l.classList.add('picked'); l.querySelector('span').textContent = `${f.name.slice(0, 24)} · ${(f.size / 1048576).toFixed(1)} ميجا`; }
+  if (l) { l.classList.add('picked'); l.querySelector('span').textContent = vfInfo(f); }
 }
 async function lyAdd() {
   if (LY_BUSY) return;
@@ -4990,14 +5054,17 @@ async function lyAdd() {
   if (!LY_PEND) return notify('اختار الفيديو الأول');
   if (!title) return notify('اكتب العنوان');
   LY_BUSY = true;
-  const btn = $('#lyAddBtn'), prog = x => { if (btn) btn.textContent = `جاري الرفع ${x}%`; };
-  if (btn) btn.disabled = true;
-  prog(0);
+  const say = s => { const b = $('#lyAddBtn'); if (b) { b.disabled = true; b.textContent = s; } };
   let o = null;
-  try { o = await vfUpload(LY_PEND, CLIP_MAX_MB, prog); } catch (e) {}
+  try {
+    say('ثواني...');
+    const ready = await vfReady(LY_PEND, say);
+    if (ready) o = await vfUpload(ready, CLIP_MAX_MB, x => say(`جاري الرفع ${x}%`));
+  } catch (e) { notify('الرفع ما نجحش، حاول تاني'); }
   LY_BUSY = false;
+  const btn = $('#lyAddBtn');
   if (btn) { btn.disabled = false; btn.textContent = 'إضافة الفيديو'; }
-  if (!o) return notify('الرفع ما نجحش، حاول تاني');
+  if (!o) return;
   (t.lyGoals = t.lyGoals || []).push({ id: uid(), title, year, url: `vf:${o.id}:${o.n}:${o.mime}`, at: Date.now() });
   LY_PEND = null;
   notify('الفيديو اتضاف', 'ok');
@@ -9039,7 +9106,7 @@ function videosTab(t) {
     <select id="vPlayer">${pOpts}</select>
     <input id="vUrl" placeholder="رابط الفيديو من فيسبوك أو يوتيوب" style="flex:1;min-width:180px">
     <div class="vf-or">أو</div>
-    <label class="filebtn vf-pick" id="vFileLbl">${ico('video', 18)}<span>فيديو من الموبايل (لحد ${CLIP_MAX_MB} ميجا)</span><input type="file" accept="video/*" onchange="pickClipFile(this)" style="display:none"></label>
+    <label class="filebtn vf-pick" id="vFileLbl">${ico('video', 18)}<span>فيديو من الموبايل (لحد ${CLIP_MAX_SEC / 60} دقايق)</span><input type="file" accept="video/*" onchange="pickClipFile(this)" style="display:none"></label>
     <button id="vAddBtn" onclick="addVideo()">إضافة</button>
   </div>
   <p class="muted" style="font-size:12px">لو اخترت لاعب، الكليب بيظهر عند اللاعب وفريقه بس. ولو سبته على "ملخص عام"، بيظهر عند الفريقين صاحبي الماتش.</p></section>` : '';
