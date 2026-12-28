@@ -1944,6 +1944,13 @@ button.lg-ic{background:none!important;border:0!important;padding:4px!important;
 .rf-m{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer}.rf-m:last-child{border-bottom:0}.rf-t{display:flex;flex-direction:column;align-items:center;gap:5px;min-width:0;text-align:center;font-size:12.5px;font-weight:700}.rf-t>span:last-child{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rf-s{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:84px}.rf-s b{font-size:19px;font-weight:900}.rf-s small{color:#b9bcc8;font-size:11.5px}.rf-s>span{display:flex;align-items:center;gap:4px;font-size:12px;font-weight:700}.rf-s .cy,.rf-s .cr{display:inline-block;width:8px;height:12px;border-radius:2px;background:#f5b82e;margin:0 2px 0 0;transform:none}.rf-s .cr{background:#e11d2e;margin-inline-start:6px}
 .at-c .co-sel{margin-bottom:0}.at-c .ai-row{margin:12px 0}.at-c .ai-row:last-child{margin-bottom:0}.pr-who{display:flex;align-items:center;gap:12px;cursor:pointer}.pr-who .sr-txt{flex:1;min-width:0}.pr-who strong{font-size:26px;font-weight:900;line-height:1;text-align:center}.pr-who strong small{display:block;font-size:11px;font-weight:700;margin-top:4px;color:#b9bcc8}.pr-g li::marker{color:#22c779}.pr-f li::marker{color:#f5b82e}
+.nk-pill{display:inline-flex;align-items:center;gap:6px;align-self:flex-start;margin:8px 0 4px;padding:5px 12px;border-radius:99px;background:linear-gradient(135deg,#d6163a,#5a0c28);color:#fff;font-weight:900;font-size:14px;cursor:pointer;max-width:100%}.nk-pill svg{color:#f5c542;flex:none}
+.nk-card{border-radius:22px;overflow:hidden;background:linear-gradient(160deg,#2a1740,#0c0b16);border:1px solid rgba(255,255,255,.12);text-align:center}.nk-card>img{display:block;width:100%;height:300px;object-fit:cover;object-position:top}.nk-ph{height:180px;display:grid;place-items:center;color:rgba(255,255,255,.22)}.nk-in{position:relative;margin:-46px 12px 12px;padding:16px;border-radius:18px;background:linear-gradient(135deg,#d6163a,#4a0a22);color:#fff}.nk-in h2{margin:4px 0;font-size:clamp(30px,10vw,46px);font-weight:900;line-height:1.35;overflow-wrap:anywhere}.nk-in p{margin:0;font-weight:700;color:#ffdfe5}
+.nk-o{padding:12px;margin-bottom:8px;border-radius:14px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);cursor:pointer}.nk-o b{display:block;font-size:18px}.nk-o small{opacity:.8}
+.st-set{padding:18px 14px;border-radius:22px;color:#fff;background:radial-gradient(circle at 20% 100%,rgba(47,140,255,.4),transparent 55%),radial-gradient(circle at 80% 100%,rgba(237,27,59,.5),transparent 55%),#0c0e16;border:1px solid rgba(255,255,255,.12);text-align:center}.st-set .cm-teams{margin-top:0}.st-set.talk .cm-eq i{opacity:1;animation:cmEq .5s ease-in-out infinite alternate}
+.st-desk{display:flex;align-items:center;justify-content:space-around;margin-top:16px}.st-man{display:flex;flex-direction:column;align-items:center;gap:6px;opacity:.75;transition:.2s}.st-man svg{box-sizing:content-box;padding:15px;border-radius:50%;background:#d6163a}.st-man.st-wa svg{background:#1f6fd6}.st-set.on-h .st-man.st-wh,.st-set.on-a .st-man.st-wa{opacity:1;transform:scale(1.12)}
+.st-chat{display:flex;flex-direction:column;gap:8px;margin:14px 0}.st-l{max-width:86%;padding:10px 14px;border-radius:16px;background:rgba(214,22,58,.2);border:1px solid rgba(214,22,58,.45);align-self:flex-start;transition:.2s}.st-l.st-wa{align-self:flex-end;background:rgba(31,111,214,.2);border-color:rgba(31,111,214,.45)}.st-l small{font-weight:800;opacity:.75}.st-l p{margin:2px 0 0;line-height:1.7}.st-l.on{background:#b3142f}.st-l.st-wa.on{background:#1a5cb0}
+@media (prefers-reduced-motion:reduce){.st-set.talk .cm-eq i{animation:none}}
 /* قوالب الحركة */
 .mo{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;container-type:size;contain:strict}
 .mo *{position:absolute;display:block}
@@ -4755,12 +4762,13 @@ function render() {
   applyAccent(view.tid && view.name !== 'home' && view.name !== 'admins' ? db.tournaments.find(x => x.id === view.tid) : null);
   const animate = key !== lastKey;
   lastKey = key;
-  const f = { home: homeView, tournament: tournamentView, match: matchView, team: teamView, player: playerView, ref: refView, fan: fanView, admins: adminsView, display: displayView, fixtures: fixturesView, settings: settingsView, export: exportView, designs: designsView, newT: newTView, search: searchView, overview: overviewView, watch: watchView, reg: regView, ly: lyView, oracle: oracleView, mag: magView, scout: scoutView, coach: coachView, vref: vrefView, chant: chantView, aitools: aiToolsView, prep: prepView }[view.name] || homeView;
+  const f = { home: homeView, tournament: tournamentView, match: matchView, team: teamView, player: playerView, ref: refView, fan: fanView, admins: adminsView, display: displayView, fixtures: fixturesView, settings: settingsView, export: exportView, designs: designsView, newT: newTView, search: searchView, overview: overviewView, watch: watchView, reg: regView, ly: lyView, oracle: oracleView, mag: magView, scout: scoutView, coach: coachView, vref: vrefView, chant: chantView, aitools: aiToolsView, prep: prepView, nick: nickView, studio: studioView }[view.name] || homeView;
   const app = $('#app');
   // الصفحات العامة (الرئيسية، المباريات، البحث، الإعدادات، التصدير) الأزرار فيها ظاهرة للكل، والباقي للقراءة بس لغير المشرف
-  const PUBLIC_VIEWS = ['home', 'overview', 'watch', 'fixtures', 'search', 'settings', 'export', 'reg', 'ly', 'oracle', 'scout', 'coach', 'chant', 'aitools', 'prep'];
+  const PUBLIC_VIEWS = ['home', 'overview', 'watch', 'fixtures', 'search', 'settings', 'export', 'reg', 'ly', 'oracle', 'scout', 'coach', 'chant', 'aitools', 'prep', 'nick', 'studio'];
   document.body.classList.toggle('ro', !ADMIN() && !PUBLIC_VIEWS.includes(view.name));
   app.classList.toggle('anim', animate);
+  if (animate && CH_AC) chStop(); // خرج من صفحة الصوت
   app.innerHTML = f();
   if (view.name === 'overview') hbMount();
   gwMount();
@@ -5353,7 +5361,9 @@ function aiInit() {
       const ai = G.getAI(app, { backend: new G.GoogleAIBackend() });
       const mk = (model, cfg) => G.getGenerativeModel(ai, { model, generationConfig: { responseMimeType: 'application/json', ...cfg } });
       // الكتابة بتفكير قليل عشان الرد يبقى سريع، والفيديو بالتفكير العادي عشان الحكم يبقى أدق
-      const tts = (i, voiceName) => G.getGenerativeModel(ai, { model: AI_TTS[i], generationConfig: { responseModalities: ['AUDIO'], speechConfig: { ...(i ? {} : { languageCode: 'ar-EG' }), voiceConfig: { prebuiltVoiceConfig: { voiceName } } } } });
+      const vc = voiceName => ({ voiceConfig: { prebuiltVoiceConfig: { voiceName } } });
+      // voice: اسم صوت واحد، أو {متكلم: صوت} للحوار
+      const tts = (i, voice) => G.getGenerativeModel(ai, { model: AI_TTS[i], generationConfig: { responseModalities: ['AUDIO'], speechConfig: { ...(i ? {} : { languageCode: 'ar-EG' }), ...(typeof voice === 'string' ? vc(voice) : { multiSpeakerVoiceConfig: { speakerVoiceConfigs: Object.entries(voice).map(([speaker, v]) => ({ speaker, ...vc(v) })) } }) } } });
       return { tts, text: [mk(AI_MODELS[0], { thinkingConfig: { thinkingLevel: 'LOW' } }), mk(AI_MODELS[1])], media: [mk(AI_MODELS[0]), mk(AI_MODELS[1])] };
     });
     aiBoot.catch(() => { aiBoot = null; });
@@ -5545,7 +5555,7 @@ async function cmStart(tid, mid) {
   }
   if (CM.tok === tok) el.querySelector('.cm-foot button').style.display = '';
 }
-function cmSay(text, voice, hot) {
+function cmSay(text, voice, hot, pitch) {
   const read = 1500 + text.length * 65;
   return new Promise(res => {
     let done = false;
@@ -5556,7 +5566,7 @@ function cmSay(text, voice, hot) {
     if (!voice) return;
     try {
       const u = new SpeechSynthesisUtterance(text);
-      u.voice = voice; u.lang = voice.lang; u.rate = hot ? 1.2 : 1.1; u.pitch = hot ? 1.5 : 1.15;
+      u.voice = voice; u.lang = voice.lang; u.rate = hot ? 1.2 : 1.1; u.pitch = pitch || (hot ? 1.5 : 1.15);
       u.onend = end;
       u.onerror = () => { if (!done) { clearTimeout(tm); tm = setTimeout(end, read); } };
       CM.u = u; // من غير مرجع، كروم ممكن يمسحه قبل ما ينادي onend
@@ -5710,7 +5720,7 @@ async function orAsk(tid) {
 }
 // في صفحة الماتش: توقع قبل الماتش، والمعلق بعد ما يبدأ
 function aiMatchCard(t, m) {
-  if (cmReady(m)) return `<div class="ai-btn wide" role="button" tabindex="0" onclick="cmStart('${t.id}','${m.id}')">${ico('volume', 22)}<div><b>المعلق المجنون</b><small>اسمع حكاية الماتش بصوت معلق</small></div></div>`;
+  if (cmReady(m)) return `<div class="ai-row"><div class="ai-btn" role="button" tabindex="0" onclick="cmStart('${t.id}','${m.id}')">${ico('volume', 22)}<div><b>المعلق المجنون</b><small>اسمع حكاية الماتش بصوت معلق</small></div></div>${aiDone(m) ? `<div class="ai-btn" role="button" tabindex="0" onclick="view={name:'studio',tid:'${t.id}',mid:'${m.id}'};snd('click');render()">${ico('users', 22)}<div><b>ستوديو التحليل</b><small>مذيع ومحلل بيتكلموا عن الماتش</small></div></div>` : ''}</div>`;
   if (isPlayed(m) || m.ended || !m.homeTeamId || !m.awayTeamId) return '';
   const st = orStrength(t), o = orMatch(st, m);
   return `<div class="card or-m" role="button" tabindex="0" onclick="view={name:'oracle',tid:'${t.id}'};render()"><div class="or-h"><span>عرّاف البطولة</span><b>${orScore(o)}</b></div>${orBar(t, m, o)}<p>${esc(orLine(t, m, o))}</p>${orFew(st)}</div>`;
@@ -5727,7 +5737,7 @@ function aiTourRow(t) {
 /* ---------- صفحة أدوات الـ AI: كل الأدوات في مكان واحد ---------- */
 function aiHomeBtn() {
   if (!db.tournaments.length) return '';
-  return `<div class="ai-btn wide" role="button" tabindex="0" onclick="aiToolsOpen()">${ico('target', 24)}<div><b>أدوات الـ AI</b><small>المدرب، العرّاف، تقرير اللاعب، النشيد وغيرهم</small></div></div>`;
+  return `<div class="ai-btn wide" role="button" tabindex="0" onclick="aiToolsOpen()">${ico('target', 24)}<div><b>أدوات الـ AI</b><small>ستوديو التحليل، لقب النجم، العرّاف وغيرهم</small></div></div>`;
 }
 function aiToolsOpen() { const t = startTournament() || db.tournaments[0]; if (!t) return; view = { name: 'aitools', tid: t.id }; snd('click'); render(); }
 function aiToolsView() {
@@ -5740,8 +5750,8 @@ function aiToolsView() {
     ${db.tournaments.length > 1 ? `<div class="card">${sel('البطولة', "view={name:'aitools',tid:this.value};navCur=view;render()", db.tournaments.map(x => opt(x.id, x.id === t.id, x.name)).join(''))}</div>` : ''}
     ${tour ? `<div class="sec-title">للبطولة</div>${tour}` : ''}
     ${tm ? `<div class="sec-title">للفريق واللاعب</div><div class="card at-c">${sel('الفريق', 'view.atm=this.value;view.apl=null;render()', t.teams.map(x => opt(x.id, x === tm, x.name)).join(''))}${aiTeamRow(t, tm)}
-      ${p ? sel('اللاعب', 'view.apl=this.value;render()', pl.map(x => opt(x.id, x === p, x.name)).join('')) + `<div class="ai-row">${prBtn(t, p)}</div>` : '<p class="muted">لسه مفيش لاعيبة متسجلين في الفريق ده.</p>'}</div>` : ''}
-    ${m ? `<div class="sec-title">للماتش</div><div class="card at-c">${sel('الماتش', 'view.amt=this.value;render()', ms.map(x => opt(x.id, x === m, matchLabel(t, x.id))).join(''))}<div class="ai-row">${aiMatchCard(t, m).replace('ai-btn wide', 'ai-btn')}</div></div>` : ''}
+      ${p ? sel('اللاعب', 'view.apl=this.value;render()', pl.map(x => opt(x.id, x === p, x.name)).join('')) + `<div class="ai-row">${prBtn(t, p)}${nkBtn(t, p)}</div>` : '<p class="muted">لسه مفيش لاعيبة متسجلين في الفريق ده.</p>'}</div>` : ''}
+    ${m ? `<div class="sec-title">للماتش</div><div class="card at-c">${sel('الماتش', 'view.amt=this.value;render()', ms.map(x => opt(x.id, x === m, matchLabel(t, x.id))).join(''))}${aiMatchCard(t, m)}</div>` : ''}
     <p class="muted or-note">الأرقام كلها من نتايج البطولة، والـ AI بيكتب الكلام بس.</p>`;
 }
 
@@ -5845,6 +5855,226 @@ async function prExport(pid) {
     if (view.name !== 'prep' || view.pid !== pid) return;
     pcShow(blob, `تقرير ${p.name} - ${t.name}`, 'تقرير ' + p.name);
   } catch (e) { notify(e && e.message === 'images' ? 'الصور لسه بتتحمّل، جرب تاني بعد ثواني' : 'التقرير متعملش، جرب تاني'); } finally { pcExport.busy = false; }
+}
+
+/* ---------- لقب النجم ---------- */
+let NK = { pid: '', opts: null, busy: false };
+const nkBtn = (t, p) => `<div class="ai-btn" role="button" tabindex="0" onclick="view={name:'nick',tid:'${t.id}',pid:'${p.id}'};snd('click');render()">${ico('crown', 22)}<div><b>لقب النجم</b><small>لقب وكارت على لعبه</small></div></div>`;
+// لقب جاهز من الأرقام، وثابت لنفس اللاعب
+function nkLocal(t, p, R) {
+  const d = R.d, L = d.pos === 'GK' ? (d.clean ? ['قفل المرمى', 'سد الشباك', 'أمين الشبكة'] : d.saves ? ['الأخطبوط', 'صياد الكور', 'الإيد الأمينة'] : ['حارس العرين', 'حامي الشبكة'])
+    : d.goals && d.rank === 1 ? ['ملك الجون', 'رعب الحراس', 'هدّاف الجماهير'] : d.goals > 1 ? ['قناص المنطقة', 'صياد الشباك', 'هزّاز الشبكة'] : d.assists ? ['المايسترو', 'مفتاح اللعب', 'صانع الفرحة'] : d.mvp ? ['نجم السهرة', 'الورقة الرابحة'] : d.goals ? ['خطّاف الجون', 'الورقة الرابحة']
+    : d.pos === 'DEF' ? ['الصخرة', 'حيطة الدفاع', 'السد العالي'] : d.pos === 'MID' ? ['دينامو الملعب', 'رمانة الميزان', 'قلب الفريق'] : ['الورقة الرابحة', 'جوكر الهجوم'];
+  return { n: L[parseInt(aiHash(p.id), 36) % L.length], l: R.local.good[0], ai: false };
+}
+const nkOf = (t, p, R) => p.nick && p.nick.n ? p.nick : nkLocal(t, p, R || prData(t, p));
+function nickView() {
+  const t = T(), p = t && t.players.find(x => x.id === view.pid);
+  if (!p) { view = { name: 'home' }; return homeView(); }
+  const R = prData(t, p), k = nkOf(t, p, R), E = can('teams'), busy = NK.busy ? 'disabled' : '', opts = NK.pid === p.id && NK.opts;
+  const top = pgTop('لقب النجم', navStack.length ? 'goBackApp()' : `openPlayer('${p.id}')`);
+  if (!R.d.has && !(p.nick && p.nick.n)) return `${top}<div class="card pr-who" role="button" tabindex="0" onclick="openPlayer('${p.id}')">${sxAv(p)}<div class="sr-txt"><b>${esc(p.name)}</b><small>${esc(teamName(t, p.teamId))}</small></div></div><div class="empty-state"><span>اللقب بييجي من لعبه، فمحتاج يتسجل له مشاركة أو هدف أو تقييم الأول.</span></div>${E ? `<div class="ch-acts"><button class="ghost" onclick="nkEdit('${p.id}')">${ico('edit', 18)} اكتب لقب بإيدك</button></div>` : ''}`;
+  return `${top}
+    <section class="nk-card">${p.photo ? `<img src="${esc(p.photo)}" alt="${esc(p.name)}">` : `<div class="nk-ph">${ico('user', 90)}</div>`}<div class="nk-in"><small>${esc(p.name)} · ${esc(teamName(t, p.teamId))}</small><h2>${esc(k.n)}</h2><p>${esc(k.l || '')}</p></div></section>
+    ${E && opts ? `<section class="card"><h3>اختار لقب</h3>${opts.map((o, i) => `<div class="nk-o" role="button" tabindex="0" onclick="nkPick('${p.id}',${i})"><b>${esc(o.n)}</b><small>${esc(o.l)}</small></div>`).join('')}${aiTag(true)}</section>` : ''}
+    <div class="ch-acts">${E && AI_ON() && R.d.has ? `<button ${busy} onclick="nkAsk('${t.id}','${p.id}')">${ico('crown', 18)} ${NK.busy ? 'بيفكر...' : opts ? '3 ألقاب غيرهم' : 'اقترح 3 ألقاب بالـ AI'}</button>` : ''}<button class="${E && AI_ON() ? 'ghost' : ''}" onclick="nkExport('${p.id}')">${ico('share', 18)} شارك الكارت</button>${E ? `<button class="ghost" onclick="nkEdit('${p.id}')">${ico('edit', 18)} اكتبه بإيدك</button>` : ''}</div>
+    ${E && !(p.nick && p.nick.n) ? '<p class="muted or-note">ده لقب مقترح. اللي تختاره أو تكتبه هيظهر في صفحة اللاعب لكل الزوار.</p>' : ''}`;
+}
+async function nkAsk(tid, pid) {
+  const t = db.tournaments.find(x => x.id === tid), p = t && t.players.find(x => x.id === pid);
+  if (!p || NK.busy || !can('teams')) return;
+  const { d, local } = prData(t, p), old = NK.pid === pid && NK.opts ? NK.opts.map(x => x.n) : [];
+  const taken = [...t.players.filter(x => x.nick && x.nick.n).map(x => x.nick.n), ...old].slice(-40);
+  const me = NK = { pid, opts: NK.pid === pid ? NK.opts : null, busy: true }; render();
+  const o = await aiJSON(`انت معلق كورة مصري بيطلّع ألقاب للاعيبة تفضل لازقة فيهم. ${AI_RULES}
+اقترح 3 ألقاب مختلفين عن بعض للاعب ده، كل لقب من كلمة لـ 3 كلمات، مبتكر وفيه خيال وليه علاقة بالكورة وبمركزه وأرقامه. اللقب لازم يكون مدح يفرح بيه هو وأهله. ممنوع أي لقب عن الشكل أو الوزن أو اللون أو السن، وممنوع ألقاب لاعيبة مشهورين، وممنوع كلمات السلاح والدم والموت. ومع كل لقب جملة قصيرة بتقول ليه خده من أرقامه.
+ممنوع تكرر الألقاب دي: ${JSON.stringify(taken)}
+رجّع JSON بالشكل ده: {"options":[{"nick":"اللقب","why":"جملة أقل من 12 كلمة"}]}
+البيانات: ${JSON.stringify({ name: p.name, position: POS[p.position] || 'لاعب', team: teamName(t, p.teamId), goals: d.goals, scorersRank: d.rank || null, assists: d.assists, manOfMatch: d.mvp, ratingOutOf5: d.rt, ...(d.pos === 'GK' ? { saves: d.saves, cleanSheets: d.clean } : {}), notes: local.good })}`);
+  me.busy = false;
+  const L = (o && Array.isArray(o.options) ? o.options : []).map(x => ({ n: aiTxt(x && x.nick, 40).replace(/["«»]/g, ''), l: aiTxt(x && x.why, 110) })).filter(x => x.n && x.n.length <= 26 && !taken.includes(x.n)).slice(0, 3);
+  if (L.length) me.opts = L; else aiFail('الـ AI مش بيرد دلوقتي، جرب كمان شوية');
+  if (view.name === 'nick') render();
+}
+function nkSet(pid, n, l, ai) {
+  const t = T(), p = t && t.players.find(x => x.id === pid);
+  if (!p || !can('teams')) return;
+  if (n) p.nick = { n, l, ai: !!ai }; else delete p.nick;
+  notify(n ? 'اللقب اتحفظ' : 'اللقب اتشال', 'ok'); save();
+  if (view.name === 'nick') render();
+}
+function nkPick(pid, i) { const o = NK.pid === pid && NK.opts && NK.opts[i]; if (!o) return; NK.opts = null; nkSet(pid, o.n, o.l, true); }
+function nkEdit(pid) {
+  const t = T(), p = t && t.players.find(x => x.id === pid);
+  if (!p || !can('teams')) return;
+  const k = nkOf(t, p);
+  $('#modal').innerHTML = `<div class="sheet"><h2>لقب ${esc(p.name)}</h2><label>اللقب<input id="nkN" maxlength="26" value="${esc(k.n)}"></label><label style="margin-top:6px">جملة تحته<input id="nkL" maxlength="110" value="${esc(k.l || '')}"></label>
+    <div class="row" style="margin-top:12px"><button onclick="nkSave('${pid}')">حفظ</button>${p.nick ? `<button class="ghost" onclick="closeModal();nkSet('${pid}','')">شيل اللقب</button>` : ''}<button class="ghost" onclick="closeModal()">إلغاء</button></div></div>`;
+  $('#modal').classList.add('show');
+}
+function nkSave(pid) { const n = aiTxt($('#nkN').value, 26), l = aiTxt($('#nkL').value, 110); if (!n) return notify('اكتب اللقب'); closeModal(); nkSet(pid, n, l, false); }
+async function nkDraw(t, p) {
+  const W = 390, S = 3, tm = teamOf(t, p.teamId), Q = prData(t, p), d = Q.d, k = nkOf(t, p, Q);
+  await pcFonts();
+  const [photo, tLogo, logo, ph, crown] = await Promise.all([pcImg(p.photo), pcImg(t.logo), pcImg(tm.logo), pcIcon(ico('user'), 'rgba(255,255,255,.22)'), pcIcon(ico('crown'), '#f5c542')]);
+  if ((p.photo && !photo) || (t.logo && !tLogo) || (tm.logo && !logo)) throw new Error('images');
+  const c = document.createElement('canvas'), x = c.getContext('2d'), { txt, wide, cut, lines, lin, box, glow, fit, head, bg, crest, hero } = pcKit(x, S);
+  const hd = head(t, tLogo, W), Y0 = hd.h, CH = 400, nm = lines(p.name, 900, 26, 167, 3);
+  let z = 54; while (z > 24 && wide(k.n, 900, z) > 318) z--;
+  const why = k.l ? lines(k.l, 700, 14, 310, 2) : [], PH = 40 + z * 1.35 + why.length * 23 + 18, PY = Y0 + CH - 58;
+  const st = [d.goals && ['أهداف', d.goals], d.assists && ['صناعة', d.assists], d.pos === 'GK' && d.saves && ['تصديات', d.saves], d.clean && ['شباك نضيفة', d.clean], d.mvp && ['رجل الماتش', d.mvp], d.rt != null && ['التقييم', d.rt.toFixed(1)]].filter(Boolean).slice(0, 3);
+  const SY = PY + PH + 12, H = Math.ceil(SY + (st.length ? 90 : 4));
+  c.width = W * S; c.height = H * S; x.scale(S, S); x.imageSmoothingQuality = 'high';
+  bg(W, H); hd.draw(); hero(photo, ph, Y0, CH);
+  let q = Y0 + 24; nm.forEach(l => { txt(l, 361, q + 15, 900, 26, '#f7f7fa'); q += 31; });
+  q += 8; box(358, q + 5, 3, 16, 1.5, '#ff3656'); txt(POS[p.position] || 'لاعب', 350, q + 13, 700, 14, '#d3d5dd'); q += 38;
+  box(193.7, q, 167.3, 46, 23, 'rgba(18,16,34,.72)', 'rgba(255,255,255,.14)'); txt(cut(tm.name || '—', 800, 14, 112), 308, q + 23, 800, 14, '#f7f7fa');
+  if (logo) fit(logo, 318, q + 8, 30, 30); else crest(tm, 318, q + 8, 30);
+  x.restore();
+  glow(24, PY, 342, PH, 22, 'rgba(237,27,59,.85)', 14, 34, -10);
+  box(20, PY, 350, PH, 22, lin(20, PY, 350, PH, 135, [[0, '#d6163a'], [1, '#4a0a22']]), 'rgba(255,120,140,.7)');
+  if (crown) x.drawImage(crown, 181, PY + 10, 28, 28);
+  txt(k.n, 195, PY + 40 + z * 0.6, 900, z, '#fff', 'center');
+  why.forEach((l, i) => txt(l, 195, PY + 40 + z * 1.35 + 8 + i * 23, 700, 14, '#ffdfe5', 'center'));
+  const w = (350 - 10 * (st.length - 1)) / (st.length || 1);
+  st.forEach(([l, v], i) => { const X = 370 - w - i * (w + 10); box(X, SY, w, 74, 16, lin(X, SY, w, 74, 160, [[0, 'rgba(40,36,70,.9)'], [1, 'rgba(20,18,36,.94)']]), 'rgba(150,140,230,.28)'); txt(String(v), X + w / 2, SY + 28, 900, 26, '#f7f7fa', 'center', 'ltr'); txt(l, X + w / 2, SY + 56, 400, 12.5, '#d0d2de', 'center'); });
+  return c;
+}
+async function nkExport(pid) {
+  const t = T(), p = t && t.players.find(q => q.id === pid);
+  if (!p || pcExport.busy) return;
+  pcExport.busy = true; notify('الكارت بيتجهز...', 'ok');
+  try {
+    const cv = await nkDraw(t, p), blob = await new Promise((res, rej) => cv.toBlob(b => b ? res(b) : rej(new Error('blob')), 'image/png'));
+    if (view.name !== 'nick' || view.pid !== pid) return;
+    pcShow(blob, `لقب ${p.name} - ${t.name}`, 'لقب ' + p.name);
+  } catch (e) { notify(e && e.message === 'images' ? 'الصور لسه بتتحمّل، جرب تاني بعد ثواني' : 'الكارت متعملش، جرب تاني'); } finally { pcExport.busy = false; }
+}
+
+/* ---------- ستوديو التحليل ---------- */
+// بيتحفظ في الماتش: m.studio = {sig, d:[{s:'h'|'a', x}], ai, url}. لو أحداث الماتش اتغيرت، sig بتبوّظ القديم
+let ST = { mid: '', draft: null, busy: '' };
+const ST_VOICE = { Host: 'Puck', Analyst: 'Charon' };
+const stCan = () => AI_ON() && can('matches');
+function stLocal(t, m) {
+  const f = cmFacts(t, m), r = aiRng(aiHash('st' + m.id)), pick = a => a[Math.floor(r() * a.length)], out = [], H = x => out.push({ s: 'h', x }), A = x => out.push({ s: 'a', x });
+  const hi = Math.max(f.homeScore, f.awayScore), lo = Math.min(f.homeScore, f.awayScore), diff = hi - lo, win = f.homeScore > f.awayScore ? f.home : f.away, lose = win === f.home ? f.away : f.home;
+  const goals = f.events.filter((e, i) => ['goal', 'own_goal'].includes(cmEvents(m)[i].type) && e.player !== '—'), reds = f.events.filter((e, i) => cmEvents(m)[i].type === 'red' && e.player !== '—');
+  H(`أهلًا بيكم في ستوديو ${f.tournament}! معانا النهارده ${f.home} و${f.away}. إيه رأيك يا كابتن؟`);
+  if (f.forfeitBy) { A(`كان نفسنا نشوف كورة، بس الماتش اتحسم بانسحاب ${f.forfeitBy}.`); H('نشوفكم على خير في الماتش الجاي!'); return out; }
+  A(diff >= 3 ? `رأيي؟ ${win} نزل يلعب، و${lose} نزل يتفرج! ${hi} ${lo} يا راجل!` : diff === 2 ? `${win} كسبها ${hi} ${lo} براحته، وعرف ياخد اللي هو عايزه.` : diff ? `ماتش على الشعرة! ${win} خطفها ${hi} ${lo}، و${lose} هيفضل يفكر فيها.` : hi ? `تعادل ${hi} ${lo}، والاتنين خارجين زعلانين!` : 'صفر صفر! الشباك كانت في أجازة النهارده.');
+  // أول وآخر جون بيتقالوا بس لو كل الأهداف متسجلة بأصحابها
+  if (goals.length && goals.length !== hi + lo) { H(`ومن اللي سجلوا النهارده ${goals[0].player}!`); A('عرف طريق الشبكة، وده أهم حاجة.'); }
+  else if (goals.length) {
+    const own = e => e.i != null && cmEvents(m)[e.i].type === 'own_goal' ? '، بس في مرماه!' : '.', g = goals[0];
+    H(`طب نبدأ بأول جون، ${g.player}${g.minute ? ` في الدقيقة ${g.minute}` : ''}${own(g)}`);
+    A(g.assist ? `نص الجون لـ ${g.assist}! التمريرة دي تتدرّس.` : pick(['الجون الأول ده هو اللي فتح الماتش.', 'من هنا الماتش سخن وبقى ليه طعم تاني.']));
+    if (goals.length > 1) { const z = goals[goals.length - 1]; H(`وآخر جون كان من ${z.player}${z.minute ? ` في الدقيقة ${z.minute}` : ''}${own(z)}`); A(pick(['وده اللي قفل الحكاية!', 'لا لا، هنا المدرجات قامت كلها!'])); }
+  }
+  if (reds.length) { H(`وفيه كارت أحمر لـ ${reds[0].player}! ظلمه الحكم ولا إيه؟`); A('مش هتخانق مع الحكم، بس الفريق اللي ينقص لاعب شغله بيبقى الضعف.'); }
+  if (f.penalties && f.penalties.home !== f.penalties.away) { H('وركلات الترجيح قالت كلمتها!'); A(`أعصاب ${f.penalties.home > f.penalties.away ? f.home : f.away} كانت من حديد.`); }
+  if (f.playerOfMatch) { H(`ورجل الماتش ${f.playerOfMatch}. موافق؟`); A('موافق ونص! ده اللي عمل الفرق النهارده.'); }
+  H('خلص وقتنا يا جماعة، نشوفكم في الماتش الجاي!');
+  return out;
+}
+function stGet(t, m) {
+  if (ST.mid !== m.id) ST = { mid: m.id, draft: null, busy: '' };
+  const sg = cmSig(t, m), sv = m.studio && m.studio.sig === sg && Array.isArray(m.studio.d) && m.studio.d.length ? m.studio : null;
+  const dr = stCan() ? ST.draft || (sv ? null : aiCache('st:' + m.id + ':' + sg)) : null;
+  return dr ? { d: dr, ai: true, rec: null, sg } : sv ? { d: sv.d, ai: !!sv.ai, rec: vfParse(sv.url), sg } : { d: stLocal(t, m), ai: false, rec: null, sg };
+}
+function studioView() {
+  const t = T(), m = t && t.matches.find(x => x.id === view.mid);
+  if (!m || !aiDone(m) || !m.homeTeamId || !m.awayTeamId) { view = { name: 'home' }; return homeView(); }
+  const G = stGet(t, m), C = stCan(), w = ST.busy ? 'disabled' : '', side = id => `<div>${teamBadge(teamOf(t, id))}<span>${esc(teamName(t, id))}</span></div>`;
+  const man = (k, n) => `<div class="st-man st-w${k}">${ico(k === 'h' ? 'volume' : 'chart', 30)}<b>${n}</b></div>`;
+  return `${pgTop('ستوديو التحليل', navStack.length ? 'goBackApp()' : `openM('${m.id}')`)}
+    <section class="st-set" id="stSet"><div class="cm-teams">${side(m.homeTeamId)}<b class="cm-score" dir="rtl">${scoreOf(m, 'home')} - ${scoreOf(m, 'away')}</b>${side(m.awayTeamId)}</div>
+      <div class="st-desk">${man('h', 'المذيع')}<div class="cm-eq" aria-hidden="true">${'<i></i>'.repeat(7)}</div>${man('a', 'المحلل')}</div></section>
+    <div class="ch-acts">${C && !G.rec ? (G.ai ? `<button id="stGo" ${w} onclick="stRecord()">${ico('volume', 18)} <span>${ST.busy || 'سجّل الحلقة بصوتين'}</span></button><button class="ghost" ${w} onclick="stWrite()">${ico('refresh', 18)} حوار تاني</button>` : `<button id="stGo" ${w} onclick="stWrite()">${ico('edit', 18)} <span>${ST.busy || 'اكتب الحوار بالـ AI'}</span></button>`)
+      : `<button id="stGo" ${w} onclick="stPlay()">${ico('volume', 18)} <span>${ST.busy || 'شغّل الحلقة'}</span></button>${C ? `<button class="ghost" ${w} onclick="stWrite()">${ico('refresh', 18)} حلقة جديدة</button>` : ''}`}</div>
+    ${C && !G.rec ? `<p class="muted ch-note">${G.ai ? 'راجع الحوار الأول. التسجيل بياخد حوالي دقيقتين، وبيتحفظ مرة واحدة ويسمعه كل الزوار.' : 'ده حوار جاهز سريع. خلّي الـ AI يكتب حوار أحلى، وبعدها سجّله بصوتين مصريين.'}</p>` : ''}
+    <div class="st-chat">${G.d.map(l => `<div class="st-l st-w${l.s}"><small>${l.s === 'h' ? 'المذيع' : 'المحلل'}</small><p>${esc(l.x)}</p></div>`).join('')}</div>${aiTag(G.ai)}`;
+}
+const stSay = s => { ST.busy = s; const b = $('#stGo span'); if (b && s) b.textContent = s; };
+async function stWrite() {
+  const t = T(), m = t && t.matches.find(x => x.id === view.mid);
+  if (!m || !stCan() || ST.busy) return;
+  chStop();
+  const { sg } = stGet(t, m), me = ST;
+  ST.busy = 'بيكتب الحوار...'; render();
+  const o = await aiJSON(`انت كاتب برنامج استوديو تحليلي مصري خفيف الدم بعد ماتشات الكورة. ${AI_RULES}
+اكتب حوار بين اتنين: "h" المذيع، سريع ومشاغب وبيستفز المحلل بالأسئلة، و"a" المحلل، كابتن قديم واثق من نفسه وبيرد بإفيه وبعدين يقول رأيه. يختلفوا مرة على حاجة حصلت في الماتش ويتصالحوا في الآخر.
+من 8 لـ 10 جمل بالدور، أولهم المذيع بيرحب باسم البطولة والفريقين، وآخرهم المذيع بيختم. كل جملة أقل من 22 كلمة. الكلام هيتسجل بصوت، فاكتب من غير رموز ولا أقواس ولا وصف للحركات.
+اتكلم عن النتيجة والأهداف ورجل الماتش من البيانات بس. متوصفش طريقة لعب أو لقطة مش مكتوبة، وممنوع التقليل من أي لاعب أو من الحكم.
+رجّع JSON بالشكل ده: {"turns":[{"s":"h","x":"الجملة"}]}
+البيانات: ${JSON.stringify(cmFacts(t, m))}`);
+  me.busy = '';
+  const L = (o && Array.isArray(o.turns) ? o.turns : []).map(x => ({ s: x && x.s === 'h' ? 'h' : 'a', x: aiTxt(x && x.x, 220) })).filter(x => x.x).slice(0, 12);
+  if (L.length >= 5 && L.some(x => x.s === 'h') && L.some(x => x.s === 'a')) { me.draft = L; aiCache('st:' + m.id + ':' + sg, L); }
+  else aiFail('الـ AI مش بيرد دلوقتي، جرب كمان شوية');
+  if (view.name === 'studio') render();
+}
+async function stRecord() {
+  const t = T(), m = t && t.matches.find(x => x.id === view.mid), tid = t && t.id;
+  if (!m || !stCan() || ST.busy) return;
+  chStop();
+  const { d, ai, sg } = stGet(t, m), me = ST;
+  ST.busy = 'بيسجّل الحلقة...'; render();
+  const say = s => { me.busy = s; if (ST === me) stSay(s); };
+  const wav = await aiSpeak(d.map(l => ({ text: l.x, speechMetadata: l.s === 'h' ? { speaker: 'Host', style: 'energetic Egyptian Arabic sports TV host, Cairene accent, fast and playful' } : { speaker: 'Analyst', style: 'confident veteran football pundit, Egyptian Arabic Cairene accent, witty and warm' } })), ST_VOICE, '', 150000);
+  if (!wav) aiFail('الصوت المصري مش بيرد دلوقتي، جرب كمان شوية');
+  else {
+    const o = await vfUpload(wav, 15, x => say(`بيحفظ الصوت ${x}%`)), t2 = db.tournaments.find(x => x.id === tid), m2 = t2 && t2.matches.find(x => x.id === m.id);
+    if (o && m2 && cmSig(t2, m2) === sg) {
+      const old = m2.studio && vfParse(m2.studio.url);
+      m2.studio = { sig: sg, d, ai: !!ai, url: `vf:${o.id}:${o.n}:${o.mime}`, at: Date.now() };
+      me.draft = null; save(); notify('الحلقة اتسجلت، شغّلها', 'ok');
+      if (old && old.id !== o.id && fdb && isSuper()) for (let i = 0; i < old.n; i++) fdb.collection('images').doc(`hbv_${old.id}_${i}`).delete().catch(() => {});
+    } else if (o) notify('أحداث الماتش اتغيرت وقت التسجيل، سجّل تاني');
+  }
+  me.busy = '';
+  if (view.name === 'studio') render();
+}
+// نغمة افتتاح قصيرة متولّدة في الجهاز
+function stJingle(ac, at) {
+  [392, 523, 659, 784].forEach((f, i) => { const o = ac.createOscillator(), g = ac.createGain(), s = at + i * 0.14; o.type = 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(0, s); g.gain.linearRampToValueAtTime(0.18, s + 0.02); g.gain.exponentialRampToValueAtTime(0.001, s + (i === 3 ? 0.7 : 0.22)); o.connect(g); g.connect(ac.destination); o.start(s); o.stop(s + 0.8); });
+}
+async function stPlay() {
+  const t = T(), m = t && t.matches.find(x => x.id === view.mid);
+  if (!m || ST.busy) return;
+  if (CH_AC || CH_CROWD) return chStop();
+  chStop();
+  const tok = CH_TOK, { d, rec } = stGet(t, m);
+  let ac = null, iv = 0;
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; ac = CH_AC = new (window.AudioContext || window.webkitAudioContext)(); ac.resume().catch(() => {}); } catch (e) {}
+  try { speechSynthesis.getVoices(); } catch (e) {}
+  const mark = i => { const b = $('#stSet'); if (!b) return; b.classList.toggle('talk', i >= 0); ['h', 'a'].forEach(s => b.classList.toggle('on-' + s, i >= 0 && d[i].s === s)); document.querySelectorAll('.st-l').forEach((x, j) => { const on = j === i; if (on && !x.classList.contains('on')) x.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); x.classList.toggle('on', on); }); };
+  const btn = s => { const b = $('#stGo span'); if (b) b.textContent = s; };
+  CH_CROWD = { roar() {}, stop() { clearInterval(iv); mark(-1); btn('شغّل الحلقة'); } };
+  if (rec && ac) {
+    btn('بيحمّل...');
+    try {
+      const src = await vfLoad(rec, x => { if (tok === CH_TOK) btn(`بيحمّل ${x}%`); });
+      if (tok !== CH_TOK) return;
+      const buf = await ac.decodeAudioData(await (await fetch(src)).arrayBuffer());
+      if (tok !== CH_TOK) return;
+      if (ac.state !== 'running') await Promise.race([ac.resume(), new Promise(z => setTimeout(z, 800))]);
+      if (tok !== CH_TOK) return;
+      const at = ac.currentTime + 1.1, s = ac.createBufferSource(), sum = d.reduce((n, l) => n + l.x.length + 6, 0), ends = []; let k = 0;
+      d.forEach(l => { k += l.x.length + 6; ends.push(k / sum * buf.duration); }); // الجملة اللي شغالة بالتقريب من طول الكلام
+      stJingle(ac, ac.currentTime + 0.1);
+      s.buffer = buf; s.connect(ac.destination); s.start(at); s.onended = () => { if (tok === CH_TOK) chStop(); };
+      btn('وقّف');
+      iv = setInterval(() => { const z = ac.currentTime - at; if (z >= 0) mark(Math.min(d.length - 1, ends.findIndex(e => z < e) < 0 ? d.length - 1 : ends.findIndex(e => z < e))); }, 150);
+      return;
+    } catch (e) { console.warn('studio', aiWhy(e)); if (tok !== CH_TOK) return; }
+  }
+  const voice = cmVoice();
+  if (!voice) { chStop(); return notify('جهازك مفيهوش صوت عربي، بس تقدر تقرا الحوار'); }
+  btn('وقّف');
+  for (let i = 0; i < d.length; i++) { if (tok !== CH_TOK) return; mark(i); await cmSay(d[i].x, voice, false, d[i].s === 'h' ? 1.25 : 0.75); }
+  if (tok === CH_TOK) chStop();
 }
 
 /* ---------- كشّاف المواهب ---------- */
@@ -6325,7 +6555,8 @@ function aiWav(d) {
 }
 // بيرجع ملف صوت أو null، والسبب في AI_ERR
 // text بيتنطق حرف بحرف، والأسلوب بيروح في خانة لوحده عشان مايتنطقش
-async function aiSpeak(text, voice, style) {
+// text ممكن يكون حوار: [{text, speechMetadata: {speaker, style}}]
+async function aiSpeak(text, voice, style, ms = 60000) {
   if (!AI_ON()) return null;
   AI_ERR = '';
   let why = '';
@@ -6333,7 +6564,7 @@ async function aiSpeak(text, voice, style) {
     let k;
     try {
       const M = await aiInit();
-      const got = await Promise.race([M.tts(i, voice).generateContent([{ text, speechMetadata: { style } }], { timeout: 60000 }), new Promise((_, no) => { k = setTimeout(() => no(new Error('الرد اتأخر')), 60000); })]);
+      const got = await Promise.race([M.tts(i, voice).generateContent(Array.isArray(text) ? text : [{ text, speechMetadata: { style } }], { timeout: ms }), new Promise((_, no) => { k = setTimeout(() => no(new Error('الرد اتأخر')), ms); })]);
       const a = (got.response.inlineDataParts() || []).find(x => x.inlineData && x.inlineData.data);
       if (!a) throw new Error('رجع من غير صوت');
       return aiWav(a.inlineData);
@@ -9260,6 +9491,7 @@ function playerView() {
     <div class="player-cover-info">
       <h1>${esc(p.name)}</h1>
       <div class="player-role"><i></i>${esc(POS[p.position] || 'لاعب')}</div>
+      ${p.nick && p.nick.n ? `<div class="nk-pill" role="button" tabindex="0" onclick="view={name:'nick',tid:'${t.id}',pid:'${p.id}'};render()">${ico('crown', 15)}<span>${esc(p.nick.n)}</span></div>` : ''}
       <div class="player-club" onclick="openTeam('${tm.id}')">${teamBadge(tm)}<span>${esc(tm.name || '—')}</span></div>
       ${p.shirt ? `<div class="player-club"><span class="pc-num">${esc(p.shirt)}</span><span>رقم القميص</span></div>` : ''}
       <div class="player-rating"><strong>${rt != null ? (rt / 2).toFixed(1) : '0.0'}</strong><span>التقييم العام</span><div>${[1,2,3,4,5].map(n => `<i class="${avgRating(t, p.id).avg != null && n <= Math.round(avgRating(t, p.id).avg / 2) ? 'filled' : ''}">★</i>`).join('')}</div></div>
@@ -9270,7 +9502,7 @@ function playerView() {
     <div><span>${ico('boot', 24)}</span><b>${st.assists}</b><small>صناعة أهداف</small></div>
     <div><span>${ico('shirt', 24)}</span><b>${apps}</b><small>مشاركة</small></div>
   </div>
-  <div class="ai-row">${prBtn(t, p)}</div>
+  <div class="ai-row">${prBtn(t, p)}${nkBtn(t, p)}</div>
   <div class="card player-performance"><h3>مؤشرات الأداء</h3>
     <div class="pf-grid">
       <div class="pf-ring" style="--p:${ringPct}"><b>${ringPct}%</b><small>معدل الأداء</small></div>
