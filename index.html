@@ -3920,10 +3920,11 @@ function delNews(teamId, nid) {
 }
 
 /* ================= Actions: videos & awards ================= */
-const CLIP_MAX_MB = 25, CLIP_MAX_SEC = 180;
+const CLIP_MAX_MB = 25, CLIP_MAX_SEC = 180, CLIP_BPS = 2.5e6;
 // فيديو الموبايل بيبقى حجمه كبير حتى لو ثواني (4K)، وصيغة الآيفون MOV ممكن متشتغلش على أندرويد. الاتنين بيتصغّروا قبل الرفع
-const vfHeavy = f => f.size > CLIP_MAX_MB * 1048576 || /quicktime/i.test(f.type || '') || /\.mov$/i.test(f.name || '');
-const vfInfo = f => `${f.name.slice(0, 24)} · ${(f.size / 1048576).toFixed(1)} ميجا${f.size > CLIP_MAX_MB * 1048576 ? ' (هيتصغّر لوحده)' : ''}`;
+// وأي فيديو فوق 3 ميجا بيتشاف: لو التصغير هيوفر كتير بيتصغّر، عشان الرفع والمشاهدة يبقوا أسرع
+const vfHeavy = f => f.size > 3 * 1048576 || /quicktime/i.test(f.type || '') || /\.mov$/i.test(f.name || '');
+const vfInfo = f => `${f.name.slice(0, 24)} · ${(f.size / 1048576).toFixed(1)} ميجا${f.size > 3 * 1048576 ? ' (هيتصغّر لوحده)' : ''}`;
 // بيشغّل الفيديو في الخلفية ويسجله من جديد بمقاس 720p. لازم يتنادى على طول من ضغطة الزرار عشان الآيفون يسمح بالصوت
 async function vfShrink(f, onProg) {
   const url = URL.createObjectURL(f), v = document.createElement('video');
@@ -3944,6 +3945,8 @@ async function vfShrink(f, onProg) {
     const dur = v.duration;
     if (isFinite(dur) && dur > CLIP_MAX_SEC) throw new Error('long');
     if (!v.videoWidth) throw new Error('read');
+    const mov = /quicktime/i.test(f.type || '') || /\.mov$/i.test(f.name || '');
+    if (!mov && f.size <= CLIP_MAX_MB * 1048576 && isFinite(dur) && f.size < dur * (CLIP_BPS + 128e3) / 8 * 1.6) throw new Error('skip'); // أصلاً خفيف
     if (v.currentTime > 0) { const s = on('seeked'); v.currentTime = 0; await wait(10000, s, 'read'); }
     try { if (navigator.wakeLock) wl = await wait(1500, navigator.wakeLock.request('screen'), ''); } catch (e) {}
     const k = Math.min(1, 1280 / Math.max(v.videoWidth, v.videoHeight)), c = document.createElement('canvas');
@@ -3954,7 +3957,7 @@ async function vfShrink(f, onProg) {
     const mime = ['video/mp4;codecs=avc1.42E01F,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp8,opus', 'video/webm'].find(m => MediaRecorder.isTypeSupported(m));
     if (!mime) throw new Error('support');
     const secs = isFinite(dur) && dur > 0 ? dur : CLIP_MAX_SEC, parts = [];
-    rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: Math.round(Math.min(5e6, (CLIP_MAX_MB * 0.75 * 8388608) / secs - 128e3)), audioBitsPerSecond: 128e3 });
+    rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: Math.round(Math.min(CLIP_BPS, (CLIP_MAX_MB * 0.75 * 8388608) / secs - 128e3)), audioBitsPerSecond: 128e3 });
     rec.ondataavailable = e => { if (e.data && e.data.size) parts.push(e.data); };
     const stopped = new Promise((ok, no) => { rec.onstop = ok; rec.onerror = () => no(new Error('record')); });
     const draw = () => { if (!alive) return; x.drawImage(v, 0, 0, c.width, c.height); if (onProg) onProg(Math.min(99, Math.round(v.currentTime / secs * 100))); requestAnimationFrame(draw); };
@@ -3973,13 +3976,15 @@ async function vfShrink(f, onProg) {
 }
 // بيرجع الفيديو الجاهز للرفع، أو null بعد ما يقول السبب
 async function vfReady(f, say) {
+  if (f.amReady) return f.amReady; // اتصغّر قبل كده والرفع هو اللي وقف
   if (!vfHeavy(f)) return f;
   const fits = f.size <= CLIP_MAX_MB * 1048576;
   try {
     const r = await vfShrink(f, x => say(`بنصغّر الفيديو ${x}%`));
     if (r.file.size > CLIP_MAX_MB * 1048576) throw new Error('record');
     if (!r.sound) { if (fits) return f; notify('الفيديو اتصغّر، بس الصوت ما اتسجلش'); }
-    return r.file;
+    if (fits && r.file.size >= f.size && !/quicktime|\.mov$/i.test(f.type + f.name)) return f;
+    return f.amReady = r.file;
   } catch (e) {
     if (fits) return f;
     const why = { long: `الفيديو أطول من ${CLIP_MAX_SEC / 60} دقايق، قصّره الأول`, read: 'الموبايل مقدرش يقرا الفيديو ده، جرب فيديو تاني', support: 'المتصفح ده مش بيعرف يصغّر الفيديو، جرب من Safari أو Chrome محدّث' }[e && e.message];
@@ -6574,6 +6579,49 @@ function setHomeLink() {
 }
 const readAsDataURL = f => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(f); });
 // رفع فيديو من الجهاز: بيتقسم أجزاء (كل جزء أقل من 1 ميجا) في images/hbv_<id>_<i>، ويتحفظ على الجهاز كمان
+// بيبعت جزء واحد على Firestore مباشرة: أسرع من المكتبة وبيقول اترفع كام بالظبط. لو النت وقف 25 ثانية بيعيد
+const VF_API = 'https://firestore.googleapis.com/v1/', VF_DONE = {};
+function vfSend(name, d, token, prog) {
+  return new Promise((ok, no) => {
+    const x = new XMLHttpRequest();
+    let k, last = -1;
+    const beat = () => { clearTimeout(k); k = setTimeout(() => x.abort(), 25000); }, fail = (m, code) => { clearTimeout(k); no(Object.assign(new Error(m), { code })); };
+    x.open('POST', `${VF_API}projects/${FIREBASE_CONFIG.projectId}/databases/(default)/documents:commit`);
+    x.setRequestHeader('Content-Type', 'text/plain');
+    x.setRequestHeader('Authorization', 'Bearer ' + token);
+    x.upload.onprogress = e => { if (e.loaded !== last) { last = e.loaded; beat(); prog(e.loaded / (e.total || 1)); } };
+    x.onload = () => { if (x.status === 200) { clearTimeout(k); ok(); } else fail(x.status === 403 ? 'حسابك مالوش صلاحية رفع' : 'السيرفر رد بـ ' + x.status, x.status); };
+    x.onerror = () => fail('النت قطع'); x.onabort = () => fail('النت بطيء جدًا');
+    beat();
+    x.send(JSON.stringify({ writes: [{ update: { name: `projects/${FIREBASE_CONFIG.projectId}/databases/(default)/documents/images/${name}`, fields: { d: { stringValue: d }, at: { integerValue: String(Date.now()) } } } }] }));
+  });
+}
+// 3 أجزاء مع بعض، وكل جزء ليه 4 محاولات، واللي اترفع مش بيترفع تاني لو المستخدم حاول من جديد
+async function vfPush(id, parts, prog) {
+  const got = parts.map(() => 0), total = parts.reduce((s, x) => s + x.length, 0), done = VF_DONE[id] = VF_DONE[id] || new Set();
+  const show = () => prog(Math.min(99, Math.round(parts.reduce((s, x, i) => s + x.length * got[i], 0) / total * 100)));
+  let next = 0, dead = null;
+  const work = async () => {
+    while (next < parts.length && !dead) {
+      const i = next++;
+      for (let go = 1; !done.has(i); go++) {
+        try {
+          await vfSend(`hbv_${id}_${i}`, parts[i], await fauth.currentUser.getIdToken(go > 1), p => { got[i] = p; show(); });
+          done.add(i);
+        } catch (e) {
+          got[i] = 0;
+          if (dead || go >= 4 || e.code === 403 || e.code === 400) { dead = dead || e; return; }
+          await new Promise(z => setTimeout(z, go * 1500));
+          if (dead) return;
+        }
+      }
+      got[i] = 1; show();
+    }
+  };
+  show();
+  await Promise.all([work(), work(), work()]);
+  if (dead) throw dead;
+}
 async function vfUpload(f, maxMb, onProg) {
   if (f.size > maxMb * 1024 * 1024) { notify(`الفيديو أكبر من ${maxMb} ميجا. قصّره أو صغّر جودته، أو ارفعه على يوتيوب وحط الرابط`); return null; }
   let data;
@@ -6586,10 +6634,9 @@ async function vfUpload(f, maxMb, onProg) {
   idbPut('hbv_' + id, { mime, b64 });
   if (CLOUD_ON && fdb) {
     try {
-      for (let i = 0; i < n; i++) {
-        (onProg || (x => notify(`جاري رفع الفيديو ${x}%`)))(Math.round(i / n * 100));
-        await fdb.collection('images').doc(`hbv_${id}_${i}`).set({ d: b64.slice(i * HB_CHUNK, (i + 1) * HB_CHUNK), at: Date.now() });
-      }
+      let said = -10;
+      const prog = onProg || (x => { if (x - said >= 10) { said = x; notify(`جاري رفع الفيديو ${x}%`); } });
+      await vfPush(id, Array.from({ length: n }, (_, i) => b64.slice(i * HB_CHUNK, (i + 1) * HB_CHUNK)), prog);
     } catch (e) { notify('الفيديو ما اترفعش: ' + e.message); return null; }
   }
   return { id, n, mime };
