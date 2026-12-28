@@ -1928,6 +1928,7 @@ button.lg-ic{background:none!important;border:0!important;padding:4px!important;
 .mgr .mgr-go{width:calc(100% - 24px);margin:12px}.pcx-b{flex-wrap:wrap}.pcx-b .pcx-all{flex:1 1 100%}.pt-go{display:flex!important;width:100%;align-items:center;justify-content:center;gap:7px;margin:0 0 12px}
 .ptx h3{margin:0;font-size:20px;font-weight:900}.ptx .pt-st{margin:0;color:#c3c5cf;font-size:13px;text-align:center}.pt-bar{width:100%;max-width:460px;height:6px;border-radius:6px;background:#23262f;overflow:hidden;flex:none}.pt-bar i{display:block;height:100%;width:0;background:#ff3656;transition:width .2s}
 .pt-g{flex:1;min-height:0;width:100%;max-width:760px;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px;align-content:start;grid-auto-rows:max-content}.pt-g button{height:auto!important;max-height:none!important;overflow:visible!important;display:flex!important;flex-direction:column;gap:6px;margin:0;padding:6px;min-width:0;min-height:0}.pt-g img{flex:none;width:100%;height:auto;aspect-ratio:390/763;object-fit:cover;object-position:top;border-radius:9px;display:block}.pt-g span{width:100%;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ch-note{text-align:center;font-size:12.5px;margin:10px 0 0}
 /* قوالب الحركة */
 .mo{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;container-type:size;contain:strict}
 .mo *{position:absolute;display:block}
@@ -5154,6 +5155,8 @@ function lyStop() {
 const AI_SITE_KEY = '6Lezx1EuAAAAAG3JHfq7iUN0N4maNhFcfsAXiP94';
 const AI_SDK = 'https://www.gstatic.com/firebasejs/13.5.1/';
 const AI_MODELS = ['gemini-3.8-flash', 'gemini-3.5-flash-lite'];
+// صوت بلهجة مصرية. الموديل التاني احتياطي ومن غير تحديد لغة، بيعرفها من النص
+const AI_TTS = ['gemini-3.8-flash-tts', 'gemini-3.8-flash-lite-tts'];
 const AI_ON = () => CLOUD_ON && !!AI_SITE_KEY;
 let aiBoot = null, aiCheck = null, AI_ERR = '';
 // سبب آخر فشل، بيظهر للمدير بس. من غير لينكات ولا مفاتيح
@@ -5168,7 +5171,8 @@ function aiInit() {
       const ai = G.getAI(app, { backend: new G.GoogleAIBackend() });
       const mk = (model, cfg) => G.getGenerativeModel(ai, { model, generationConfig: { responseMimeType: 'application/json', ...cfg } });
       // الكتابة بتفكير قليل عشان الرد يبقى سريع، والفيديو بالتفكير العادي عشان الحكم يبقى أدق
-      return { text: [mk(AI_MODELS[0], { thinkingConfig: { thinkingLevel: 'LOW' } }), mk(AI_MODELS[1])], media: [mk(AI_MODELS[0]), mk(AI_MODELS[1])] };
+      const tts = (i, voiceName) => G.getGenerativeModel(ai, { model: AI_TTS[i], generationConfig: { responseModalities: ['AUDIO'], speechConfig: { ...(i ? {} : { languageCode: 'ar-EG' }), voiceConfig: { prebuiltVoiceConfig: { voiceName } } } } });
+      return { tts, text: [mk(AI_MODELS[0], { thinkingConfig: { thinkingLevel: 'LOW' } }), mk(AI_MODELS[1])], media: [mk(AI_MODELS[0]), mk(AI_MODELS[1])] };
     });
     aiBoot.catch(() => { aiBoot = null; });
   }
@@ -6003,38 +6007,79 @@ ${rules ? `قوانين البطولة دي من المدير، وبتتقدم �
   if (!me.res && VR === me) aiFail('حكم الفيديو مش بيرد دلوقتي، جرب كمان شوية');
 }
 
+// الصوت بيرجع WAV جاهز أو PCM خام، والخام بنحطله عنوان WAV
+function aiWav(d) {
+  const bin = atob(d.data), n = bin.length, u = new Uint8Array(n + 44);
+  for (let i = 0; i < n; i++) u[i + 44] = bin.charCodeAt(i);
+  if (bin.slice(0, 4) === 'RIFF') return new Blob([u.subarray(44)], { type: 'audio/wav' });
+  if (!/l16|pcm/i.test(d.mimeType || '')) return new Blob([u.subarray(44)], { type: (d.mimeType || 'audio/wav').split(';')[0] });
+  const rate = +((/rate=(\d+)/.exec(d.mimeType) || [])[1] || 24000), v = new DataView(u.buffer), s = (o, x) => { for (let i = 0; i < 4; i++) u[o + i] = x.charCodeAt(i); };
+  s(0, 'RIFF'); v.setUint32(4, 36 + n, true); s(8, 'WAVE'); s(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); s(36, 'data'); v.setUint32(40, n, true);
+  return new Blob([u], { type: 'audio/wav' });
+}
+// بيرجع ملف صوت أو null، والسبب في AI_ERR
+async function aiSpeak(text, voice) {
+  if (!AI_ON()) return null;
+  AI_ERR = '';
+  let why = '';
+  for (let i = 0; i < AI_TTS.length; i++) {
+    let k;
+    try {
+      const M = await aiInit();
+      const got = await Promise.race([M.tts(i, voice).generateContent(text, { timeout: 60000 }), new Promise((_, no) => { k = setTimeout(() => no(new Error('الرد اتأخر')), 60000); })]);
+      const a = (got.response.inlineDataParts() || []).find(x => x.inlineData && x.inlineData.data);
+      if (!a) throw new Error('رجع من غير صوت');
+      return aiWav(a.inlineData);
+    } catch (e) { console.warn('TTS', aiWhy(e)); why = why || aiWhy(e); } finally { clearTimeout(k); }
+  }
+  if (/app ?check|401/i.test(why) && aiCheck) why = await aiCheck().then(() => why, x => 'App Check: ' + aiWhy(x));
+  AI_ERR = why;
+  return null;
+}
+
 /* ---------- نشيد الفريق ---------- */
-let CH = { key: '', i: 0, ai: null, busy: false }, CH_TOK = 0, CH_CROWD = null;
+let CH = { key: '', i: 0, ai: null, busy: false, mine: false, rec: '' }, CH_TOK = 0, CH_CROWD = null, CH_AC = null;
+const CH_VOICES = ['Fenrir', 'Puck', 'Kore'];
 function chStar(t, tid) { return Object.values(mgPoints(t, t.matches.filter(aiDone))).filter(x => x.p.teamId === tid && x.s > 0).sort((a, b) => b.s - a.s)[0] || null; }
+// هتافات جاهزة بالعامية
 function chLocal(name, star, i) {
-  const p = (a, b) => star ? [a.replace('*', star), b] : [];
+  const p = (a, b) => star ? [a.replace('*', star), b] : [], end = `${name}! ${name}! ${name}!`, call = name.replace(/^ال(?=\S{2})/, '');
   return [
-    [`يا ${name} يا كبير`, 'جمهورك وراك كتير', 'كل الملاعب تشهد ليك', 'والكاس بيستنى إيديك', ...p('* نازل الميدان', 'والمدرج كله أمان'), `${name}! ${name}! ${name}!`],
-    [`قوم يا ${name} قوم`, 'ده يومك النهارده يوم', 'من أول لمسة للصفارة', 'لعبك فن وشطارة', ...p('يلا يا * ورّينا', 'الهدف الجاي لينا'), `${name}! ${name}! ${name}!`],
-    ['سامعين صوتنا من بعيد', `${name} راجع من جديد`, 'بالعزم وبالإصرار', 'هنكمل المشوار', ...p('العب يا * يا فنان', 'ولّع المدرج كمان'), `${name}! ${name}! ${name}!`]
-  ][i % 3];
+    [`${name} جه يا جدعان`, 'وسّعوا السكة كمان', 'الكورة بتجري ورانا', 'والفرحة دايمًا معانا', ...p('يا * يا معلّم', 'سيب رجلك تتكلم'), end],
+    [`يلا يا ${call} يلا`, 'عايزين نلمّ الغلّة', 'إحنا جايين ومش ماشيين', 'غير لما نروّح كسبانين', ...p('يا * يا واد يا جامد', 'ده المدرج مش هامد'), end],
+    ['قوم اقف وسقّف بإيدك', `يا ${call} النهارده عيدك`, 'صوتنا واصل آخر الشارع', 'وفريقنا لعّيب وبارع', ...p('حطها يا * في الشبكة', 'عايزين نروّح في ضحكة'), end],
+    ['سيبنا الشغل وسيبنا البيت', `وعشان ${name} أنا جيت`, 'هنغني لحد ما نتعب', 'بس إنت انزل والعب', ...p('* لما الكورة تجيله', 'الملعب كله يغنيله'), end]
+  ][i % 4];
 }
 function chGet(t, tm) {
-  const st = chStar(t, tm.id), key = 'ch:' + tm.id + ':' + aiHash(tm.name + (st ? st.p.id : ''));
-  if (CH.key !== key) CH = { key, i: 0, ai: aiCache(key), busy: false };
-  return { st, lines: CH.ai || chLocal(tm.name, st && st.p.name, CH.i) };
+  const st = chStar(t, tm.id), key = 'ch2:' + tm.id + ':' + aiHash(tm.name + (st ? st.p.id : ''));
+  if (CH.key !== key) CH = { key, i: 0, ai: aiCache(key), busy: false, mine: false, rec: '' };
+  // النشيد اللي المنظم سجله هو اللي بيظهر للكل، إلا لو طلب واحد جديد دلوقتي
+  const sv = tm.chant && Array.isArray(tm.chant.lines) && tm.chant.lines.length ? tm.chant : null;
+  const lines = !CH.mine && sv ? sv.lines : CH.ai || chLocal(tm.name, st && st.p.name, CH.i);
+  return { st, lines, ai: !CH.mine && sv ? !!sv.ai : !!CH.ai, rec: sv && lines.join('|') === sv.lines.join('|') ? vfParse(sv.url) : null, vi: sv ? sv.vi || 0 : -1 };
 }
+const chCanRec = () => AI_ON() && can('teams');
 function chantView() {
   const t = T(), tm = t && teamOf(t, view.teamId);
   if (!t || !tm.id) { view = { name: 'home' }; return homeView(); }
-  const { lines } = chGet(t, tm);
+  const { lines, ai, rec } = chGet(t, tm), wait = CH.busy || CH.rec ? 'disabled' : '', make = !rec && chCanRec();
   return `${pgTop('نشيد الفريق', `chStop();openTeam('${tm.id}')`)}
-    <section class="ch-card" style="--tc:${/^#[0-9a-f]{3,8}$/i.test(tm.color || '') ? tm.color : '#c8102e'}">${teamBadge(tm)}<h2>${esc(tm.name)}</h2><div class="ch-lines">${lines.map(l => `<p>${esc(l)}</p>`).join('')}</div>${aiTag(!!CH.ai)}</section>
-    <div class="ch-acts"><button onclick="chPlay()">${ico('volume', 18)} اسمعه</button><button class="ghost" ${CH.busy ? 'disabled' : ''} onclick="chNew()">${ico('refresh', 18)} ${CH.busy ? 'بيكتب...' : 'نشيد تاني'}</button><button class="ghost" onclick="chShare()">${ico('share', 18)} مشاركة</button></div>`;
+    <section class="ch-card" style="--tc:${/^#[0-9a-f]{3,8}$/i.test(tm.color || '') ? tm.color : '#c8102e'}">${teamBadge(tm)}<h2>${esc(tm.name)}</h2><div class="ch-lines">${lines.map(l => `<p>${esc(l)}</p>`).join('')}</div>${aiTag(ai)}</section>
+    <div class="ch-acts"><button id="chGo" ${wait} onclick="chPlay()">${ico('volume', 18)} <span>${CH.rec || (make ? 'سجّله بصوت مصري' : 'اسمعه')}</span></button><button class="ghost" ${wait} onclick="chNew()">${ico('refresh', 18)} ${CH.busy ? 'بيكتب...' : 'نشيد تاني'}</button><button class="ghost" onclick="chShare()">${ico('share', 18)} مشاركة</button>${rec && chCanRec() ? `<button class="ghost" ${wait} onclick="chPlay(true)">${ico('refresh', 18)} سجّله بصوت تاني</button>` : ''}</div>
+    ${make ? '<p class="muted ch-note">التسجيل بياخد أقل من دقيقة، وبيتحفظ مرة واحدة ويسمعه كل الزوار.</p>' : ''}`;
 }
 async function chNew() {
   const t = T(), tm = t && teamOf(t, view.teamId);
-  if (!tm || !tm.id || CH.busy) return;
+  if (!tm || !tm.id || CH.busy || CH.rec) return;
   chStop();
   const { st } = chGet(t, tm), me = CH;
+  me.mine = true;
   if (!AI_ON()) { me.i++; return render(); }
   me.busy = true; render();
   const o = await aiJSON(`انت قائد مدرجات مصري بتألف هتافات. ${AI_RULES} ممنوع أي إهانة أو تهديد للمنافسين. ممنوع تنقل كلمات أغنية أو هتاف موجود.
+الكلام لازم يبقى عامية مصرية شعبي زي كلام الشباب في الشارع والمدرجات، بكلمات زي: يلا، جامد، معلّم، يا جدعان، إحنا، عايزين، النهارده، كده، ولّعها. ممنوع الفصحى خالص، وممنوع كلمات زي: سوف، هيا، نحن، لقد، المجد، العزم، الإصرار، شامخ.
 اكتب هتاف جديد لفريق، كل سطرين ورا بعض على نفس القافية، من 6 لـ 10 سطور، والسطر أقل من 7 كلمات، وسهل يتغنى جماعي.
 رجّع JSON بالشكل ده: {"lines":["سطر"]}
 البيانات: ${JSON.stringify({ team: tm.name, star: st ? st.p.name : null, tournament: t.name })}`);
@@ -6044,18 +6089,72 @@ async function chNew() {
   else { me.ai = null; me.i++; aiFail('الـ AI مش بيرد دلوقتي، فده نشيد جاهز'); }
   if (view.name === 'chant') render();
 }
-async function chPlay() {
-  const t = T(), tm = t && teamOf(t, view.teamId), voice = cmVoice();
-  if (!tm || !tm.id) return;
-  if (!voice) return notify('جهازك مفيهوش صوت عربي');
+async function chPlay(again) {
+  const t = T(), tm = t && teamOf(t, view.teamId);
+  if (!tm || !tm.id || CH.rec) return;
   chStop();
-  const tok = CH_TOK, { lines } = chGet(t, tm);
+  const tok = CH_TOK, me = CH, g = chGet(t, tm), { lines } = g;
+  // الآيفون بيسمح بالصوت بس لو اتفتح جوه اللمسة نفسها
+  let ac = null;
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; ac = CH_AC = new (window.AudioContext || window.webkitAudioContext)(); ac.resume().catch(() => {}); } catch (e) {}
+  try { speechSynthesis.getVoices(); } catch (e) {}
+  const say = s => { me.rec = s; const b = $('#chGo span'); if (b) b.textContent = s; };
+  let src = null;
+  if (g.rec && !again) { say('بيحمّل...'); src = await vfLoad(g.rec); me.rec = ''; }
+  else if (chCanRec()) {
+    say('بيسجّل الصوت...'); render();
+    src = await chRecord(t.id, tm.id, lines, g.ai, (g.vi + 1) % CH_VOICES.length, say);
+    me.rec = '';
+    if (!src) aiFail('الصوت المصري مش بيرد دلوقتي، جرب كمان شوية');
+  }
+  if (view.name === 'chant') render();
+  if (tok !== CH_TOK || view.name !== 'chant') return;
+  if (src && ac && await chMix(ac, src, tok)) return;
+  if (tok !== CH_TOK || again) return;
+  const voice = cmVoice();
+  if (!voice) return notify('جهازك مفيهوش صوت عربي');
   CH_CROWD = cmCrowd(); CH_CROWD.roar();
   for (const l of lines) { if (tok !== CH_TOK) return; await cmSay(l, voice, true); }
   if (tok === CH_TOK) { CH_CROWD.roar(); setTimeout(() => { if (tok === CH_TOK) chStop(); }, 3000); }
 }
+// بيسجل النشيد ويحفظه للكل، وبيرجع لينك الصوت
+async function chRecord(tid, teamId, lines, ai, vi, say) {
+  const wav = await aiSpeak(`Perform this as the lead chanter of a football crowd in a Cairo stadium. Native Egyptian Arabic, everyday Cairene street dialect: pronounce ج as a hard "g" and ق as a glottal stop, never Modern Standard Arabic. Very loud, excited and rhythmic, with a clear beat, a short pause after each line, and a rising shout on the last line. Speak only the lines under "الهتاف".
+
+الهتاف:
+${lines.join('\n')}`, CH_VOICES[vi]);
+  if (!wav) return null;
+  const o = await vfUpload(wav, 10, x => say(`بيحفظ الصوت ${x}%`));
+  if (!o) return URL.createObjectURL(wav);
+  const t = db.tournaments.find(x => x.id === tid), tm = t && t.teams.find(x => x.id === teamId);
+  if (tm) {
+    const old = tm.chant && vfParse(tm.chant.url);
+    tm.chant = { lines: lines.slice(), ai: !!ai, vi, url: `vf:${o.id}:${o.n}:${o.mime}`, at: Date.now() };
+    CH.mine = false; save();
+    if (old && old.id !== o.id && fdb && isSuper()) for (let i = 0; i < old.n; i++) fdb.collection('images').doc(`hbv_${old.id}_${i}`).delete().catch(() => {});
+  }
+  return vfLoad(o);
+}
+// الصوت الأساسي ووراه نسختين أوطى متأخرين سنة، فيبان إن المدرج بيرد معاه
+async function chMix(ac, src, tok) {
+  try {
+    const buf = await ac.decodeAudioData(await (await fetch(src)).arrayBuffer());
+    if (tok !== CH_TOK) return true;
+    if (ac.state !== 'running') await Promise.race([ac.resume(), new Promise(res => setTimeout(res, 800))]);
+    CH_CROWD = cmCrowd(); CH_CROWD.roar();
+    const t0 = ac.currentTime + 0.5;
+    [[1, 0], [0.3, 0.05], [0.22, 0.1]].forEach(([vol, late], i) => {
+      const s = ac.createBufferSource(), g = ac.createGain();
+      s.buffer = buf; g.gain.value = vol; s.connect(g); g.connect(ac.destination);
+      s.start(t0 + late);
+      if (!i) s.onended = () => { if (tok !== CH_TOK) return; if (CH_CROWD) CH_CROWD.roar(); setTimeout(() => { if (tok === CH_TOK) chStop(); }, 3000); };
+    });
+    return true;
+  } catch (e) { console.warn('chant', aiWhy(e)); return false; }
+}
 function chStop() {
   CH_TOK++;
+  if (CH_AC) { CH_AC.close().catch(() => {}); CH_AC = null; }
   if (!CH_CROWD) return;
   CH_CROWD.stop(); CH_CROWD = null;
   try { speechSynthesis.cancel(); } catch (e) {}
