@@ -6324,7 +6324,8 @@ function aiWav(d) {
   return new Blob([u], { type: 'audio/wav' });
 }
 // بيرجع ملف صوت أو null، والسبب في AI_ERR
-async function aiSpeak(text, voice) {
+// text بيتنطق حرف بحرف، والأسلوب بيروح في خانة لوحده عشان مايتنطقش
+async function aiSpeak(text, voice, style) {
   if (!AI_ON()) return null;
   AI_ERR = '';
   let why = '';
@@ -6332,7 +6333,7 @@ async function aiSpeak(text, voice) {
     let k;
     try {
       const M = await aiInit();
-      const got = await Promise.race([M.tts(i, voice).generateContent(text, { timeout: 60000 }), new Promise((_, no) => { k = setTimeout(() => no(new Error('الرد اتأخر')), 60000); })]);
+      const got = await Promise.race([M.tts(i, voice).generateContent([{ text, speechMetadata: { style } }], { timeout: 60000 }), new Promise((_, no) => { k = setTimeout(() => no(new Error('الرد اتأخر')), 60000); })]);
       const a = (got.response.inlineDataParts() || []).find(x => x.inlineData && x.inlineData.data);
       if (!a) throw new Error('رجع من غير صوت');
       return aiWav(a.inlineData);
@@ -6351,17 +6352,20 @@ function chStar(t, tid) { return Object.values(mgPoints(t, t.matches.filter(aiDo
 function chLocal(name, star, i) {
   const p = (a, b) => star ? [a.replace('*', star), b] : [], end = `${name}! ${name}! ${name}!`, call = name.replace(/^ال(?=\S{2})/, '');
   return [
-    [`${name} جه يا جدعان`, 'وسّعوا السكة كمان', 'الكورة بتجري ورانا', 'والفرحة دايمًا معانا', ...p('يا * يا معلّم', 'سيب رجلك تتكلم'), end],
-    [`يلا يا ${call} يلا`, 'عايزين نلمّ الغلّة', 'إحنا جايين ومش ماشيين', 'غير لما نروّح كسبانين', ...p('يا * يا واد يا جامد', 'ده المدرج مش هامد'), end],
-    ['قوم اقف وسقّف بإيدك', `يا ${call} النهارده عيدك`, 'صوتنا واصل آخر الشارع', 'وفريقنا لعّيب وبارع', ...p('حطها يا * في الشبكة', 'عايزين نروّح في ضحكة'), end],
-    ['سيبنا الشغل وسيبنا البيت', `وعشان ${name} أنا جيت`, 'هنغني لحد ما نتعب', 'بس إنت انزل والعب', ...p('* لما الكورة تجيله', 'الملعب كله يغنيله'), end]
+    [`${name} نزل الميدان`, 'سقّفوا له يا جدعان', 'الكورة في رجله بتغني', 'والجون قرّب استنّي', ...p('يا * يا معلّم', 'سيب رجلك تتكلم'), end],
+    [`يلا يا ${call} يلا`, 'شوطة في الجون وتتحلّى', 'إحنا لعّيبة وجامدين', 'وفي كل ماتش كسبانين', ...p('يا * يا واد يا جامد', 'ده المدرج مش هامد'), end],
+    ['قوم اقف وسقّف بإيدك', `يا ${call} الماتش ده عيدك`, 'باصي وشوط من بعيد', 'والجون ييجي أكيد', ...p('حطها يا * في الشبكة', 'وخلّي المدرج في ضحكة'), end],
+    ['من الصفارة للصفارة', `${name} لعب وشطارة`, 'دفاعنا واقف زي السور', 'والكاس علينا بيدور', ...p('* لما الكورة تجيله', 'الملعب كله يغنيله'), end]
   ][i % 4];
 }
+// أي كلام بره الكورة بيترفض، حتى لو الـ AI كتبه
+const CH_BAD = /(^|[^\u0621-\u064a])[وفبل]?(ال|لل)?(نيل|ترع[ةه]|بحر|مركب|حت[ةه]|حار[ةه]|شارع|بيت|بيوت|شغل|قهو[ةه]|شاي|فول|طعمي[ةه]|كشري|هرم|اهرام|أهرام|مصر|فلوس|فرح|عروس[ةه]|سم[اأ]|قمر|غيط)(نا|ك|ه|ي)?(?![\u0621-\u064a])/;
 function chGet(t, tm) {
-  const st = chStar(t, tm.id), key = 'ch2:' + tm.id + ':' + aiHash(tm.name + (st ? st.p.id : ''));
+  const st = chStar(t, tm.id), key = 'ch3:' + tm.id + ':' + aiHash(tm.name + (st ? st.p.id : ''));
   if (CH.key !== key) CH = { key, i: 0, ai: aiCache(key), busy: false, mine: false, rec: '' };
   // النشيد اللي المنظم سجله هو اللي بيظهر للكل، إلا لو طلب واحد جديد دلوقتي
-  const sv = tm.chant && Array.isArray(tm.chant.lines) && tm.chant.lines.length ? tm.chant : null;
+  // v 2: التسجيلات اللي قبل كده كانت بتنطق التعليمات بالإنجليزي
+  const sv = tm.chant && tm.chant.v === 2 && Array.isArray(tm.chant.lines) && tm.chant.lines.length ? tm.chant : null;
   const lines = !CH.mine && sv ? sv.lines : CH.ai || chLocal(tm.name, st && st.p.name, CH.i);
   return { st, lines, ai: !CH.mine && sv ? !!sv.ai : !!CH.ai, rec: sv && lines.join('|') === sv.lines.join('|') ? vfParse(sv.url) : null, vi: sv ? sv.vi || 0 : -1 };
 }
@@ -6383,13 +6387,18 @@ async function chNew() {
   me.mine = true;
   if (!AI_ON()) { me.i++; return render(); }
   me.busy = true; render();
-  const o = await aiJSON(`انت قائد مدرجات مصري بتألف هتافات. ${AI_RULES} ممنوع أي إهانة أو تهديد للمنافسين. ممنوع تنقل كلمات أغنية أو هتاف موجود.
-الكلام لازم يبقى عامية مصرية شعبي زي كلام الشباب في الشارع والمدرجات، بكلمات زي: يلا، جامد، معلّم، يا جدعان، إحنا، عايزين، النهارده، كده، ولّعها. ممنوع الفصحى خالص، وممنوع كلمات زي: سوف، هيا، نحن، لقد، المجد، العزم، الإصرار، شامخ.
-اكتب هتاف جديد لفريق، كل سطرين ورا بعض على نفس القافية، من 6 لـ 10 سطور، والسطر أقل من 7 كلمات، وسهل يتغنى جماعي.
+  const ask = more => aiJSON(`انت قائد مدرجات كورة مصري بتألف هتافات تشجيع لفريق كورة قدم. ${AI_RULES} ممنوع أي إهانة أو تهديد للمنافسين. ممنوع تنقل كلمات أغنية أو هتاف موجود.
+الموضوع كورة وبس: كل سطر لازم يكون عن الماتش أو اللعب أو التشجيع، من كلام زي: الجون، الكورة، الشبكة، الملعب، المدرج، الشوطة، الباصة، الدفاع، الهجوم، الحارس، الصفارة، الكاس، الفوز، اللعيبة. ممنوع خالص أي كلام بره الرياضة عشان القافية، زي: النيل، الترعة، البحر، مصر، الحتة، الشارع، البيت، الشغل، الأكل، الفلوس، القمر، الأفراح.
+الكلام عامية مصرية زي كلام المدرجات، بكلمات زي: يلا، جامد، معلّم، يا جدعان، إحنا، عايزين، النهارده، ولّعها. ممنوع الفصحى، وممنوع كلمات زي: سوف، هيا، نحن، لقد، المجد، العزم، الإصرار، شامخ. وكل سطر لازم يبقى مفهوم وليه معنى لوحده، والمعنى أهم من القافية.
+اكتب هتاف جديد، كل سطرين ورا بعض على نفس القافية، من 6 لـ 10 سطور، والسطر أقل من 7 كلمات، وسهل يتغنى جماعي.${more}
 رجّع JSON بالشكل ده: {"lines":["سطر"]}
 البيانات: ${JSON.stringify({ team: tm.name, star: st ? st.p.name : null, tournament: t.name })}`);
+  const read = o => o && Array.isArray(o.lines) ? o.lines.map(x => aiTxt(x, 90)).filter(Boolean).slice(0, 10) : [];
+  // اسم الفريق أو النجم ممكن يكون فيه كلمة من الممنوعين، فبنشيله قبل الفحص
+  const off = L => L.filter(l => CH_BAD.test([tm.name, st && st.p.name, t.name].filter(Boolean).reduce((s, n) => s.split(n).join(' '), l)));
+  let L = read(await ask('')), bad = off(L);
+  if (bad.length) { L = read(await ask(`\nالسطور دي اترفضت لأنها بره الكورة، ماتكتبش زيها: ${JSON.stringify(bad)}`)); if (off(L).length) { L = []; AI_ERR = 'الكلام طلع بره الكورة'; } }
   me.busy = false;
-  const L = o && Array.isArray(o.lines) ? o.lines.map(x => aiTxt(x, 90)).filter(Boolean).slice(0, 10) : [];
   if (L.length >= 4) { me.ai = L; aiCache(me.key, L); }
   else { me.ai = null; me.i++; aiFail('الـ AI مش بيرد دلوقتي، فده نشيد جاهز'); }
   if (view.name === 'chant') render();
@@ -6424,17 +6433,14 @@ async function chPlay(again) {
 }
 // بيسجل النشيد ويحفظه للكل، وبيرجع لينك الصوت
 async function chRecord(tid, teamId, lines, ai, vi, say) {
-  const wav = await aiSpeak(`Perform this as the lead chanter of a football crowd in a Cairo stadium. Native Egyptian Arabic, everyday Cairene street dialect: pronounce ج as a hard "g" and ق as a glottal stop, never Modern Standard Arabic. Very loud, excited and rhythmic, with a clear beat, a short pause after each line, and a rising shout on the last line. Speak only the lines under "الهتاف".
-
-الهتاف:
-${lines.join('\n')}`, CH_VOICES[vi]);
+  const wav = await aiSpeak(lines.map(l => l.replace(/[!.،]*$/, '!')).join('\n'), CH_VOICES[vi], 'lead chanter of a football crowd in a Cairo stadium, Egyptian Arabic Cairene street accent, very loud, excited and rhythmic, shouting');
   if (!wav) return null;
   const o = await vfUpload(wav, 10, x => say(`بيحفظ الصوت ${x}%`));
   if (!o) return URL.createObjectURL(wav);
   const t = db.tournaments.find(x => x.id === tid), tm = t && t.teams.find(x => x.id === teamId);
   if (tm) {
     const old = tm.chant && vfParse(tm.chant.url);
-    tm.chant = { lines: lines.slice(), ai: !!ai, vi, url: `vf:${o.id}:${o.n}:${o.mime}`, at: Date.now() };
+    tm.chant = { v: 2, lines: lines.slice(), ai: !!ai, vi, url: `vf:${o.id}:${o.n}:${o.mime}`, at: Date.now() };
     CH.mine = false; save();
     if (old && old.id !== o.id && fdb && isSuper()) for (let i = 0; i < old.n; i++) fdb.collection('images').doc(`hbv_${old.id}_${i}`).delete().catch(() => {});
   }
