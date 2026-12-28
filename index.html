@@ -1943,6 +1943,7 @@ button.lg-ic{background:none!important;border:0!important;padding:4px!important;
 .rf-lnk{cursor:pointer}.rf-lnk b{color:#ff8d98!important}.rf-go{text-align:center;margin-top:8px;font-size:12.5px;font-weight:700;color:#ff8d98}
 .rf-m{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer}.rf-m:last-child{border-bottom:0}.rf-t{display:flex;flex-direction:column;align-items:center;gap:5px;min-width:0;text-align:center;font-size:12.5px;font-weight:700}.rf-t>span:last-child{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rf-s{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:84px}.rf-s b{font-size:19px;font-weight:900}.rf-s small{color:#b9bcc8;font-size:11.5px}.rf-s>span{display:flex;align-items:center;gap:4px;font-size:12px;font-weight:700}.rf-s .cy,.rf-s .cr{display:inline-block;width:8px;height:12px;border-radius:2px;background:#f5b82e;margin:0 2px 0 0;transform:none}.rf-s .cr{background:#e11d2e;margin-inline-start:6px}
+.at-c .co-sel{margin-bottom:0}.at-c .ai-row{margin:12px 0}.at-c .ai-row:last-child{margin-bottom:0}.pr-who{display:flex;align-items:center;gap:12px;cursor:pointer}.pr-who .sr-txt{flex:1;min-width:0}.pr-who strong{font-size:26px;font-weight:900;line-height:1;text-align:center}.pr-who strong small{display:block;font-size:11px;font-weight:700;margin-top:4px;color:#b9bcc8}.pr-g li::marker{color:#22c779}.pr-f li::marker{color:#f5b82e}
 /* قوالب الحركة */
 .mo{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;container-type:size;contain:strict}
 .mo *{position:absolute;display:block}
@@ -4754,10 +4755,10 @@ function render() {
   applyAccent(view.tid && view.name !== 'home' && view.name !== 'admins' ? db.tournaments.find(x => x.id === view.tid) : null);
   const animate = key !== lastKey;
   lastKey = key;
-  const f = { home: homeView, tournament: tournamentView, match: matchView, team: teamView, player: playerView, ref: refView, fan: fanView, admins: adminsView, display: displayView, fixtures: fixturesView, settings: settingsView, export: exportView, designs: designsView, newT: newTView, search: searchView, overview: overviewView, watch: watchView, reg: regView, ly: lyView, oracle: oracleView, mag: magView, scout: scoutView, coach: coachView, vref: vrefView, chant: chantView }[view.name] || homeView;
+  const f = { home: homeView, tournament: tournamentView, match: matchView, team: teamView, player: playerView, ref: refView, fan: fanView, admins: adminsView, display: displayView, fixtures: fixturesView, settings: settingsView, export: exportView, designs: designsView, newT: newTView, search: searchView, overview: overviewView, watch: watchView, reg: regView, ly: lyView, oracle: oracleView, mag: magView, scout: scoutView, coach: coachView, vref: vrefView, chant: chantView, aitools: aiToolsView, prep: prepView }[view.name] || homeView;
   const app = $('#app');
   // الصفحات العامة (الرئيسية، المباريات، البحث، الإعدادات، التصدير) الأزرار فيها ظاهرة للكل، والباقي للقراءة بس لغير المشرف
-  const PUBLIC_VIEWS = ['home', 'overview', 'watch', 'fixtures', 'search', 'settings', 'export', 'reg', 'ly', 'oracle', 'scout', 'coach', 'chant'];
+  const PUBLIC_VIEWS = ['home', 'overview', 'watch', 'fixtures', 'search', 'settings', 'export', 'reg', 'ly', 'oracle', 'scout', 'coach', 'chant', 'aitools', 'prep'];
   document.body.classList.toggle('ro', !ADMIN() && !PUBLIC_VIEWS.includes(view.name));
   app.classList.toggle('anim', animate);
   app.innerHTML = f();
@@ -4858,6 +4859,8 @@ function ticker(t) {
 
 // شريط عنوان الصفحات الداخلية: الإجراءات يمين، العنوان في النص، والرجوع شمال (زي التصميم المرجعي)
 function pgTop(title, backJs, extra) {
+  // اللي داخل من صفحة أدوات الـ AI بيرجع لها
+  if (navStack.length && navStack[navStack.length - 1].name === 'aitools' && view.name !== 'aitools') backJs = 'goBackApp()';
   return `<div class="pg-top"><div class="pg-act">${extra || ''}</div><h1>${title || ''}</h1>${backJs ? `<button class="ph-btn pg-back" onclick="${backJs}" aria-label="رجوع" title="رجوع">${ico('back', 20)}</button>` : '<span></span>'}</div>`;
 }
 function tournamentView() {
@@ -5719,6 +5722,129 @@ function aiTourRow(t) {
     + (t.matches.some(aiDone) ? btn(`view={name:'scout',tid:'${t.id}'};snd('click');render()`, 'search', 'كشّاف المواهب', 'مين اللي مستواه طالع؟') : '')
     + (can('matches') ? btn(`view={name:'vref',tid:'${t.id}'};snd('click');render()`, 'video', 'حكم الفيديو', 'فاول ولا لأ؟') : '');
   return out ? `<div class="ai-row">${out}</div>` : '';
+}
+
+/* ---------- صفحة أدوات الـ AI: كل الأدوات في مكان واحد ---------- */
+function aiHomeBtn() {
+  if (!db.tournaments.length) return '';
+  return `<div class="ai-btn wide" role="button" tabindex="0" onclick="aiToolsOpen()">${ico('target', 24)}<div><b>أدوات الـ AI</b><small>المدرب، العرّاف، تقرير اللاعب، النشيد وغيرهم</small></div></div>`;
+}
+function aiToolsOpen() { const t = startTournament() || db.tournaments[0]; if (!t) return; view = { name: 'aitools', tid: t.id }; snd('click'); render(); }
+function aiToolsView() {
+  const t = T();
+  if (!t) { view = { name: 'home' }; return homeView(); }
+  const sel = (label, js, opts) => `<label class="co-sel">${label}<select onchange="${js}">${opts}</select></label>`, opt = (v, on, s) => `<option value="${v}" ${on ? 'selected' : ''}>${esc(s)}</option>`;
+  const tm = t.teams.find(x => x.id === view.atm) || t.teams[0], pl = tm ? t.players.filter(x => x.teamId === tm.id) : [], p = pl.find(x => x.id === view.apl) || pl[0];
+  const ms = t.matches.filter(cmReady).reverse(), m = ms.find(x => x.id === view.amt) || ms[0], tour = aiTourRow(t);
+  return `${pgTop('أدوات الـ AI', navStack.length ? 'goBackApp()' : "view={name:'overview'};render()")}
+    ${db.tournaments.length > 1 ? `<div class="card">${sel('البطولة', "view={name:'aitools',tid:this.value};navCur=view;render()", db.tournaments.map(x => opt(x.id, x.id === t.id, x.name)).join(''))}</div>` : ''}
+    ${tour ? `<div class="sec-title">للبطولة</div>${tour}` : ''}
+    ${tm ? `<div class="sec-title">للفريق واللاعب</div><div class="card at-c">${sel('الفريق', 'view.atm=this.value;view.apl=null;render()', t.teams.map(x => opt(x.id, x === tm, x.name)).join(''))}${aiTeamRow(t, tm)}
+      ${p ? sel('اللاعب', 'view.apl=this.value;render()', pl.map(x => opt(x.id, x === p, x.name)).join('')) + `<div class="ai-row">${prBtn(t, p)}</div>` : '<p class="muted">لسه مفيش لاعيبة متسجلين في الفريق ده.</p>'}</div>` : ''}
+    ${m ? `<div class="sec-title">للماتش</div><div class="card at-c">${sel('الماتش', 'view.amt=this.value;render()', ms.map(x => opt(x.id, x === m, matchLabel(t, x.id))).join(''))}<div class="ai-row">${aiMatchCard(t, m).replace('ai-btn wide', 'ai-btn')}</div></div>` : ''}
+    <p class="muted or-note">الأرقام كلها من نتايج البطولة، والـ AI بيكتب الكلام بس.</p>`;
+}
+
+/* ---------- تقرير اللاعب ---------- */
+let PR_BUSY = '';
+const prBtn = (t, p) => `<div class="ai-btn" role="button" tabindex="0" onclick="view={name:'prep',tid:'${t.id}',pid:'${p.id}'};snd('click');render()">${ico('chart', 22)}<div><b>تقرير اللاعب</b><small>نقط القوة ونصيحة للتطوير</small></div></div>`;
+const PR_TIP = {
+  GK: 'تمرين رد فعل كل يوم: 3 مجموعات، 10 كور قريبة ورا بعض، وركز على وقفتك قبل الشوطة.',
+  DEF: 'تمرين واحد ضد واحد: أخّر المهاجم ووجهه للخط، ومتنزلش على الأرض غير لما تكون متأكد من الكورة.',
+  MID: 'بص حواليك مرتين قبل ما الكورة توصلك، واتمرن على اللمسة والتمريرة في مساحة ضيقة.',
+  FWD: 'كل تمرين 20 شوطة من جوه المنطقة، نصهم بالرجل الضعيفة، من أول لمسة.'
+};
+// كل الأرقام محسوبة هنا، والـ AI بياخدها جاهزة
+function prData(t, p) {
+  const D = pcData(t, p), st = D.st, gk = gkStats(t).find(x => x.pid === p.id), done = t.matches.filter(isPlayed);
+  const team = done.filter(m => m.homeTeamId === p.teamId || m.awayTeamId === p.teamId).length, mvp = t.matches.filter(m => m.mvpId === p.id).length;
+  const rank = st.goals ? 1 + playerStats(t).filter(x => x.goals > st.goals).length : 0;
+  const d = { pos: p.position, apps: D.apps, team, goals: st.goals, assists: st.assists, yellow: st.yellow, red: st.red, mvp, saves: D.saves, rank, rt: D.rt == null ? null : +(D.rt / 2).toFixed(1), clean: gk ? gk.clean : 0, conceded: gk ? gk.conceded : 0, gkN: gk ? gk.matches : 0 };
+  d.has = !!(d.apps || d.goals || d.assists || d.saves || d.gkN || d.mvp || d.rt != null || d.yellow || d.red);
+  const good = [], fix = [], add = (a, ok, s) => { if (ok) a.push(s); };
+  add(good, d.goals, `رصيده من الأهداف ${d.goals}${d.rank <= 5 ? `، وترتيبه ${d.rank} في هدافين البطولة` : ''}`);
+  add(good, d.mvp, `عدد مرات رجل الماتش: ${d.mvp}`);
+  add(good, d.assists, `بيصنع لزمايله، والأهداف اللي صنعها ${d.assists}`);
+  add(good, d.clean, `خرج بشباك نضيفة، والعدد ${d.clean}`);
+  add(good, d.saves, `عدد التصديات المسجلة ليه ${d.saves}`);
+  add(good, d.rt >= 3.5, `تقييمه عالي: ${d.rt} من 5`);
+  add(good, d.apps > 1 && !d.yellow && !d.red, 'منضبط، ومخدش ولا كارت');
+  add(good, d.apps && d.team > 1 && d.apps / d.team >= 0.8, `ثابت في التشكيلة، شارك في ${d.apps} من ${d.team}`);
+  add(fix, d.red || d.yellow, `الهدوء في الالتحامات، كروته: أصفر ${d.yellow} وأحمر ${d.red}`);
+  add(fix, d.pos === 'FWD' && !d.goals, 'الحسم قدام المرمى، لسه مسجلش');
+  add(fix, d.pos === 'GK' && d.gkN && d.conceded / d.gkN > 2, `تقليل الأهداف اللي بتدخل، متوسطها ${+(d.conceded / (d.gkN || 1)).toFixed(1)} في الماتش`);
+  add(fix, d.pos === 'MID' && !d.assists, 'التمريرة الأخيرة، لسه مصنعش أهداف');
+  add(fix, d.apps && d.team > 2 && d.apps / d.team < 0.5, `محتاج دقايق لعب أكتر، شارك في ${d.apps} من ${d.team}`);
+  if (!good.length) good.push('موجود مع الفريق وقدامه فرصة يثبت نفسه');
+  if (!fix.length) fix.push('يحافظ على المستوى ده في الماتشات الكبيرة');
+  return { d, key: 'pr:' + p.id + ':' + aiHash(JSON.stringify([p.name, d])), local: { sum: '', good: good.slice(0, 3), fix: fix.slice(0, 2), tip: PR_TIP[p.position] || PR_TIP.MID } };
+}
+const prGet = (t, p) => { const x = prData(t, p), ai = aiCache(x.key); return { ...x, ai: !!ai, ...(ai || x.local) }; };
+function prepView() {
+  const t = T(), p = t && t.players.find(x => x.id === view.pid);
+  if (!p) { view = { name: 'home' }; return homeView(); }
+  const R = prGet(t, p), busy = PR_BUSY === p.id, ul = a => `<ul class="co-tips">${a.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`;
+  const top = pgTop('تقرير اللاعب', navStack.length ? 'goBackApp()' : `openPlayer('${p.id}')`);
+  const who = `<div class="card pr-who" role="button" tabindex="0" onclick="openPlayer('${p.id}')">${sxAv(p)}<div class="sr-txt"><b>${esc(p.name)}</b><small>${esc(teamName(t, p.teamId))} · ${POS[p.position] || 'لاعب'}</small></div>${R.d.rt != null ? `<strong>${R.d.rt}<small>من 5</small></strong>` : ''}</div>`;
+  if (!R.d.has) return `${top}${who}<div class="empty-state"><span>التقرير محتاج اللاعب يتسجل له مشاركة أو هدف أو تقييم الأول.</span></div>`;
+  return `${top}${who}
+    ${R.sum ? `<section class="card or-say"><h3>رأي الكشّاف</h3><p>${esc(R.sum)}</p></section>` : ''}
+    <section class="card pr-g"><h3>نقط القوة</h3>${ul(R.good)}</section>
+    <section class="card pr-f"><h3>يشتغل على</h3>${ul(R.fix)}</section>
+    <section class="card"><h3>نصيحة التمرين</h3><p>${esc(R.tip)}</p>${aiTag(R.ai)}</section>
+    <div class="ch-acts">${AI_ON() && !R.ai ? `<button ${busy ? 'disabled' : ''} onclick="prAsk('${t.id}','${p.id}')">${ico('chart', 18)} ${busy ? 'بيكتب التقرير...' : 'اكتبه بالـ AI'}</button>` : ''}<button class="${AI_ON() && !R.ai ? 'ghost' : ''}" ${busy ? 'disabled' : ''} onclick="prExport('${p.id}')">${ico('share', 18)} شاركه كصورة</button></div>
+    <p class="muted or-note">التقرير من الأرقام المسجلة في البطولة بس، ورأي المدرب أهم.</p>`;
+}
+async function prAsk(tid, pid) {
+  const t = db.tournaments.find(x => x.id === tid), p = t && t.players.find(x => x.id === pid);
+  if (!p || PR_BUSY) return;
+  const { d, key, local } = prData(t, p);
+  PR_BUSY = pid; render();
+  const o = await aiJSON(`انت كشّاف ومدرب كورة مصري بتكتب تقرير قصير ومحترم عن لاعب هاوي، وهو وأهله ممكن يقروه. ${AI_RULES} الكلام مشجع وصريح من غير تقليل منه. ممنوع تتكلم عن حاجة الأرقام مبتقولهاش زي السرعة أو الطول أو المهارة. لو رقم بصفر متقولش إنه عيب غير لو مهم لمركزه. لو الماتشات قليلة قول إن الحكم لسه بدري.
+رجّع JSON بالشكل ده: {"summary":"جملتين عن اللاعب","strengths":["من 1 لـ 3 نقط قوة، كل واحدة جملة قصيرة"],"improve":["نقطة أو نقطتين يشتغل عليهم"],"tip":"تمرين عملي واحد مناسب لمركزه في جملتين"}
+البيانات: ${JSON.stringify({ name: p.name, position: POS[p.position] || 'لاعب', team: teamName(t, p.teamId), appearances: d.apps || 'مش متسجلة', teamMatches: d.team, goals: d.goals, scorersRank: d.rank || null, assists: d.assists, manOfMatch: d.mvp, ratingOutOf5: d.rt, yellow: d.yellow, red: d.red, ...(d.pos === 'GK' ? { saves: d.saves, cleanSheets: d.clean, conceded: d.conceded, keeperMatches: d.gkN } : {}), notes: { good: local.good, improve: local.fix } })}`);
+  PR_BUSY = '';
+  const L = (a, n) => Array.isArray(a) ? a.map(x => aiTxt(x, 130)).filter(Boolean).slice(0, n) : [], good = o ? L(o.strengths, 3) : [], fix = o ? L(o.improve, 2) : [], tip = o ? aiTxt(o.tip, 260) : '';
+  if (good.length && fix.length && tip) aiCache(key, { sum: aiTxt(o.summary, 260), good, fix, tip });
+  else aiFail('الـ AI مش بيرد دلوقتي، فده تقرير سريع من الأرقام');
+  if (view.name === 'prep' && view.pid === pid) render();
+}
+async function prDraw(t, p) {
+  const W = 390, S = 3, tm = teamOf(t, p.teamId), Q = prGet(t, p), d = Q.d;
+  await pcFonts();
+  const [photo, tLogo, logo, ph] = await Promise.all([pcImg(p.photo), pcImg(t.logo), pcImg(tm.logo), pcIcon(ico('user'), 'rgba(255,255,255,.22)')]);
+  if ((p.photo && !photo) || (t.logo && !tLogo) || (tm.logo && !logo)) throw new Error('images');
+  const c = document.createElement('canvas'), x = c.getContext('2d'), { txt, cut, lines, lin, box, glow, fit, head, bg, crest, hero } = pcKit(x, S);
+  const nm = lines(p.name, 900, 28.86, 167.3, 3), LH = 33.2, hd = head(t, tLogo, W), Y0 = hd.h, CH = Math.max(330, 20 + nm.length * LH + 48 + 60 + (d.rt != null ? 100 : 0) + 20);
+  const secs = [['رأي الكشّاف', Q.sum ? [Q.sum] : [], '#ff3656'], ['نقط القوة', Q.good, '#22c779', 1], ['يشتغل على', Q.fix, '#f5b82e', 1], ['نصيحة التمرين', [Q.tip], '#2f8cff']].filter(s => s[1].length)
+    .map(([h, a, col, dot]) => { const ls = a.map(s => lines(s, 700, 14, dot ? 308 : 326, 6)); return { h, col, dot, ls, H: 52 + ls.reduce((n, l) => n + l.length * 24 + 6, 0) + 8 }; });
+  let y = Y0 + CH + 14; const H = Math.ceil(y + secs.reduce((n, s) => n + s.H + 12, 0) + 4);
+  c.width = W * S; c.height = H * S; x.scale(S, S); x.imageSmoothingQuality = 'high';
+  bg(W, H); hd.draw(); hero(photo, ph, Y0, CH);
+  const R = 361, L = 193.7, bw = R - L; let q = Y0 + 21;
+  nm.forEach(l => { txt(l, R, q + LH / 2, 900, 28.86, '#f7f7fa'); q += LH; });
+  q += 10; box(358, q + 5, 3, 16, 1.5, '#ff3656'); txt('تقرير اللاعب · ' + (POS[p.position] || 'لاعب'), 350, q + 13, 700, 14, '#d3d5dd'); q += 38;
+  box(L, q, bw, 46, 23, 'rgba(18,16,34,.72)', 'rgba(255,255,255,.14)'); txt(cut(tm.name || '—', 800, 14, 112), 308, q + 23, 800, 14, '#f7f7fa');
+  if (logo) fit(logo, 318, q + 8, 30, 30); else crest(tm, 318, q + 8, 30);
+  q += 60;
+  if (d.rt != null) { glow(L, q, bw, 82, 16, 'rgba(237,27,59,.8)', 12, 30, -12); box(L, q, bw, 82, 16, lin(L, q, bw, 82, 135, [[0, 'rgba(214,22,58,.9)'], [1, 'rgba(90,12,40,.92)']]), 'rgba(255,80,105,.75)'); txt(d.rt.toFixed(1), L + bw / 2, q + 30, 900, 32, '#f7f7fa', 'center', 'ltr'); txt('التقييم من 5', L + bw / 2, q + 62, 400, 12.5, '#fbe3e8', 'center'); }
+  x.restore(); roundPath(x, 12.5, Y0 + 0.5, 365, CH - 1, 21.5); x.strokeStyle = 'rgba(140,120,220,.16)'; x.lineWidth = 1; x.stroke();
+  secs.forEach(s => {
+    box(12, y, 366, s.H, 17, lin(12, y, 366, s.H, 160, [[0, '#151720'], [1, '#0f1116']]), 'rgba(255,255,255,.09)'); box(360, y + 18, 4, 17, 2, s.col); txt(s.h, 352, y + 26.5, 900, 15, '#fff');
+    let k = y + 48; s.ls.forEach(l => { if (s.dot) box(353, k + 9, 6, 6, 3, s.col); l.forEach(z => { txt(z, s.dot ? 344 : 360, k + 12, 700, 14, '#e3e5ec'); k += 24; }); k += 6; });
+    y += s.H + 12;
+  });
+  return c;
+}
+async function prExport(pid) {
+  const t = T(), p = t && t.players.find(q => q.id === pid);
+  if (!p || pcExport.busy) return;
+  pcExport.busy = true; notify('التقرير بيتجهز...', 'ok');
+  try {
+    const cv = await prDraw(t, p), blob = await new Promise((res, rej) => cv.toBlob(b => b ? res(b) : rej(new Error('blob')), 'image/png'));
+    if (view.name !== 'prep' || view.pid !== pid) return;
+    pcShow(blob, `تقرير ${p.name} - ${t.name}`, 'تقرير ' + p.name);
+  } catch (e) { notify(e && e.message === 'images' ? 'الصور لسه بتتحمّل، جرب تاني بعد ثواني' : 'التقرير متعملش، جرب تاني'); } finally { pcExport.busy = false; }
 }
 
 /* ---------- كشّاف المواهب ---------- */
@@ -7029,6 +7155,7 @@ function overviewView() {
   ${homeBanner()}
   <div class="qcats">${HOME_CATS.map(([ic, l, k]) => `<div class="qcat" role="button" tabindex="0" onclick="homeQuick('${k}')">${ico(ic, 22)}<span>${l}</span></div>`).join('')}</div>
 
+  ${aiHomeBtn()}
   ${live.length ? '' : lyEntryHtml()}
   <div class="sec-title">مباشر الآن</div>
   ${live.map(({ t, m }) => homeLiveCard(t, m)).join('') || HM_LIVE_EMPTY}
@@ -9137,6 +9264,7 @@ function playerView() {
     <div><span>${ico('boot', 24)}</span><b>${st.assists}</b><small>صناعة أهداف</small></div>
     <div><span>${ico('shirt', 24)}</span><b>${apps}</b><small>مشاركة</small></div>
   </div>
+  <div class="ai-row">${prBtn(t, p)}</div>
   <div class="card player-performance"><h3>مؤشرات الأداء</h3>
     <div class="pf-grid">
       <div class="pf-ring" style="--p:${ringPct}"><b>${ringPct}%</b><small>معدل الأداء</small></div>
