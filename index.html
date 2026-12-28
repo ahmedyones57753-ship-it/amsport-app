@@ -1910,6 +1910,7 @@ button.lg-ic{background:none!important;border:0!important;padding:4px!important;
 .mg-form .vr-tip{margin:0 0 10px;font-size:14px;line-height:1.7}.vr-res h2{margin:4px 0;font-size:28px}.vr-res.yes h2{color:#ff6b7f}.vr-res.no h2{color:#4ade80}.vr-res p{line-height:1.8}
 .ch-card{text-align:center;padding:26px 18px;border-radius:22px;border:1px solid rgba(255,255,255,.14);background:linear-gradient(180deg,rgba(0,0,0,.45),rgba(0,0,0,.78)),var(--tc);color:#fff}.ch-card .tbadge{width:78px;height:78px;margin:0 auto}.ch-card h2{margin:10px 0 14px}.ch-lines p{margin:0;font-size:clamp(19px,5.6vw,26px);font-weight:900;line-height:1.75}.ch-lines p:nth-child(2n){margin-bottom:10px}.ch-lines{margin-bottom:12px}
 .ch-acts{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.ch-acts button{flex:1 1 100px}
+.pcx{position:fixed;inset:0;z-index:10050;display:flex;flex-direction:column;align-items:center;gap:12px;padding:calc(14px + env(safe-area-inset-top)) 14px calc(14px + env(safe-area-inset-bottom));background:#040508}.pcx img{flex:1;min-height:0;max-width:100%;object-fit:contain;border-radius:14px;-webkit-touch-callout:default}.pcx-b{display:flex;gap:8px;width:100%;max-width:460px}.pcx-b button{display:flex!important;flex:1 1 auto;align-items:center;justify-content:center;gap:6px;margin:0;white-space:nowrap}
 /* قوالب الحركة */
 .mo{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;container-type:size;contain:strict}
 .mo *{position:absolute;display:block}
@@ -8265,6 +8266,162 @@ function tsLink(url, min) {
 }
 // صفحة اللاعب
 function openPlayer(pid) { view = { name: 'player', tid: view.tid, pid }; snd('click'); render(); }
+/* ================= كارت اللاعب صورة: نفس صفحة اللاعب، وفوقها لوجو البطولة واسمها ================= */
+// أرقام اللاعب، مشتركة بين الصفحة والصورة
+function pcData(t, p) {
+  const st = playerStats(t).find(x => x.id === p.id) || { goals: 0, assists: 0, yellow: 0, red: 0 };
+  const apps = t.matches.filter(m => isPlayed(m) && m.lineups && Object.values(m.lineups).some(L => L && ((L.starters || []).includes(p.id) || (L.subs || []).includes(p.id)))).length;
+  const isGK = p.position === 'GK';
+  const saves = t.matches.filter(isPlayed).reduce((n, m) => n + (m.events || []).filter(e => e.type === 'save' && e.playerId === p.id).length, 0);
+  const rt = avgRating(t, p.id).avg;
+  const teamPlayed = t.matches.filter(m => isPlayed(m) && (m.homeTeamId === p.teamId || m.awayTeamId === p.teamId));
+  const nPlayed = Math.max(1, apps || teamPlayed.length);
+  // مؤشرات الأداء: نسب من 100 محسوبة من بيانات اللاعب
+  const perf = [
+    ['المشاركة', teamPlayed.length ? Math.round(Math.min(1, apps / teamPlayed.length) * 100) : 0, '#22c779', ico('shirt', 16)],
+    isGK ? ['التصديات', Math.round(Math.min(1, saves / nPlayed) * 100), '#2f8cff', ico('shield', 16)] : ['التهديف', Math.round(Math.min(1, st.goals / nPlayed) * 100), '#2f8cff', evIco('goal', 16)],
+    ['الصناعة', Math.round(Math.min(1, st.assists / nPlayed) * 100), '#8b5cf6', ico('users', 16)],
+    ['الانضباط', Math.max(0, 100 - st.yellow * 15 - st.red * 40), '#ff9f1c', ico('shield', 16)]
+  ];
+  const ringPct = rt != null ? Math.round(rt * 10) : Math.round(perf.reduce((n, x) => n + x[1], 0) / perf.length);
+  return { st, apps, isGK, saves, rt, perf, ringPct };
+}
+const pcImg = src => new Promise(res => {
+  if (!src || String(src).startsWith(IMG_PRE)) return res(null);
+  const im = new Image(); if (/^https?:/.test(src)) im.crossOrigin = 'anonymous';
+  im.onload = () => res(im); im.onerror = () => res(null); im.src = src;
+});
+const pcIcon = (svg, color) => pcImg('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ').replace(/(width|height)="\d+"/g, '$1="96"').replace(/currentColor/g, color)));
+// المقاسات بالبيكسل زي الصفحة على موبايل عرضه 390، والصورة بتطلع 3 أضعاف
+async function pcDraw(t, p) {
+  const W = 390, S = 3, F = 'CairoLocal, Tahoma, Arial, sans-serif', tm = teamOf(t, p.teamId), D = pcData(t, p);
+  try { await Promise.all([400, 700, 800, 900].flatMap(w => ['أ', '0'].map(s => document.fonts.load(`${w} 20px CairoLocal`, s)))); } catch (e) {}
+  const [photo, tLogo, logo, i1, i2, i3, ph, ...pi] = await Promise.all([pcImg(p.photo), pcImg(t.logo), pcImg(tm.logo),
+    pcIcon(ico(D.isGK ? 'shield' : 'ball'), '#fff'), pcIcon(ico('boot'), '#fff'), pcIcon(ico('shirt'), '#fff'), pcIcon(ico('user'), 'rgba(255,255,255,.22)'), ...D.perf.map(x => pcIcon(x[3], '#aeb2bf'))]);
+  if ((p.photo && !photo) || (t.logo && !tLogo) || (tm.logo && !logo)) throw new Error('images');
+  const c = document.createElement('canvas'), x = c.getContext('2d');
+  const font = (w, s) => { x.font = `${w} ${s}px ${F}`; };
+  // نص عمودي مظبوط على نص السطر زي المتصفح
+  const txt = (s, X, mid, w, size, color, al = 'right', dir = 'rtl') => { font(w, size); x.direction = dir; x.textAlign = al; x.textBaseline = 'alphabetic'; x.fillStyle = color; x.fillText(s, X, mid + size * 0.366); };
+  const wide = (s, w, size) => { font(w, size); return x.measureText(s).width; };
+  const cut = (s, w, size, max) => { s = String(s); if (wide(s, w, size) <= max) return s; while (s.length > 1 && wide(s + '…', w, size) > max) s = s.slice(0, -1); return s.trim() + '…'; };
+  const lines = (s, w, size, max, n) => {
+    const out = ['']; String(s || '').trim().split(/\s+/).forEach(k => { const j = out[out.length - 1]; if (j && wide(j + ' ' + k, w, size) > max) out.push(k); else out[out.length - 1] = j ? j + ' ' + k : k; });
+    return (out.length > n ? [...out.slice(0, n - 1), out.slice(n - 1).join(' ')] : out).map(l => cut(l, w, size, max));
+  };
+  const lin = (X, Y, w, h, deg, stops) => { const a = deg * Math.PI / 180, L = Math.abs(w * Math.sin(a)) + Math.abs(h * Math.cos(a)), cx = X + w / 2, cy = Y + h / 2, dx = Math.sin(a) * L / 2, dy = -Math.cos(a) * L / 2, g = x.createLinearGradient(cx - dx, cy - dy, cx + dx, cy + dy); stops.forEach(([o, k]) => g.addColorStop(o, k)); return g; };
+  const band = (X, Y, w, h, deg, a, b, color) => { x.fillStyle = lin(X, Y, w, h, deg, [[0, 'transparent'], [a, 'transparent'], [a, color], [b, color], [b, 'transparent'], [1, 'transparent']].map(([o, k]) => [o, k === 'transparent' ? color.replace(/[\d.]+\)$/, '0)') : k])); x.fillRect(X, Y, w, h); };
+  const box = (X, Y, w, h, rad, fill, line) => { roundPath(x, X, Y, w, h, rad); x.fillStyle = fill; x.fill(); if (line) { roundPath(x, X + 0.5, Y + 0.5, w - 1, h - 1, rad - 0.5); x.strokeStyle = line; x.lineWidth = 1; x.stroke(); } };
+  const glow = (X, Y, w, h, rad, color, dy, blur, spread) => { x.save(); x.shadowColor = color; x.shadowBlur = blur * S; x.shadowOffsetX = 2000 * S; x.shadowOffsetY = dy * S; x.fillStyle = '#000'; roundPath(x, X - spread - 2000, Y - spread, w + 2 * spread, h + 2 * spread, Math.max(0, rad + spread)); x.fill(); x.restore(); };
+  const fit = (im, X, Y, w, h) => { const k = Math.min(w / im.width, h / im.height); x.drawImage(im, X + (w - im.width * k) / 2, Y + (h - im.height * k) / 2, im.width * k, im.height * k); };
+
+  const nameSize = 28.86, nameLH = nameSize * 1.15, nm = lines(p.name, 900, nameSize, 167.3, 3), extra = (nm.length - 1) * nameLH;
+  const tn = lines(t.name, 900, 21, tLogo ? 250 : 340, 2), headH = Math.max(tLogo ? 62 : 0, tn.length * 31) + 32;
+  const infoH = 20 + nm.length * nameLH + 10 + 26 + 12 + 46 + (p.shirt ? 54 : 0) + 14 + 105 + 74, CH = Math.max(400, infoH) + 2, Y0 = headH;
+  const strip = Y0 + CH - 62, perfY = strip + 107.6 + 16, H = Math.ceil(perfY + 189 + 16);
+  c.width = W * S; c.height = H * S; x.scale(S, S); x.imageSmoothingQuality = 'high';
+
+  // الخلفية
+  x.fillStyle = '#07080b'; x.fillRect(0, 0, W, H);
+  x.fillStyle = lin(0, 0, W, H, 180, [[0, 'rgba(255,30,60,.09)'], [0.3, 'rgba(255,30,60,0)'], [1, 'rgba(255,30,60,0)']]); x.fillRect(0, 0, W, H);
+  band(0, 0, W, H, 118, 0.7025, 0.709, 'rgba(255,45,75,.13)'); band(0, 0, W, H, 118, 0.752, 0.757, 'rgba(255,45,75,.08)');
+  band(0, 0, W, H, 62, 0.162, 0.168, 'rgba(255,45,75,.09)'); band(0, 0, W, H, 62, 0.212, 0.216, 'rgba(255,45,75,.05)');
+
+  // لوجو البطولة واسمها
+  const tw = Math.max(...tn.map(l => wide(l, 900, 21))), gw = tw + (tLogo ? 74 : 0), gx = (W + gw) / 2, gm = headH / 2;
+  if (tLogo) fit(tLogo, gx - 62, gm - 31, 62, 62);
+  tn.forEach((l, i) => txt(l, gx - (tLogo ? 74 : 0), gm + (i - (tn.length - 1) / 2) * 31, 900, 21, '#fff'));
+
+  // صورة اللاعب والخلفية بتاعتها
+  const cx = 12, cw = 366, ix = 13, iy = Y0 + 1, iw = 364, ih = CH - 2;
+  x.save(); roundPath(x, cx, Y0, cw, CH, 22); x.clip();
+  x.save(); x.translate(ix + iw * 0.28, iy + ih * 0.3); x.scale(iw * 0.7, ih * 0.8);
+  const rg = x.createRadialGradient(0, 0, 0, 0, 0, 1); rg.addColorStop(0, '#3a1d4e'); rg.addColorStop(0.55, '#1a1630'); rg.addColorStop(1, '#0c0b16'); x.fillStyle = rg; x.fillRect(-3, -3, 6, 6); x.restore();
+  band(ix, iy, iw, ih, 122, 0.78, 0.8, 'rgba(237,27,59,.18)'); band(ix, iy, iw, ih, 58, 0.58, 0.66, 'rgba(120,60,190,.28)');
+  band(ix, iy, iw, ih, 122, 0.13, 0.15, 'rgba(237,27,59,.35)'); band(ix, iy, iw, ih, 122, 0.06, 0.1, 'rgba(237,27,59,.85)');
+  const aw = iw * 0.6;
+  if (photo) {
+    const l = document.createElement('canvas'); l.width = Math.round(aw * S); l.height = Math.round(ih * S);
+    const y = l.getContext('2d'), k = Math.max(l.width / photo.width, l.height / photo.height); y.imageSmoothingQuality = 'high';
+    y.drawImage(photo, (l.width - photo.width * k) / 2, 0, photo.width * k, photo.height * k);
+    y.globalCompositeOperation = 'destination-in'; const g = y.createLinearGradient(0, 0, l.width, 0); g.addColorStop(0, '#000'); g.addColorStop(0.62, '#000'); g.addColorStop(1, 'rgba(0,0,0,0)'); y.fillStyle = g; y.fillRect(0, 0, l.width, l.height);
+    x.drawImage(l, ix, iy, aw, ih);
+  } else if (ph) x.drawImage(ph, ix + aw / 2 - 55, iy + ih / 2 - 55, 110, 110);
+  x.fillStyle = lin(ix, iy, iw, ih, 0, [[0, 'rgba(9,9,16,.95)'], [0.32, 'rgba(9,9,16,0)'], [1, 'rgba(9,9,16,0)']]); x.fillRect(ix, iy, iw, ih);
+  x.fillStyle = lin(ix, iy, iw, ih, 270, [[0, 'rgba(16,14,30,.88)'], [0.36, 'rgba(16,14,30,.55)'], [0.58, 'rgba(16,14,30,0)'], [1, 'rgba(16,14,30,0)']]); x.fillRect(ix, iy, iw, ih);
+
+  // بيانات اللاعب
+  const R = 361, L = 193.7, bw = R - L; let y = iy + 20;
+  nm.forEach(l => { txt(l, R, y + nameLH / 2, 900, nameSize, '#f7f7fa'); y += nameLH; });
+  y += 10; box(358, y + 5, 3, 16, 1.5, '#ff3656'); txt(POS[p.position] || 'لاعب', 350, y + 13, 700, 14, '#d3d5dd'); y += 38;
+  const pill = s => { box(L, y, bw, 46, 23, 'rgba(18,16,34,.72)', 'rgba(255,255,255,.14)'); txt(cut(s, 800, 14, 112), 308, y + 23, 800, 14, '#f7f7fa'); };
+  pill(tm.name || '—');
+  if (logo) { x.save(); x.shadowColor = 'rgba(0,0,0,.45)'; x.shadowBlur = 20 * S; x.shadowOffsetY = 4 * S; fit(logo, 318, y + 8, 30, 30); x.restore(); }
+  else {
+    const col = tm.color || '#333', sx = 318, sy = y + 8;
+    x.beginPath(); [[0, 8], [50, 0], [100, 8], [100, 58], [78, 84], [50, 100], [22, 84], [0, 58]].forEach(([a, b], i) => x[i ? 'lineTo' : 'moveTo'](sx + a * 0.3, sy + b * 0.3)); x.closePath(); x.fillStyle = col; x.fill();
+    txt((tm.short || tm.name || '?').slice(0, 2), sx + 15, sy + 15, 900, 8, isLightColor(col) ? '#111' : '#fff', 'center');
+  }
+  y += 54;
+  if (p.shirt) { pill('رقم القميص'); box(318, y + 8, 30, 30, 15, '#ff3656'); txt(String(p.shirt), 333, y + 23, 900, 12, '#fff', 'center', 'ltr'); y += 54; }
+  y += 6; glow(L, y, bw, 105, 16, 'rgba(237,27,59,.8)', 12, 30, -12);
+  box(L, y, bw, 105, 16, lin(L, y, bw, 105, 135, [[0, 'rgba(214,22,58,.9)'], [1, 'rgba(90,12,40,.92)']]), 'rgba(255,80,105,.75)');
+  const mx = L + bw / 2; txt(D.rt != null ? (D.rt / 2).toFixed(1) : '0.0', mx, y + 28, 900, 34, '#f7f7fa', 'center', 'ltr'); txt('التقييم العام', mx, y + 58.5, 400, 12, '#fbe3e8', 'center');
+  const on = D.rt != null ? Math.round(D.rt / 2) : 0;
+  for (let i = 0; i < 5; i++) {
+    const sx = L + 31.3 + 20.93 * i + 8.96, sy = y + 83.5; x.beginPath();
+    for (let j = 0; j < 10; j++) { const a = -Math.PI / 2 + j * Math.PI / 5, q = j % 2 ? 3.1 : 8.1; x[j ? 'lineTo' : 'moveTo'](sx + q * Math.cos(a), sy + q * Math.sin(a)); }
+    x.closePath(); x.fillStyle = i < on ? '#f5b82e' : 'rgba(255,255,255,.25)'; x.fill();
+  }
+  x.restore();
+  roundPath(x, cx + 0.5, Y0 + 0.5, cw - 1, CH - 1, 21.5); x.strokeStyle = 'rgba(140,120,220,.16)'; x.lineWidth = 1; x.stroke();
+
+  // الأرقام التلاتة
+  [[258.7, i1, D.isGK ? D.saves : D.st.goals, D.isGK ? 'تصديات' : 'هدف'], [139.3, i2, D.st.assists, 'صناعة أهداف'], [20, i3, D.apps, 'مشاركة']].forEach(([X, im, v, l]) => {
+    box(X, strip, 111.3, 107.6, 16, lin(X, strip, 111.3, 107.6, 160, [[0, 'rgba(40,36,70,.9)'], [1, 'rgba(20,18,36,.94)']]), 'rgba(150,140,230,.28)');
+    const m = X + 55.65; if (im) x.drawImage(im, m - 12, strip + 13, 24, 24);
+    txt(String(v), m, strip + 54.3, 900, 26, '#f7f7fa', 'center', 'ltr'); txt(l, m, strip + 83.1, 400, 12.5, '#d0d2de', 'center');
+  });
+
+  // مؤشرات الأداء
+  box(12, perfY, 366, 189, 17, lin(12, perfY, 366, 189, 160, [[0, '#151720'], [1, '#0f1116']]), 'rgba(255,255,255,.09)');
+  box(360, perfY + 20, 4, 17, 2, '#ff3656'); txt('مؤشرات الأداء', 352, perfY + 28.5, 900, 15, '#fff');
+  const qx = 78, qy = perfY + 114, a0 = -Math.PI / 2, a1 = a0 + Math.PI * 2 * vrClamp(D.ringPct, 0, 100) / 100;
+  glow(26, perfY + 62, 104, 104, 52, 'rgba(255,54,86,.8)', 0, 26, -10);
+  const arc = (r0, from, to, col) => { x.beginPath(); x.moveTo(qx, qy); x.arc(qx, qy, r0, from, to); x.closePath(); x.fillStyle = col; x.fill(); };
+  arc(52, 0, Math.PI * 2, '#2a2d36'); if (D.ringPct > 0) arc(52, a0, a1, '#ff3656'); arc(41.9, 0, Math.PI * 2, '#111319');
+  txt(D.ringPct + '%', qx, perfY + 102.5, 900, 24, '#f7f7fa', 'center', 'ltr'); txt('معدل الأداء', qx, perfY + 128, 400, 10, '#a2a6b2', 'center');
+  D.perf.forEach(([l, v, col], i) => {
+    const m = perfY + 64.5 + 33 * i; if (pi[i]) x.drawImage(pi[i], 348, m - 8, 16, 16);
+    txt(l, 343, m, 700, 12, '#d3d5dd'); box(188, m - 3.5, 96, 7, 3.5, '#23262f'); if (v > 0) box(284 - 0.96 * v, m - 3.5, 0.96 * v, 7, Math.min(3.5, 0.48 * v), col);
+    txt(v + '%', 144, m, 800, 12, '#d3d5dd', 'left', 'ltr');
+  });
+  return c;
+}
+let PC = null;
+function pcClose() { if (!PC) return; URL.revokeObjectURL(PC.url); PC.el.remove(); PC = null; }
+async function pcExport(pid) {
+  const t = T(), p = t && t.players.find(q => q.id === pid);
+  if (!p || pcExport.busy) return;
+  pcExport.busy = true; notify('الكارت بيتجهز...', 'ok');
+  try {
+    const cv = await pcDraw(t, p), blob = await new Promise((res, rej) => cv.toBlob(b => b ? res(b) : rej(new Error('blob')), 'image/png'));
+    if (view.name !== 'player' || view.pid !== pid) return;
+    pcClose();
+    const el = document.createElement('div'), url = URL.createObjectURL(blob), name = `${p.name} - ${t.name}`.replace(/[\\/:*?"<>|]/g, '') + '.png';
+    el.className = 'pcx'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'كارت اللاعب');
+    el.innerHTML = `<img src="${url}" alt="كارت ${esc(p.name)}"><div class="pcx-b"><button onclick="pcShare()">${ico('share', 18)} حفظ أو مشاركة</button><button class="ghost" onclick="pcSave()">${ico('download', 18)} تنزيل</button><button class="ghost" onclick="pcClose()">إغلاق</button></div>`;
+    document.body.appendChild(el); PC = { el, url, file: new File([blob], name, { type: 'image/png' }) }; el.querySelector('button').focus();
+  } catch (e) { notify(e && e.message === 'images' ? 'الصور لسه بتتحمّل، جرب تاني بعد ثواني' : 'الكارت متعملش، جرب تاني'); } finally { pcExport.busy = false; }
+}
+function pcSave() { if (!PC) return; const a = document.createElement('a'); a.href = PC.url; a.download = PC.file.name; document.body.appendChild(a); a.click(); a.remove(); }
+async function pcShare() {
+  if (!PC) return;
+  if (navigator.canShare && navigator.canShare({ files: [PC.file] })) { try { await navigator.share({ files: [PC.file] }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+  pcSave();
+}
+window.addEventListener('popstate', pcClose);
+document.addEventListener('keydown', e => { if (e.key === 'Escape') pcClose(); });
 function playerView() {
   const t = T();
   if (!t) { view = { name: 'home' }; return homeView(); }
@@ -8278,6 +8435,7 @@ function playerView() {
   t.matches.forEach(m => m.events.forEach(e => { if (e.type === 'goal' && e.playerId === p.id) goals.push({ m, minute: e.minute }); }));
   const gk = gkStats(t).find(x => x.pid === p.id);
   // الحارس: بدل عدد الأهداف بيظهر عدد التصديات (من أحداث التصدي المسجلة)
+  const D = pcData(t, p);
   const isGK = p.position === 'GK';
   const saves = t.matches.filter(isPlayed).reduce((n, m) => n + (m.events || []).filter(e => e.type === 'save' && e.playerId === p.id).length, 0);
   const susRows = (t.suspensions || []).filter(s => s.pid === p.id).map(s => `<div style="padding:6px 0;border-bottom:1px solid var(--line)">${esc(SUS_REASON[s.reason] || '')} · ${s.lifted ? 'اترفع' : susLeft(t, s) > 0 ? 'باقي ' + susLeft(t, s) + ' مباراة' : 'اتخدم'}</div>`).join('');
@@ -8286,15 +8444,7 @@ function playerView() {
   const rt = avgRating(t, p.id).avg;
   const mins = minutesOf(t)[p.id] || 0;
   const teamPlayed = t.matches.filter(m => isPlayed(m) && (m.homeTeamId === p.teamId || m.awayTeamId === p.teamId));
-  const nPlayed = Math.max(1, apps || teamPlayed.length);
-  // مؤشرات الأداء: نسب من 100 محسوبة من بيانات اللاعب
-  const perf = [
-    ['المشاركة', teamPlayed.length ? Math.round(Math.min(1, apps / teamPlayed.length) * 100) : 0, '#22c779', ico('shirt', 16)],
-    isGK ? ['التصديات', Math.round(Math.min(1, saves / nPlayed) * 100), '#2f8cff', ico('shield', 16)] : ['التهديف', Math.round(Math.min(1, st.goals / nPlayed) * 100), '#2f8cff', evIco('goal', 16)],
-    ['الصناعة', Math.round(Math.min(1, st.assists / nPlayed) * 100), '#8b5cf6', ico('users', 16)],
-    ['الانضباط', Math.max(0, 100 - st.yellow * 15 - st.red * 40), '#ff9f1c', ico('shield', 16)]
-  ];
-  const ringPct = rt != null ? Math.round(rt * 10) : Math.round(perf.reduce((n, x) => n + x[1], 0) / perf.length);
+  const { perf, ringPct } = D;
   const recent = teamPlayed.slice(-4).reverse().map(m => {
     const home = m.homeTeamId === p.teamId, f = scoreOf(m, home ? 'home' : 'away'), a = scoreOf(m, home ? 'away' : 'home');
     const res = f > a ? ['فوز', 'w'] : f < a ? ['خسارة', 'l'] : ['تعادل', 'd'];
@@ -8304,7 +8454,7 @@ function playerView() {
       <span class="lm-res ${res[1]}">${res[0]}</span></div>`;
   }).join('');
   return `
-  ${pgTop('', navStack.length ? 'goBackApp()' : `openTeam('${tm.id}')`, `<button class="ph-btn" onclick="cmpWith('${p.id}')" title="قارن" aria-label="قارن">${ico('users', 20)}</button>`)}
+  ${pgTop('', navStack.length ? 'goBackApp()' : `openTeam('${tm.id}')`, `<button class="ph-btn" onclick="cmpWith('${p.id}')" title="قارن" aria-label="قارن">${ico('users', 20)}</button><button class="ph-btn" onclick="pcExport('${p.id}')" title="تصدير كارت اللاعب" aria-label="تصدير كارت اللاعب">${ico('download', 20)}</button>`)}
   <section class="player-cover">
     <div class="player-cover-art">${p.photo ? `<img src="${esc(p.photo)}" alt="${esc(p.name)}" data-zoom${lowResAttr()}>` : `<div class="player-cover-placeholder">${ico('user', 110)}</div>`}</div>
     <div class="player-cover-shade"></div><div class="player-cover-shards"></div>
