@@ -179,6 +179,67 @@ service cloud.firestore {
       allow read, delete: if isAdmin() || superAdmin();
     }
 
+    // ===== الاستور والمساهمين =====
+    // المساهم: إيميله مكتوب عند المحل ده بس. مالوش أي صلاحية على البطولات
+    function partnerOf(pid) {
+      return request.auth != null && ident() != ''
+        && ident() in get(/databases/$(database)/documents/partnerAccess/$(pid)).data.emails;
+    }
+
+    // بيانات المحل: الكل يشوفها، والمشرف الرئيسي بس يكتبها
+    match /partners/{pid} {
+      allow read: if true;
+      allow write: if superAdmin();
+    }
+
+    // إيميلات المساهمين: المشرف الرئيسي، والمساهم نفسه بس
+    match /partnerAccess/{pid} {
+      allow read: if superAdmin() || (request.auth != null && ident() != '' && ident() in resource.data.emails);
+      allow write: if superAdmin();
+    }
+
+    // المنتجات: كل مساهم يضيف ويعدّل ويمسح منتجاته هو بس
+    match /products/{id} {
+      function okProduct() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['pid', 'title', 'cat', 'price', 'old', 'sizes', 'desc', 'off', 'imgs', 'at'])
+          && d.pid is string
+          && d.title is string && d.title.size() > 0 && d.title.size() <= 80
+          && d.cat in ['wear', 'shoes', 'acc']
+          && d.price is number && d.price > 0
+          && d.old is number && d.old >= 0
+          && d.sizes is string && d.sizes.size() <= 120
+          && d.desc is string && d.desc.size() <= 400
+          && d.off is bool
+          && d.imgs is list && d.imgs.size() <= 3
+          && d.at is number;
+      }
+      allow read: if true;
+      allow create: if okProduct() && (superAdmin() || partnerOf(request.resource.data.pid));
+      allow update: if okProduct() && request.resource.data.pid == resource.data.pid
+        && (superAdmin() || partnerOf(resource.data.pid));
+      allow delete: if superAdmin() || partnerOf(resource.data.pid);
+    }
+
+    // صور الاستور: كل صورة في وثيقة لوحدها، وأقل من 400 ألف حرف
+    match /storeImages/{id} {
+      allow read: if true;
+      allow create: if request.resource.data.keys().hasOnly(['pid', 'd', 'at'])
+        && request.resource.data.pid is string
+        && request.resource.data.d is string
+        && request.resource.data.d.size() < 400000
+        && request.resource.data.d.matches('data:image/.*')
+        && (superAdmin() || partnerOf(request.resource.data.pid));
+      allow update: if false;
+      allow delete: if superAdmin() || partnerOf(resource.data.pid);
+    }
+
+    // الإعلان اللي ظاهر على البث: المنظمين اللي عندهم صلاحية الميديا
+    match /onair/{doc} {
+      allow read: if true;
+      allow write: if superAdmin() || (isAdmin() && canDo('media'));
+    }
+
     match /adminRequests/{em} {
       allow read: if superAdmin() || (request.auth != null && ident() == em);
       allow create, update: if request.auth != null
