@@ -238,6 +238,29 @@ service cloud.firestore {
       allow delete: if superAdmin() || partnerOf(resource.data.pid);
     }
 
+    // تقارير الاستور: أي زائر يزود العداد واحد بس، والأرقام يشوفها المشرف الرئيسي وصاحب المحل
+    match /storeStats/{pid}/days/{doc} {
+      function okStat() {
+        let d = request.resource.data;
+        let today = request.time.toMillis() / 86400000;
+        return d.keys().hasOnly(['item', 'day', 'v', 'w', 's']) && d.keys().hasAll(['item', 'day', 'v', 'w', 's'])
+          && d.item is string && d.day is int && d.v is int && d.w is int && d.s is int
+          && doc == d.item + '_' + string(d.day)
+          && d.day >= today - 1 && d.day <= today + 1;
+      }
+      allow read: if superAdmin() || partnerOf(pid);
+      allow create: if okStat()
+        && request.resource.data.v >= 0 && request.resource.data.w >= 0 && request.resource.data.s >= 0
+        && request.resource.data.v + request.resource.data.w + request.resource.data.s == 1
+        && exists(/databases/$(database)/documents/partners/$(pid))
+        && (request.resource.data.item == pid
+          || get(/databases/$(database)/documents/products/$(request.resource.data.item)).data.pid == pid);
+      allow update: if okStat()
+        && request.resource.data.v >= resource.data.v && request.resource.data.w >= resource.data.w && request.resource.data.s >= resource.data.s
+        && request.resource.data.v + request.resource.data.w + request.resource.data.s == resource.data.v + resource.data.w + resource.data.s + 1;
+      allow delete: if superAdmin();
+    }
+
     // الإعلان اللي ظاهر على البث: المنظمين اللي عندهم صلاحية الميديا
     match /onair/{doc} {
       allow read: if true;
