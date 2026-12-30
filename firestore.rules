@@ -186,10 +186,14 @@ service cloud.firestore {
         && ident() in get(/databases/$(database)/documents/partnerAccess/$(pid)).data.emails;
     }
 
-    // بيانات المحل: الكل يشوفها، والمشرف الرئيسي بس يكتبها
+    // بيانات المحل: الكل يشوفها، والمشرف الرئيسي يكتبها، والمساهم يغير الغلاف والصورة الشخصية بتوعه بس
     match /partners/{pid} {
       allow read: if true;
       allow write: if superAdmin();
+      allow update: if partnerOf(pid)
+        && changed().hasOnly(['logo', 'cover'])
+        && request.resource.data.get('logo', '') is string && request.resource.data.get('logo', '').size() <= 80
+        && request.resource.data.get('cover', '') is string && request.resource.data.get('cover', '').size() <= 80;
     }
 
     // إيميلات المساهمين: المشرف الرئيسي، والمساهم نفسه بس
